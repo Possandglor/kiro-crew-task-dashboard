@@ -29,6 +29,7 @@ type Run = (fn: () => Promise<unknown>, ok?: string) => Promise<void>
 type Api = ReturnType<typeof useAppApi>
 
 const CSS = `
+.tdb-credit { text-align: center; font-size: 11px; opacity: .4; padding-top: 8px; user-select: none; }
 .tdb { color: #e8e8ea; font-size: 14px; max-width: 100%; overflow-wrap: anywhere; }
 .tdb .fold > *, .tdb .section, .tdb .panel { min-width: 0; max-width: 100%; }
 .tdb [style*="display: grid"] { grid-template-columns: minmax(0, 1fr); min-width: 0; }
@@ -177,6 +178,7 @@ export default function TaskDashboardApp() {
           onBack={() => setOpenKey(null)}
         />
       )}
+      <div className="tdb-credit">© Владислав Симоненко</div>
     </div>
   )
 }

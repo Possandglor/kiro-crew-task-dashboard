@@ -15,6 +15,7 @@ const v = "/api/apps/task-dashboard", j = "", X = ["open", "running", "done", "b
   blocked: "#ec6f6f",
   cancelled: "#8b919c"
 }, q = ["#6c9fff", "#6fcf97", "#e0b84f", "#ec6f6f", "#b58cff", "#4fd1c5", "#f08c5a", "#8b919c"], G = ["📁", "🚀", "🛠", "📊", "🧪", "📦", "🎯", "🌐", "🔒", "📚", "⚙️", "💡"], be = `
+.tdb-credit { text-align: center; font-size: 11px; opacity: .4; padding-top: 8px; user-select: none; }
 .tdb { color: #e8e8ea; font-size: 14px; max-width: 100%; overflow-wrap: anywhere; }
 .tdb .fold > *, .tdb .section, .tdb .panel { min-width: 0; max-width: 100%; }
 .tdb [style*="display: grid"] { grid-template-columns: minmax(0, 1fr); min-width: 0; }
@@ -133,7 +134,8 @@ function Ce() {
         onBack: () => s(null)
       },
       k
-    )
+    ),
+    /* @__PURE__ */ e("div", { className: "tdb-credit", children: "© Владислав Симоненко" })
   ] });
 }
 function fe(r) {
