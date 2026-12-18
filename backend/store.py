@@ -1,0 +1,350 @@
+"""Todo store: one JSON file (``<data_dir>/todos.json``) guarded by flock.
+
+Zero dependencies: the backend and the ``todo`` CLI (cli/todo.py) both import this module.
+
+- Every read-modify-write runs inside one exclusive ``flock`` on ``<data_dir>/.lock``, so
+  several sessions writing at once never lose each other's edits.
+- Every todo has a ``version``; ``update`` must pass the version it read (CAS). A stale
+  version raises ``VersionConflict`` instead of overwriting.
+- Writes are atomic: a temp file in the same directory, then ``os.replace``.
+"""
+
+from __future__ import annotations
+
+import fcntl
+import json
+import os
+import re
+import secrets
+import time
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Any, Generator
+
+STATUSES = ("open", "running", "done", "blocked", "cancelled")
+TITLE_MAX = 200
+TEXT_MAX = 20000
+_JIRA_RE = re.compile(r"^[A-Z][A-Z0-9]+-\d+$")
+_WORD_RE = re.compile(r"[\w]+", re.UNICODE)
+
+
+class StoreError(ValueError):
+    """Invalid input or unknown todo. The message is safe to show the user."""
+
+
+class VersionConflict(StoreError):
+    """The todo changed since it was read; the caller must re-read and retry."""
+
+
+def norm_project(value: str) -> str:
+    """Project path as an absolute path: '~' and '~/x' expand to the home folder, trailing slashes go."""
+    value = (value or "").strip()
+    if not value:
+        return ""
+    return os.path.abspath(os.path.expanduser(value))
+
+
+def _now() -> float:
+    return time.time()
+
+
+def _clip(value: Any, limit: int, field: str) -> str:
+    if value is None:
+        return ""
+    if not isinstance(value, str):
+        raise StoreError(f"{field} must be a string")
+    if len(value) > limit:
+        raise StoreError(f"{field} is longer than {limit} characters")
+    return value.strip()
+
+
+def _check_created_by(value: str) -> str:
+    if value == "user" or (value.startswith("agent:") and len(value) > len("agent:")):
+        return value
+    raise StoreError("created_by must be 'user' or 'agent:<session id>'")
+
+
+def _check_status(value: str) -> str:
+    if value not in STATUSES:
+        raise StoreError(f"status must be one of {', '.join(STATUSES)}")
+    return value
+
+
+PROJECT_COLORS = ("#6c9fff", "#6fcf97", "#e0b84f", "#ec6f6f", "#b58cff", "#4fd1c5", "#f08c5a", "#8b919c")
+
+
+def _check_color(value: str) -> str:
+    value = (value or "").strip()
+    if value and value not in PROJECT_COLORS:
+        raise StoreError("unknown colour")
+    return value
+
+
+def _check_jira(value: str) -> str:
+    if value and not _JIRA_RE.match(value):
+        raise StoreError("jira_key must look like IDA-1234 or be empty")
+    return value
+
+
+def _tokens(text: str) -> set[str]:
+    return {w.lower() for w in _WORD_RE.findall(text or "") if len(w) > 2}
+
+
+class TodoStore:
+    """One instance per data directory. Safe to create per request: all state is on disk."""
+
+    def __init__(self, data_dir: Path | str) -> None:
+        self.data_dir = Path(data_dir)
+        self.path = self.data_dir / "todos.json"
+        self.lock_path = self.data_dir / ".lock"
+
+    # -- locking and file I/O ---------------------------------------------------
+
+    @contextmanager
+    def _locked(self) -> Generator[None, None, None]:
+        self.data_dir.mkdir(parents=True, exist_ok=True)
+        fh = open(self.lock_path, "a+")
+        try:
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+            yield
+        finally:
+            fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+            fh.close()
+
+    def _read(self) -> dict[str, Any]:
+        if not self.path.exists():
+            return {"version": 1, "todos": {}, "projects": {}}
+        try:
+            data = json.loads(self.path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise StoreError(f"todo store is unreadable: {type(exc).__name__}") from None
+        if not isinstance(data, dict) or not isinstance(data.get("todos"), dict):
+            raise StoreError("todo store has an unexpected shape")
+        data.setdefault("projects", {})
+        return data
+
+    def _write(self, data: dict[str, Any]) -> None:
+        self.data_dir.mkdir(parents=True, exist_ok=True)
+        tmp = self.path.with_name(f".todos.{os.getpid()}.{secrets.token_hex(4)}.tmp")
+        tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        os.replace(tmp, self.path)
+
+    # -- public API --------------------------------------------------------------
+
+    def add(self, *, title: str, description: str = "", project: str = "", jira_key: str = "",
+            created_by: str = "user", source_session_id: str = "", status: str = "open",
+            draft_description: str = "", scheduled_at: float | None = None) -> dict[str, Any]:
+        title = _clip(title, TITLE_MAX, "title")
+        if not title:
+            raise StoreError("title is required")
+        todo = {
+            "id": "td_" + secrets.token_hex(4),
+            "title": title,
+            "description": _clip(description, TEXT_MAX, "description"),
+            "draft_description": _clip(draft_description, TEXT_MAX, "draft_description"),
+            "project": norm_project(_clip(project, 500, "project")),
+            "jira_key": _check_jira(_clip(jira_key, 32, "jira_key")),
+            "status": _check_status(status),
+            "blocked_reason": "",
+            "summary": "",
+            "notes": [],
+            "created_by": _check_created_by(created_by),
+            "source_session_id": _clip(source_session_id, 200, "source_session_id"),
+            "launched_session_id": "",
+            "scheduled_at": scheduled_at,
+            "created_at": _now(),
+            "updated_at": _now(),
+            "version": 1,
+        }
+        with self._locked():
+            data = self._read()
+            data["todos"][todo["id"]] = todo
+            self._write(data)
+        return todo
+
+    def get(self, todo_id: str) -> dict[str, Any]:
+        data = self._read()
+        todo = data["todos"].get(todo_id)
+        if todo is None:
+            raise StoreError(f"no todo {todo_id}")
+        return todo
+
+    def list(self, *, project: str | None = None, status: str | None = None) -> list[dict[str, Any]]:
+        rows = list(self._read()["todos"].values())
+        if project is not None:
+            rows = [t for t in rows if t["project"] == project]
+        if status is not None:
+            _check_status(status)
+            rows = [t for t in rows if t["status"] == status]
+        return sorted(rows, key=lambda t: t["created_at"])
+
+    def projects(self) -> list[str]:
+        return sorted({t["project"] for t in self._read()["todos"].values() if t["project"]})
+
+    _EDITABLE = {"title", "description", "draft_description", "project", "jira_key", "scheduled_at"}
+
+    def update(self, todo_id: str, expected_version: int, **fields: Any) -> dict[str, Any]:
+        """Change editable fields. Raises VersionConflict if the todo moved on since *expected_version*."""
+        unknown = set(fields) - self._EDITABLE
+        if unknown:
+            raise StoreError(f"cannot set {', '.join(sorted(unknown))} here")
+        with self._locked():
+            data = self._read()
+            todo = data["todos"].get(todo_id)
+            if todo is None:
+                raise StoreError(f"no todo {todo_id}")
+            if todo["version"] != expected_version:
+                raise VersionConflict(f"{todo_id} is at version {todo['version']}, not {expected_version}")
+            for key, value in fields.items():
+                if key == "title":
+                    value = _clip(value, TITLE_MAX, "title")
+                    if not value:
+                        raise StoreError("title is required")
+                elif key in ("description", "draft_description"):
+                    value = _clip(value, TEXT_MAX, key)
+                elif key == "project":
+                    value = norm_project(_clip(value, 500, "project"))
+                elif key == "jira_key":
+                    value = _check_jira(_clip(value, 32, "jira_key"))
+                todo[key] = value
+            todo["version"] += 1
+            todo["updated_at"] = _now()
+            self._write(data)
+        return todo
+
+    def set_status(self, todo_id: str, expected_version: int, status: str, *,
+                   summary: str = "", blocked_reason: str = "", launched_session_id: str | None = None) -> dict[str, Any]:
+        _check_status(status)
+        with self._locked():
+            data = self._read()
+            todo = data["todos"].get(todo_id)
+            if todo is None:
+                raise StoreError(f"no todo {todo_id}")
+            if todo["version"] != expected_version:
+                raise VersionConflict(f"{todo_id} is at version {todo['version']}, not {expected_version}")
+            todo["status"] = status
+            if status == "blocked":
+                reason = _clip(blocked_reason, 2000, "blocked_reason")
+                if not reason:
+                    raise StoreError("blocked needs a reason")
+                todo["blocked_reason"] = reason
+            else:
+                todo["blocked_reason"] = ""
+            if summary:
+                todo["summary"] = _clip(summary, TEXT_MAX, "summary")
+            if launched_session_id is not None:
+                todo["launched_session_id"] = _clip(launched_session_id, 200, "launched_session_id")
+            todo["version"] += 1
+            todo["updated_at"] = _now()
+            self._write(data)
+        return todo
+
+    # -- projects: a folder (path) with a display name; todos without one are "standalone" ----
+
+    def add_project(self, path: str, name: str = "", color: str = "", icon: str = "") -> dict[str, Any]:
+        path = norm_project(_clip(path, 500, "project path"))
+        if not path:
+            raise StoreError("project path is required")
+        name = _clip(name, 120, "project name") or path.rstrip("/").rsplit("/", 1)[-1]
+        style = {"color": _check_color(color), "icon": _clip(icon, 8, "icon")}
+        with self._locked():
+            data = self._read()
+            if path in data["projects"]:
+                raise StoreError("this project already exists")
+            data["projects"][path] = {"name": name, "created_at": _now(), **style}
+            self._write(data)
+        return {"path": path, "name": name, **style}
+
+    def update_project(self, path: str, **fields: Any) -> dict[str, Any]:
+        """Change a project's name, colour or icon. Only these three are editable."""
+        with self._locked():
+            data = self._read()
+            meta = data["projects"].get(path)
+            if meta is None:
+                raise StoreError("no such project")
+            if "name" in fields:
+                meta["name"] = _clip(fields["name"], 120, "project name") or meta["name"]
+            if "color" in fields:
+                meta["color"] = _check_color(fields["color"])
+            if "icon" in fields:
+                meta["icon"] = _clip(fields["icon"], 8, "icon")
+            self._write(data)
+            return {"path": path, **meta}
+
+    def delete_project(self, path: str) -> None:
+        with self._locked():
+            data = self._read()
+            if any(t["project"] == path for t in data["todos"].values()):
+                raise StoreError("the project still has tasks; move or delete them first")
+            if data["projects"].pop(path, None) is None:
+                raise StoreError("no such project")
+            self._write(data)
+
+    def project_index(self) -> list[dict[str, Any]]:
+        """Stored projects plus any project a task points to; name falls back to the folder name."""
+        data = self._read()
+        paths = set(data["projects"]) | {t["project"] for t in data["todos"].values() if t["project"]}
+        out = []
+        for path in sorted(paths):
+            meta = data["projects"].get(path, {})
+            out.append({"path": path, "name": meta.get("name") or path.rstrip("/").rsplit("/", 1)[-1],
+                        "color": meta.get("color", ""), "icon": meta.get("icon", "")})
+        return out
+
+    def add_note(self, todo_id: str, text: str) -> dict[str, Any]:
+        """Append a progress note. Notes do not bump the version: they never conflict with an edit."""
+        text = _clip(text, 2000, "note")
+        if not text:
+            raise StoreError("note text is required")
+        with self._locked():
+            data = self._read()
+            todo = data["todos"].get(todo_id)
+            if todo is None:
+                raise StoreError(f"no todo {todo_id}")
+            todo.setdefault("notes", []).append({"text": text, "at": _now()})
+            todo["updated_at"] = _now()
+            self._write(data)
+        return todo
+
+    def mark_launched(self, todo_id: str, expected_version: int, session_id: str) -> dict[str, Any]:
+        """Status running, the session id, and the schedule cleared, in one write."""
+        with self._locked():
+            data = self._read()
+            todo = data["todos"].get(todo_id)
+            if todo is None:
+                raise StoreError(f"no todo {todo_id}")
+            if todo["version"] != expected_version:
+                raise VersionConflict(f"{todo_id} is at version {todo['version']}, not {expected_version}")
+            todo.update(status="running", blocked_reason="", launched_session_id=_clip(session_id, 200, "session_id"),
+                        scheduled_at=None, version=todo["version"] + 1, updated_at=_now())
+            self._write(data)
+        return todo
+
+    def delete(self, todo_id: str) -> None:
+        with self._locked():
+            data = self._read()
+            if data["todos"].pop(todo_id, None) is None:
+                raise StoreError(f"no todo {todo_id}")
+            self._write(data)
+
+    def find_similar(self, title: str, project: str = "", limit: int = 5) -> list[dict[str, Any]]:
+        """Open or running todos in *project* whose title shares most words with *title* (for dedup).
+
+        Scoring is Jaccard on word sets. A hit is a suggestion for the agent to show the user,
+        never an automatic merge.
+        """
+        want = _tokens(title)
+        if not want:
+            return []
+        scored = []
+        for t in self.list(project=project):
+            if t["status"] not in ("open", "running", "blocked"):
+                continue
+            have = _tokens(t["title"])
+            if not have:
+                continue
+            score = len(want & have) / len(want | have)
+            if score >= 0.3:
+                scored.append((score, t))
+        scored.sort(key=lambda pair: pair[0], reverse=True)
+        return [t for _, t in scored[:limit]]

@@ -1,0 +1,49 @@
+{
+  "name": "task-dashboard",
+  "version": "0.5.5",
+  "displayName": "Task Dashboard",
+  "description": "Task Dashboard for Kiro Crew: tasks per project with generated descriptions, launch into a new session with full context, scheduled launch, and tasks written from chat.",
+  "iconPath": "assets/icon.png",
+  "tags": [
+    "todo",
+    "tasks",
+    "agents"
+  ],
+  "skills": [
+    "skills/todo"
+  ],
+  "backend": {
+    "hooks": {
+      "routes": "backend.routes:register_routes",
+      "on_startup": "backend.hooks:on_startup",
+      "on_shutdown": "backend.hooks:on_shutdown"
+    }
+  },
+  "ui": {
+    "entry": "dist/index.mjs",
+    "pages": [
+      {
+        "route": "/apps/task-dashboard",
+        "label": "Task Dashboard",
+        "icon": "ListTodo"
+      }
+    ],
+    "sidebar": {
+      "section": "Apps"
+    }
+  },
+  "permissions": {
+    "api": [
+      "/api/apps/task-dashboard",
+      "/api/chat"
+    ],
+    "storage": true,
+    "sessionApproval": true
+  },
+  "platform": {
+    "os": [
+      "linux",
+      "macos"
+    ]
+  }
+}
