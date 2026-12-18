@@ -1,45 +1,66 @@
-# Kirocrew Todo
+# Task Dashboard
 
-A Kiro Crew app: Kirocrew Todo
+Панель задач внутри Kiro Crew. Задачи сгруппированы по проектам, у каждой есть описание, которое пишет LLM и утверждает человек. Одной кнопкой задача запускается в новой сессии агента с полным контекстом.
 
-## Installation
+## Зачем это нужно
+
+Работа с агентами быстро превращается в россыпь сессий. Что-то начато, что-то ждёт ответа, часть идей осталась в чате и забылась. Task Dashboard держит всё в одном месте и решает три проблемы:
+
+- **Потеря контекста.** Агент в новой сессии ничего не знает о задаче. Панель передаёт ему утверждённое описание, проект, ключ Jira и правила работы.
+- **Расплывчатые формулировки.** Короткая мысль превращается в структурированное описание (цель, контекст, критерий готовности, ссылки). Запустить можно только то, что вы прочитали и утвердили.
+- **Непонятный статус.** Видно, что открыто, что в работе, что заблокировано и что сделано, и с каким итогом.
+
+## Возможности
+
+- Проекты: папка, цвет, иконка. Папка выбирается кликами, путь вводить не нужно.
+- Точечные задачи без проекта запускаются в домашней папке.
+- Генерация описания во временной сессии. После ответа сессия удаляется и в истории не остаётся.
+- Утверждение описания человеком. Можно вписать свой текст вместо черновика.
+- Запуск в новой сессии в папке проекта, в режиме trust. Кнопка «Открыть сессию →» ведёт прямо в неё.
+- Отложенный запуск по времени. Без утверждённого описания ничего не запускается.
+- Статусы `open`, `running`, `done`, `blocked`, заметки и итог сессии с кнопкой «Копировать итог».
+- Задачи из чата: «добавь в туду», «todo», «тодо». Агент сначала ищет похожие задачи и дополняет их, а не плодит дубли.
+- Необязательная привязка к Jira (`IDA-1234`).
+
+## Как это работает
+
+1. Вы создаёте задачу: заголовок и короткий текст. Выбираете проект.
+2. Нажимаете «Сгенерировать». Временная сессия возвращает описание в Markdown. Вы правите и утверждаете его.
+3. Нажимаете «Запустить» или назначаете время. Бэкенд создаёт сессию в папке проекта через API шлюза Kiro Crew. Первым сообщением идут описание, метаданные и команды CLI для отчёта о работе.
+4. Агент в процессе пишет заметки через `cli/todo.py`. По завершении он ставит `done` с итогом или `block` с причиной «Ждём от пользователя: …». Самостоятельную новую работу он оформляет отдельной задачей.
+5. Итог записывается файлом в настраиваемую папку (`summary_dir` в `settings.json`, по умолчанию `data/summaries`).
+
+Устройство:
+
+```
+app.json            манифест приложения Kiro Crew
+backend/            хуки и маршруты шлюза: store, launcher, scheduler, prompts
+cli/todo.py         CLI для агентов: add, list, show, update, note, done, block, similar
+skills/todo/        навык для чата
+ui/                 интерфейс на React (Vite), сборка в ui/dist
+tests/              pytest: store, launcher, scheduler
+```
+
+Данные лежат локально в JSON. Запись идёт с блокировкой `flock`, атомарно, с версиями (CAS): при конфликте возвращается 409. Расписание работает внутри процесса шлюза, цикл раз в 30 секунд. Если шлюз был выключен в назначенное время, задача стартует при первом тике после включения.
+
+## Установка
 
 ```bash
 kirocrew app install /path/to/task-dashboard
 kirocrew app enable task-dashboard
 ```
 
-## Development
+Обновление после правок: поднять `version` в `app.json` и выполнить `kirocrew app update task-dashboard`.
 
-Edit agents, skills, and backend code. Changes to agents and skills
-take effect on next agent invocation. Backend changes require restart.
+Требования: Kiro Crew 0.15 или новее (маршруты `/api/chat/slots`, `/api/chat/folders`, `/api/chat/mode`) и `kiro-cli`.
 
-## Cron jobs
+## Разработка
 
-Declare scheduled jobs under `crons` in `app.json`, with `"permissions": {"cron": true}`.
-Each entry names `every` (seconds) or `cron_expr`, and one of: `agent` and `message`
-for an agent turn, `command` for a shell command, or `script` as `"path.py:func"`, a
-Python file in this app and the function to call (for example `"scripts/tick.py:run"`).
-`script` takes a Python file only; a shell command goes in `command`.
-
-## Structure
-
+```bash
+cd ui && npm install && npm run build      # сборка интерфейса
+python3 -m pytest -q -p no:cacheprovider   # тесты
 ```
-task-dashboard/
-├── app.json              ← manifest
-├── assets/
-│   └── icon.png          ← store icon; replace this placeholder
-├── agents/               ← agent definitions
-│   └── sample-agent.json
-├── skills/               ← skill files
-│   └── sample-skill/
-│       └── SKILL.md
-├── backend/              ← optional backend (--backend)
-│   └── server.py
-├── ui/                   ← optional UI frontend (--ui)
-│   ├── package.json
-│   ├── vite.config.ts
-│   └── src/
-│       └── App.tsx
-└── README.md
-```
+
+---
+
+© Владислав Симоненко. Идея, дизайн и разработка.
