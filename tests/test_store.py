@@ -214,3 +214,19 @@ def test_each_launch_is_kept_in_the_session_history(store):
     t3 = store.mark_launched(t2["id"], t2["version"], "todo-a-2")
     assert t3["launched_session_id"] == "todo-a-2"
     assert [s["key"] for s in t3["sessions"]] == ["todo-a-1", "todo-a-2"]
+
+
+def test_mark_seen_sets_seen_at_without_bumping_version(store):
+    a = store.add(title="A", project="/tmp/p1")
+    b = store.add(title="B", project="/tmp/p1")
+    store.set_status(a["id"], a["version"], "done")
+    before = store.get(a["id"])
+    assert before.get("seen_at") is None
+    assert store.mark_seen(a["id"]) == 1
+    after = store.get(a["id"])
+    assert after["seen_at"] >= after["updated_at"]
+    assert after["version"] == before["version"]
+    assert store.get(b["id"]).get("seen_at") is None
+    assert store.mark_seen(None) == 2
+    with pytest.raises(StoreError):
+        store.mark_seen("missing")

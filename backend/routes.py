@@ -194,6 +194,14 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
         saved = await asyncio.to_thread(_store(c).add_note, request.match_info["todo_id"], str(data.get("text") or ""))
         return _json(saved)
 
+    async def seen_route(request: web.Request, c: Any) -> web.Response:
+        count = await asyncio.to_thread(_store(c).mark_seen, request.match_info["todo_id"])
+        return _json({"marked": count})
+
+    async def seen_all_route(request: web.Request, c: Any) -> web.Response:
+        count = await asyncio.to_thread(_store(c).mark_seen, None)
+        return _json({"marked": count})
+
     async def list_dirs(request: web.Request, c: Any) -> web.Response:
         """Folders inside the home folder, for the folder picker. Only names are listed; nothing is read or written."""
         home = Path.home().resolve()
@@ -288,6 +296,8 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
         AppRoute("POST", base + "/{todo_id}/schedule", _wrap(ctx, schedule)),
         AppRoute("POST", base + "/{todo_id}/status", _wrap(ctx, set_status_route)),
         AppRoute("POST", base + "/{todo_id}/notes", _wrap(ctx, add_note_route)),
+        AppRoute("POST", base + "/{todo_id}/seen", _wrap(ctx, seen_route)),
+        AppRoute("POST", base + "/seen-all", _wrap(ctx, seen_all_route)),
         AppRoute("GET", "/dirs", _wrap(ctx, list_dirs)),
         AppRoute("POST", "/projects", _wrap(ctx, create_project)),
         AppRoute("DELETE", "/projects", _wrap(ctx, delete_project)),

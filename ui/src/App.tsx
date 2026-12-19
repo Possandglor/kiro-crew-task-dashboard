@@ -29,6 +29,7 @@ interface Todo {
   jira_key: string; status: Status; blocked_reason: string; summary: string; created_by: string
   launched_session_id: string; scheduled_at: number | null; version: number; notes?: Note[]; live?: Live
   sessions?: { key: string; at: number }[]
+  updated_at?: number; seen_at?: number | null
 }
 interface Project { path: string; name: string; color: string; icon: string }
 const PROJECT_COLORS = ['#6c9fff', '#6fcf97', '#e0b84f', '#ec6f6f', '#b58cff', '#4fd1c5', '#f08c5a', '#8b919c']
@@ -316,6 +317,7 @@ function Home(props: {
   const { todos, projects, home, busy, run, api, onOpen, onOpenTask } = props
   const [dragKey, setDragKey] = useState<string | null>(null)
   const [overKey, setOverKey] = useState<string | null>(null)
+  const [recentOpen, setRecentOpen] = useState(false)
   const [query, setQuery] = useState('')
   const reorder = (from: string, to: string) => {
     const keys = projects.map((p) => p.path)
@@ -373,11 +375,20 @@ function Home(props: {
 
       {(() => {
         const nameOf = (path: string) => (path === STANDALONE ? tr('Standalone tasks') : (projects.find((p) => p.path === path)?.name ?? path))
-        const waiting = todos.filter((t) => !!t.live && t.live !== 'working')
+        const unseen = (t: Todo) => (t.status === 'done' || t.status === 'blocked')
+          && (!t.seen_at || (t.updated_at ?? 0) > t.seen_at)
+        const attention = todos.filter((t) => (!!t.live && t.live !== 'working') || unseen(t))
+        const weekAgo = Date.now() / 1000 - 7 * 24 * 3600
+        const recent = todos
+          .filter((t) => (t.status === 'done' || t.status === 'cancelled') && (t.updated_at ?? 0) >= weekAgo)
+          .sort((a, b) => (b.updated_at ?? 0) - (a.updated_at ?? 0))
+          .slice(0, 15)
+        const unseenCount = todos.filter(unseen).length
         const q = query.trim().toLowerCase()
         const matches = q ? todos.filter((t) => t.title.toLowerCase().includes(q)) : []
         const row = (t: Todo) => (
-          <button key={t.id} type="button" className="taskline" onClick={() => onOpenTask(t.project, t.id)}>
+          <button key={t.id} type="button" className="taskline"
+            onClick={() => { void run(() => api.post(`${API}/todos/${t.id}/seen`, {})); onOpenTask(t.project, t.id) }}>
             <span className="pill" style={{ color: liveColor(t), borderColor: liveColor(t) }}>
               {t.live ? tr(LIVE_LABEL[t.live]) : tr(STATUS_LABEL[t.status])}
             </span>
@@ -387,10 +398,25 @@ function Home(props: {
         )
         return (
           <>
-            {waiting.length > 0 && !q && (
+            {attention.length > 0 && !q && (
               <div className="panel waiting">
-                <div className="label">{tr('Tasks waiting for you')} · {waiting.length}</div>
-                {waiting.map(row)}
+                <div className="label" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span>{tr('Needs attention')} · {attention.length}</span>
+                  {unseenCount > 0 && (
+                    <button type="button" className="link" style={{ marginLeft: 'auto' }}
+                      onClick={() => void run(() => api.post(`${API}/todos/seen-all`, {}))}>{tr('Mark all seen')}</button>
+                  )}
+                </div>
+                {attention.map(row)}
+              </div>
+            )}
+            {recent.length > 0 && !q && (
+              <div className="panel waiting">
+                <button type="button" className="link" aria-expanded={recentOpen}
+                  style={{ textAlign: 'left', padding: 0 }} onClick={() => setRecentOpen((v) => !v)}>
+                  <span className="label">{recentOpen ? '▾' : '▸'} {tr('Recently finished')} · {recent.length}</span>
+                </button>
+                {recentOpen && recent.map(row)}
               </div>
             )}
             {q && (
@@ -746,6 +772,11 @@ function TaskRow(props: {
   const [moving, setMoving] = useState(false)
 
   useEffect(() => { setDraft(t.draft_description || t.description) }, [t.draft_description, t.description])
+  useEffect(() => {
+    // Opening a finished or blocked task in detail view counts as seeing it.
+    const unseen = (t.status === 'done' || t.status === 'blocked') && (!t.seen_at || (t.updated_at ?? 0) > t.seen_at)
+    if (detail && unseen) void api.post(`${API}/todos/${t.id}/seen`, {}).catch(() => undefined)
+  }, [detail, t.id, t.status, t.updated_at, t.seen_at, api])
 
   const setStatus = (status: Status, extra: { reason?: string } = {}) =>
     run(() => api.post(`${API}/todos/${t.id}/status`, { version: t.version, status, ...extra }), tr('Status updated'))

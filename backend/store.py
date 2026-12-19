@@ -337,6 +337,28 @@ class TodoStore:
             self._write(data)
         return todo
 
+    def mark_seen(self, todo_id: str | None = None) -> int:
+        """Record that the user has looked at a task (or at every task when todo_id is None).
+
+        Sets seen_at only; it does not bump version, so it never conflicts with an edit.
+        Returns how many tasks were marked.
+        """
+        with self._locked():
+            data = self._read()
+            now = _now()
+            if todo_id is None:
+                targets = list(data["todos"].values())
+            else:
+                todo = data["todos"].get(todo_id)
+                if todo is None:
+                    raise StoreError(f"no todo {todo_id}")
+                targets = [todo]
+            for todo in targets:
+                todo["seen_at"] = now
+            if targets:
+                self._write(data)
+        return len(targets)
+
     def mark_launched(self, todo_id: str, expected_version: int, session_id: str) -> dict[str, Any]:
         """Status running, the session id, and the schedule cleared, in one write."""
         with self._locked():
