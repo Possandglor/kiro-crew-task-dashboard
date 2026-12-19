@@ -1,6 +1,7 @@
 import { useAppApi, useNavigate, useNotify } from '@kirocrew/app-sdk'
 import { Btn, EmptyState, PageHeader } from '@kirocrew/app-sdk/ui'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { LANGS, LangContext, translate, useT, type Lang, type T } from './i18n'
 
 const API = '/api/apps/task-dashboard'
 const STANDALONE = '' // tasks without a project folder ("Точечные задачи")
@@ -8,7 +9,7 @@ const STANDALONE = '' // tasks without a project folder ("Точечные за�
 type Status = 'open' | 'running' | 'done' | 'blocked' | 'cancelled'
 const STATUSES: Status[] = ['open', 'running', 'done', 'blocked', 'cancelled']
 const STATUS_LABEL: Record<Status, string> = {
-  open: 'Открыта', running: 'В работе', done: 'Выполнено', blocked: 'Заблокирована', cancelled: 'Отменено',
+  open: 'Open', running: 'In progress', done: 'Done', blocked: 'Blocked', cancelled: 'Cancelled',
 }
 const STATUS_COLOR: Record<Status, string> = {
   open: '#e0b84f', running: '#6c9fff', done: '#6fcf97', blocked: '#ec6f6f', cancelled: '#8b919c',
@@ -23,7 +24,7 @@ interface Todo {
 interface Project { path: string; name: string; color: string; icon: string }
 const PROJECT_COLORS = ['#6c9fff', '#6fcf97', '#e0b84f', '#ec6f6f', '#b58cff', '#4fd1c5', '#f08c5a', '#8b919c']
 const PROJECT_ICONS = ['📁', '🚀', '🛠', '📊', '🧪', '📦', '🎯', '🌐', '🔒', '📚', '⚙️', '💡']
-interface ListResponse { todos: Todo[]; projects: Project[]; home: string }
+interface ListResponse { todos: Todo[]; projects: Project[]; home: string; language?: Lang }
 interface DirListing { path: string; home: string; parent: string | null; dirs: string[] }
 type Run = (fn: () => Promise<unknown>, ok?: string) => Promise<void>
 type Api = ReturnType<typeof useAppApi>
@@ -94,34 +95,39 @@ function Chip(props: { label: string; on?: boolean; color?: string; disabled?: b
 }
 
 function Pill({ status }: { status: Status }) {
-  return <span className="pill" style={{ color: STATUS_COLOR[status], borderColor: STATUS_COLOR[status] }}>{STATUS_LABEL[status]}</span>
+  const tr = useT()
+  return <span className="pill" style={{ color: STATUS_COLOR[status], borderColor: STATUS_COLOR[status] }}>{tr(STATUS_LABEL[status])}</span>
 }
 
 function Progress({ todos }: { todos: Todo[] }) {
+  const tr = useT()
   const total = todos.length
   const done = todos.filter((t) => t.status === 'done').length
   const pct = total ? Math.round((done / total) * 100) : 0
   return (
     <div style={{ display: 'grid', gap: 6 }}>
       <div className="bar"><span style={{ width: `${pct}%` }} /></div>
-      <div className="muted">выполнено {done} из {total}</div>
+      <div className="muted">{tr('{done} of {total} done', { done, total })}</div>
     </div>
   )
 }
 
 function Dots({ todos }: { todos: Todo[] }) {
+  const tr = useT()
   const parts = STATUSES.map((s) => ({ s, n: todos.filter((t) => t.status === s).length })).filter((x) => x.n > 0)
-  if (parts.length === 0) return <span className="muted">задач нет</span>
+  if (parts.length === 0) return <span className="muted">{tr('no tasks')}</span>
   return (
     <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', fontSize: 13 }}>
       {parts.map(({ s, n }) => (
-        <span key={s} style={{ color: STATUS_COLOR[s] }}>● {n} {STATUS_LABEL[s].toLowerCase()}</span>
+        <span key={s} style={{ color: STATUS_COLOR[s] }}>● {n} {tr(STATUS_LABEL[s]).toLowerCase()}</span>
       ))}
     </div>
   )
 }
 
 export default function TaskDashboardApp() {
+  const [lang, setLang] = useState<Lang>('en')
+  const tr: T = (key, vars) => translate(lang, key, vars)
   const api = useAppApi()
   const notify = useNotify()
   const navigate = useNavigate()
@@ -147,6 +153,7 @@ export default function TaskDashboardApp() {
     try {
       const data = await api.get<ListResponse>(`${API}/todos`)
       setTodos(data.todos); setProjects(data.projects); setHome(data.home); setError(null); setLoaded(true)
+      if (data.language) setLang(data.language)
     } catch (e) {
       setError(errText(e))
     }
@@ -172,10 +179,21 @@ export default function TaskDashboardApp() {
   }
 
   return (
+    <LangContext.Provider value={{ lang, t: tr }}>
     <div className="tdb" style={{ padding: 24, display: 'grid', gap: 20, width: '100%', boxSizing: 'border-box' }}>
       <style>{CSS}</style>
       <PageHeader title="Task Dashboard" />
-      {error && <div className="danger">Не удалось загрузить данные: {error}</div>}
+      <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 8 }}>
+        <span className="muted">{tr('Language')}</span>
+        <select value={lang} onChange={(e) => {
+          const next = e.target.value as Lang
+          setLang(next)
+          void run(() => api.put(`${API}/settings`, { language: next }))
+        }}>
+          {LANGS.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
+        </select>
+      </div>
+      {error && <div className="danger">{tr('Could not load data: {error}', { error })}</div>}
       {openKey === null ? (
         <Home todos={todos} projects={projects} home={home} busy={busy} run={run} api={api} onOpen={setOpenKey} />
       ) : (
@@ -195,12 +213,14 @@ export default function TaskDashboardApp() {
       )}
       <div className="tdb-credit">© Владислав Симоненко</div>
     </div>
+    </LangContext.Provider>
   )
 }
 
 // ---------------------------------------------------------------- folder picker (no typing paths)
 
 function DirPicker(props: { api: Api; onPick: (path: string) => void; initial: string }) {
+  const tr = useT()
   const { api, onPick, initial } = props
   const [listing, setListing] = useState<DirListing | null>(null)
   const [err, setErr] = useState('')
@@ -216,12 +236,12 @@ function DirPicker(props: { api: Api; onPick: (path: string) => void; initial: s
 
   useEffect(() => { void go(initial || undefined) }, [go, initial])
 
-  if (!listing) return <div className="muted">{err || 'Открываю папки…'}</div>
+  if (!listing) return <div className="muted">{err || tr('Opening folders…')}</div>
   const crumbs = listing.path.replace(listing.home, '').split('/').filter(Boolean)
   return (
     <div style={{ display: 'grid', gap: 10 }}>
       <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'center' }}>
-        <button type="button" className="link" onClick={() => void go(listing.home)}>домашняя</button>
+        <button type="button" className="link" onClick={() => void go(listing.home)}>{tr('home')}</button>
         {crumbs.map((c, i) => {
           const to = listing.home + '/' + crumbs.slice(0, i + 1).join('/')
           return (
@@ -233,14 +253,14 @@ function DirPicker(props: { api: Api; onPick: (path: string) => void; initial: s
         })}
       </div>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', maxHeight: 220, overflow: 'auto' }}>
-        {listing.parent && <Chip label="↑ наверх" onClick={() => void go(listing.parent!)} />}
-        {listing.dirs.length === 0 && <span className="muted">внутри нет папок</span>}
+        {listing.parent && <Chip label={tr('↑ up')} onClick={() => void go(listing.parent!)} />}
+        {listing.dirs.length === 0 && <span className="muted">{tr('no folders inside')}</span>}
         {listing.dirs.map((d) => (
           <Chip key={d} label={`📁 ${d}`} onClick={() => void go(listing.path + '/' + d)} />
         ))}
       </div>
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-        <Btn primary onClick={() => onPick(listing.path)}>Выбрать эту папку</Btn>
+        <Btn primary onClick={() => onPick(listing.path)}>{tr('Choose this folder')}</Btn>
         <span className="muted">{shortPath(listing.path, listing.home)}</span>
       </div>
       {err && <div className="danger">{err}</div>}
@@ -253,6 +273,7 @@ function DirPicker(props: { api: Api; onPick: (path: string) => void; initial: s
 function Home(props: {
   todos: Todo[]; projects: Project[]; home: string; busy: boolean; run: Run; api: Api; onOpen: (key: string) => void
 }) {
+  const tr = useT()
   const { todos, projects, home, busy, run, api, onOpen } = props
   const [dragKey, setDragKey] = useState<string | null>(null)
   const [overKey, setOverKey] = useState<string | null>(null)
@@ -275,9 +296,9 @@ function Home(props: {
   const [project, setProject] = useState<string>(STANDALONE)
 
   const cards = useMemo(() => [
-    { key: STANDALONE, name: 'Точечные задачи', path: '', color: '', icon: '', todos: todos.filter((t) => t.project === STANDALONE) },
+    { key: STANDALONE, name: tr('Standalone tasks'), path: '', color: '', icon: '', todos: todos.filter((t) => t.project === STANDALONE) },
     ...projects.map((p) => ({ key: p.path, name: p.name, path: p.path, color: p.color, icon: p.icon, todos: todos.filter((t) => t.project === p.path) })),
-  ], [todos, projects])
+  ], [todos, projects, tr])
 
   const submitProject = (e: React.FormEvent) => {
     e.preventDefault()
@@ -285,7 +306,7 @@ function Home(props: {
     void run(async () => {
       await api.post(`${API}/projects`, { name: pName, path: pPath, color: pColor, icon: pIcon })
       setPName(''); setPPath(''); setForm('none')
-    }, 'Проект создан')
+    }, tr('Project created'))
   }
 
   const submitTask = (e: React.FormEvent) => {
@@ -294,24 +315,24 @@ function Home(props: {
     void run(async () => {
       await api.post(`${API}/todos`, { title, description: text, project, jira_key: jira })
       setTitle(''); setText(''); setJira(''); setForm('none')
-    }, 'Задача создана')
+    }, tr('Task created'))
   }
 
   return (
     <>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <Btn primary onClick={() => { setPPicking(false); setForm(form === 'project' ? 'none' : 'project') }}>Новый проект</Btn>
-        <Btn onClick={() => setForm(form === 'task' ? 'none' : 'task')}>Новая задача</Btn>
+        <Btn primary onClick={() => { setPPicking(false); setForm(form === 'project' ? 'none' : 'project') }}>{tr('New project')}</Btn>
+        <Btn onClick={() => setForm(form === 'task' ? 'none' : 'task')}>{tr('New task')}</Btn>
       </div>
 
       {form === 'project' && (
         <form onSubmit={submitProject} className="panel" style={{ display: 'grid', gap: 14 }}>
           <div>
-            <div className="label">Название</div>
-            <input autoFocus value={pName} onChange={(e) => setPName(e.target.value)} placeholder="Например, Payments" />
+            <div className="label">{tr('Name')}</div>
+            <input autoFocus value={pName} onChange={(e) => setPName(e.target.value)} placeholder={tr('For example, Payments')} />
           </div>
           <div>
-            <div className="label">Цвет и иконка</div>
+            <div className="label">{tr('Colour and icon')}</div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
               {PROJECT_COLORS.map((c) => (
                 <button key={c} type="button" onClick={() => setPColor(c)} aria-label={c}
@@ -325,47 +346,47 @@ function Home(props: {
             </div>
           </div>
           <div>
-            <div className="label">Папка проекта</div>
+            <div className="label">{tr('Project folder')}</div>
             {pPath && !pPicking ? (
               <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
                 <span>{shortPath(pPath, home)}</span>
-                <button type="button" className="link" onClick={() => setPPicking(true)}>сменить</button>
+                <button type="button" className="link" onClick={() => setPPicking(true)}>{tr('change')}</button>
               </div>
             ) : (
               <DirPicker api={api} initial={home} onPick={(p) => { setPPath(p); setPPicking(false) }} />
             )}
           </div>
-          <div><Btn primary type="submit" disabled={!pPath || busy}>Создать проект</Btn></div>
+          <div><Btn primary type="submit" disabled={!pPath || busy}>{tr('Create project')}</Btn></div>
         </form>
       )}
 
       {form === 'task' && (
         <form onSubmit={submitTask} className="panel" style={{ display: 'grid', gap: 14 }}>
           <div>
-            <div className="label">Заголовок *</div>
-            <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Что нужно сделать" />
+            <div className="label">{tr('Title *')}</div>
+            <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder={tr('What needs to be done')} />
           </div>
           <div>
-            <div className="label">Проект</div>
+            <div className="label">{tr('Project')}</div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              <Chip label="Точечные задачи" on={project === STANDALONE} onClick={() => setProject(STANDALONE)} />
+              <Chip label={tr('Standalone tasks')} on={project === STANDALONE} onClick={() => setProject(STANDALONE)} />
               {projects.map((p) => <Chip key={p.path} label={p.name} on={project === p.path} onClick={() => setProject(p.path)} />)}
             </div>
           </div>
           <div>
-            <div className="label">Короткий текст (описание можно сгенерировать по нему)</div>
+            <div className="label">{tr('Short text (the description can be generated from it)')}</div>
             <textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} />
           </div>
           <div>
             <div className="label">Jira</div>
-            <input value={jira} onChange={(e) => setJira(e.target.value)} placeholder="IDA-1234 (необязательно)" />
+            <input value={jira} onChange={(e) => setJira(e.target.value)} placeholder={tr('IDA-1234 (optional)')} />
           </div>
-          <div><Btn primary type="submit" disabled={!title.trim() || busy}>Создать задачу</Btn></div>
+          <div><Btn primary type="submit" disabled={!title.trim() || busy}>{tr('Create task')}</Btn></div>
         </form>
       )}
 
-      {cards.length === 0 && <EmptyState title="Проектов пока нет" />}
-      {projects.length > 1 && <div className="muted">Перетащите карточку проекта на другую, чтобы поменять порядок.</div>}
+      {cards.length === 0 && <EmptyState title={tr('No projects yet')} />}
+      {projects.length > 1 && <div className="muted">{tr('Drag a project card onto another to change the order.')}</div>}
       <div style={{ display: 'grid', gap: 14, gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))' }}>
         {cards.map((c) => {
           const movable = c.key !== STANDALONE
@@ -382,7 +403,7 @@ function Home(props: {
             onClick={() => onOpen(c.key)} onKeyDown={(e) => { if (e.key === 'Enter') onOpen(c.key) }}>
             <div>
               <div style={{ fontSize: 16, fontWeight: 600, color: c.color || undefined }}>{c.icon ? `${c.icon} ` : ''}{c.name}</div>
-              <div className="muted" style={{ wordBreak: 'break-all' }}>{c.path ? shortPath(c.path, home) : 'без папки, запускаются в домашней'}</div>
+              <div className="muted" style={{ wordBreak: 'break-all' }}>{c.path ? shortPath(c.path, home) : tr('no folder, launched in the home folder')}</div>
             </div>
             <Progress todos={c.todos} />
             <Dots todos={c.todos} />
@@ -400,6 +421,7 @@ function ProjectSettings(props: {
   api: Api; run: Run; project: Project; home: string; taskCount: number
   onClose: () => void; onMoved: (newPath: string) => void; onDeleted: () => void
 }) {
+  const tr = useT()
   const { api, run, project, home, taskCount, onClose, onMoved, onDeleted } = props
   const [name, setName] = useState(project.name)
   const [color, setColor] = useState(project.color)
@@ -423,16 +445,16 @@ function ProjectSettings(props: {
       await api.patch(`${API}/projects?path=${encodeURIComponent(project.path)}`, body)
       onClose()
       if (moved) onMoved(path)
-    }, 'Настройки сохранены')
+    }, tr('Settings saved'))
   }
 
   const remove = () => {
-    if (taskCount > 0 || !window.confirm(`Удалить проект «${project.name}»?`)) return
+    if (taskCount > 0 || !window.confirm(tr('Delete project “{name}”?', { name: project.name }))) return
     void run(async () => {
       await api.del(`${API}/projects?path=${encodeURIComponent(project.path)}`)
       onClose()
       onDeleted()
-    }, 'Проект удалён')
+    }, tr('Project deleted'))
   }
 
   return (
@@ -440,17 +462,17 @@ function ProjectSettings(props: {
       <form onClick={(e) => e.stopPropagation()} onSubmit={save} className="panel"
         style={{ display: 'grid', gap: 14, width: '100%', maxWidth: 560, maxHeight: '85vh', overflowY: 'auto', background: '#161920' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span style={{ fontSize: 16, fontWeight: 600 }}>Настройки проекта</span>
-          <button type="button" className="link" onClick={onClose}>Закрыть (Esc)</button>
+          <span style={{ fontSize: 16, fontWeight: 600 }}>{tr('Project settings')}</span>
+          <button type="button" className="link" onClick={onClose}>{tr('Close (Esc)')}</button>
         </div>
 
         <div>
-          <div className="label">Название</div>
+          <div className="label">{tr('Name')}</div>
           <input autoFocus value={name} onChange={(e) => setName(e.target.value)} />
         </div>
 
         <div>
-          <div className="label">Цвет и иконка</div>
+          <div className="label">{tr('Colour and icon')}</div>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
             {PROJECT_COLORS.map((c) => (
               <button key={c} type="button" onClick={() => setColor(c)} aria-label={c}
@@ -465,30 +487,30 @@ function ProjectSettings(props: {
         </div>
 
         <div>
-          <div className="label">Папка проекта</div>
+          <div className="label">{tr('Project folder')}</div>
           <div className="muted" style={{ wordBreak: 'break-all', color: path !== project.path ? '#e0b84f' : undefined }}>
-            {shortPath(path, home)}{path !== project.path && '  (будет изменена)'}
+            {shortPath(path, home)}{path !== project.path && '  ' + tr('(will be changed)')}
           </div>
           {!picking ? (
-            <div style={{ marginTop: 6 }}><Btn onClick={() => setPicking(true)}>Сменить папку</Btn></div>
+            <div style={{ marginTop: 6 }}><Btn onClick={() => setPicking(true)}>{tr('Change folder')}</Btn></div>
           ) : (
             <div style={{ marginTop: 8 }}>
               <DirPicker api={api} initial={path || home} onPick={(p) => { setPath(p); setPicking(false) }} />
-              <div style={{ marginTop: 6 }}><Btn onClick={() => setPicking(false)}>Отмена выбора</Btn></div>
+              <div style={{ marginTop: 6 }}><Btn onClick={() => setPicking(false)}>{tr('Cancel choice')}</Btn></div>
             </div>
           )}
           {path !== project.path && (
-            <div className="muted" style={{ marginTop: 6 }}>Задачи проекта переедут в новую папку. Уже запущенные сессии останутся в прежней.</div>
+            <div className="muted" style={{ marginTop: 6 }}>{tr('Project tasks will move to the new folder. Sessions already running stay in the old one.')}</div>
           )}
         </div>
 
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-          <Btn primary type="submit" disabled={!name.trim()}>Сохранить</Btn>
-          <Btn onClick={onClose}>Отмена</Btn>
+          <Btn primary type="submit" disabled={!name.trim()}>{tr('Save')}</Btn>
+          <Btn onClick={onClose}>{tr('Cancel')}</Btn>
           <span style={{ marginLeft: 'auto' }} />
           {taskCount === 0
-            ? <button type="button" className="link danger" onClick={remove}>Удалить проект</button>
-            : <span className="muted">Удалить можно, когда в проекте нет задач ({taskCount})</span>}
+            ? <button type="button" className="link danger" onClick={remove}>{tr('Delete project')}</button>
+            : <span className="muted">{tr('You can delete it once the project has no tasks ({count})', { count: taskCount })}</span>}
         </div>
       </form>
     </div>
@@ -499,10 +521,11 @@ function ProjectPage(props: {
   projectKey: string; todos: Todo[]; projects: Project[]; home: string; busy: boolean
   run: Run; api: Api; navigate: (to: string) => void; onBack: () => void; onPathChange: (key: string) => void
 }) {
+  const tr = useT()
   const { projectKey, todos, projects, home, busy, run, api, navigate, onBack, onPathChange } = props
   const meta = projects.find((p) => p.path === projectKey)
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const name = projectKey === STANDALONE ? 'Точечные задачи' : (meta?.name ?? projectKey)
+  const name = projectKey === STANDALONE ? tr('Standalone tasks') : (meta?.name ?? projectKey)
   const accent = meta?.color || undefined
   const [filter, setFilter] = useState<Status | 'all'>('all')
   const [showForm, setShowForm] = useState(false)
@@ -519,7 +542,7 @@ function ProjectPage(props: {
     void run(async () => {
       await api.post(`${API}/todos`, { title, description: text, jira_key: jira, project: projectKey })
       setTitle(''); setText(''); setJira(''); setShowForm(false)
-    }, 'Задача создана')
+    }, tr('Task created'))
   }
 
   return (
@@ -529,46 +552,46 @@ function ProjectPage(props: {
           onClose={() => setSettingsOpen(false)} onMoved={onPathChange} onDeleted={onBack} />
       )}
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 14, flexWrap: 'wrap' }}>
-        <button type="button" className="link" onClick={onBack}>← Все проекты</button>
+        <button type="button" className="link" onClick={onBack}>{tr('← All projects')}</button>
         <span style={{ fontSize: 20, fontWeight: 600, color: accent }}>{meta?.icon ? `${meta.icon} ` : ''}{name}</span>
         {projectKey !== STANDALONE && <span className="muted">{shortPath(projectKey, home)}</span>}
         {projectKey !== STANDALONE && meta && (
-          <button type="button" className="link" style={{ marginLeft: 'auto' }} onClick={() => setSettingsOpen(true)}>Настройки проекта</button>
+          <button type="button" className="link" style={{ marginLeft: 'auto' }} onClick={() => setSettingsOpen(true)}>{tr('Project settings')}</button>
         )}
       </div>
       <Progress todos={todos} />
 
 
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-        <Chip label="Все" count={todos.length} on={filter === 'all'} color="#e8e8ea" onClick={() => setFilter('all')} />
+        <Chip label={tr('All')} count={todos.length} on={filter === 'all'} color="#e8e8ea" onClick={() => setFilter('all')} />
         {STATUSES.map((s) => (
-          <Chip key={s} label={STATUS_LABEL[s]} count={todos.filter((t) => t.status === s).length}
+          <Chip key={s} label={tr(STATUS_LABEL[s])} count={todos.filter((t) => t.status === s).length}
             on={filter === s} color={STATUS_COLOR[s]} onClick={() => setFilter(s)} />
         ))}
         <span style={{ marginLeft: 'auto' }}>
-          <Btn primary onClick={() => setShowForm(!showForm)}>{showForm ? 'Закрыть' : 'Новая задача'}</Btn>
+          <Btn primary onClick={() => setShowForm(!showForm)}>{showForm ? tr('Close') : tr('New task')}</Btn>
         </span>
       </div>
 
       {showForm && (
         <form onSubmit={submit} className="panel" style={{ display: 'grid', gap: 12 }}>
           <div>
-            <div className="label">Заголовок *</div>
-            <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Что нужно сделать" />
+            <div className="label">{tr('Title *')}</div>
+            <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder={tr('What needs to be done')} />
           </div>
           <div>
-            <div className="label">Короткий текст (описание можно сгенерировать по нему)</div>
+            <div className="label">{tr('Short text (the description can be generated from it)')}</div>
             <textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} />
           </div>
           <div>
             <div className="label">Jira</div>
-            <input value={jira} onChange={(e) => setJira(e.target.value)} placeholder="IDA-1234 (необязательно)" />
+            <input value={jira} onChange={(e) => setJira(e.target.value)} placeholder={tr('IDA-1234 (optional)')} />
           </div>
-          <div><Btn primary type="submit" disabled={!title.trim() || busy}>Создать задачу</Btn></div>
+          <div><Btn primary type="submit" disabled={!title.trim() || busy}>{tr('Create task')}</Btn></div>
         </form>
       )}
 
-      {shown.length === 0 && <EmptyState title={todos.length === 0 ? 'Задач пока нет' : 'Нет задач с таким статусом'} />}
+      {shown.length === 0 && <EmptyState title={todos.length === 0 ? tr('No tasks yet') : tr('No tasks with this status')} />}
       <div style={{ display: 'grid', gap: 8 }}>
         {shown.map((t) => (
           <TaskRow key={t.id} todo={t} open={open === t.id} onToggle={() => setOpen(open === t.id ? null : t.id)}
@@ -585,6 +608,7 @@ function TaskRow(props: {
   todo: Todo; open: boolean; onToggle: () => void; projects: Project[]; busy: boolean
   run: Run; api: Api; navigate: (to: string) => void
 }) {
+  const tr = useT()
   const { todo: t, open, onToggle, projects, busy, run, api, navigate } = props
   const notify = useNotify()
   const [reasonOpen, setReasonOpen] = useState(false)
@@ -602,7 +626,7 @@ function TaskRow(props: {
   useEffect(() => { setDraft(t.draft_description || t.description) }, [t.draft_description, t.description])
 
   const setStatus = (status: Status, extra: { reason?: string } = {}) =>
-    run(() => api.post(`${API}/todos/${t.id}/status`, { version: t.version, status, ...extra }), 'Статус обновлён')
+    run(() => api.post(`${API}/todos/${t.id}/status`, { version: t.version, status, ...extra }), tr('Status updated'))
 
   const pickStatus = (s: Status) => {
     if (s === 'blocked') { setReasonOpen(true); return }
@@ -620,7 +644,7 @@ function TaskRow(props: {
   const moveTo = (project: string) => {
     setMoving(false)
     if (project === t.project) return
-    void run(() => api.patch(`${API}/todos/${t.id}`, { version: t.version, project }), 'Задача перенесена')
+    void run(() => api.patch(`${API}/todos/${t.id}`, { version: t.version, project }), tr('Task moved'))
   }
 
   const submitEdit = (e: React.FormEvent) => {
@@ -629,7 +653,7 @@ function TaskRow(props: {
     void run(async () => {
       await api.patch(`${API}/todos/${t.id}`, { version: t.version, title: eTitle, description: eDesc, jira_key: eJira })
       setEditing(false)
-    }, 'Сохранено')
+    }, tr('Saved'))
   }
 
   const submitNote = (e: React.FormEvent) => {
@@ -638,31 +662,31 @@ function TaskRow(props: {
     void run(async () => {
       await api.post(`${API}/todos/${t.id}/notes`, { text: note })
       setNote('')
-    }, 'Заметка добавлена')
+    }, tr('Note added'))
   }
 
   const approve = () => {
     const text = draft.trim()
     if (!text || busy) return
-    void run(() => api.post(`${API}/todos/${t.id}/approve`, { description: text }), 'Описание утверждено')
+    void run(() => api.post(`${API}/todos/${t.id}/approve`, { description: text }), tr('Description approved'))
     setRedraft(false)
   }
 
   const canLaunch = !!t.description && t.status !== 'running'
   const projectMeta = projects.find((p) => p.path === t.project)
-  const projectName = projectMeta?.name ?? (t.project ? t.project : 'Точечные')
+  const projectName = projectMeta?.name ?? (t.project ? t.project : tr('Standalone'))
 
   return (
     <div className="row">
       <div className="rowline">
         <button type="button" className="pill" onClick={onToggle}
           style={{ color: STATUS_COLOR[t.status], borderColor: STATUS_COLOR[t.status], background: 'transparent', cursor: 'pointer' }}>
-          {STATUS_LABEL[t.status]}
+          {tr(STATUS_LABEL[t.status])}
         </button>
         <span className="title" onClick={onToggle} style={{ flexShrink: 0, maxWidth: 360, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</span>
         <span onClick={onToggle} className="muted"
           style={{ flex: '1 1 0%', width: 0, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: 'pointer' }}>
-          {t.status === 'running' ? 'В работе в сессии' : t.summary ? `Итог: ${t.summary}` : t.description ? t.description.split('\n')[0] : 'Описание не утверждено'}
+          {t.status === 'running' ? tr('Running in a session') : t.summary ? tr('Summary: {summary}', { summary: t.summary }) : t.description ? t.description.split('\n')[0] : tr('Description not approved')}
         </span>
         {t.jira_key && <span className="muted">{t.jira_key}</span>}
         <span className="pill" style={{ color: projectMeta?.color || '#aab0bb', borderColor: projectMeta?.color || '#3a3f4b', maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -670,132 +694,132 @@ function TaskRow(props: {
         </span>
         {t.launched_session_id && (
           <button type="button" className="sessbtn"
-            title="Открыть сессию, в которой работает эта задача"
-            onClick={() => navigate(`/chat?sid=${encodeURIComponent(t.launched_session_id)}`)}>Открыть сессию →</button>
+            title={tr('Open the session this task runs in')}
+            onClick={() => navigate(`/chat?sid=${encodeURIComponent(t.launched_session_id)}`)}>{tr('Open session →')}</button>
         )}
-        <button type="button" className="link" onClick={onToggle}>{open ? 'свернуть' : 'подробнее'}</button>
+        <button type="button" className="link" onClick={onToggle}>{open ? tr('collapse') : tr('details')}</button>
       </div>
 
       {open && (
         <div className="fold">
           <div className="section">
-            <div className="label">Статус</div>
+            <div className="label">{tr('Status')}</div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               {STATUSES.map((s) => (
-                <Chip key={s} label={STATUS_LABEL[s]} on={t.status === s} color={STATUS_COLOR[s]} disabled={busy}
+                <Chip key={s} label={tr(STATUS_LABEL[s])} on={t.status === s} color={STATUS_COLOR[s]} disabled={busy}
                   onClick={() => pickStatus(s)} />
               ))}
             </div>
             {reasonOpen && (
               <form onSubmit={submitReason} style={{ display: 'flex', gap: 8 }}>
-                <input autoFocus style={{ flex: 1 }} placeholder="Причина блокировки (Enter — сохранить)" value={reason}
+                <input autoFocus style={{ flex: 1 }} placeholder={tr('Reason for blocking (Enter to save)')} value={reason}
                   onChange={(e) => setReason(e.target.value)} />
-                <Btn primary type="submit" disabled={!reason.trim() || busy}>Заблокировать</Btn>
-                <Btn onClick={() => setReasonOpen(false)}>Отмена</Btn>
+                <Btn primary type="submit" disabled={!reason.trim() || busy}>{tr('Block')}</Btn>
+                <Btn onClick={() => setReasonOpen(false)}>{tr('Cancel')}</Btn>
               </form>
             )}
-            {t.blocked_reason && t.status === 'blocked' && <div className="danger">Причина: {t.blocked_reason}</div>}
+            {t.blocked_reason && t.status === 'blocked' && <div className="danger">{tr('Reason: {reason}', { reason: t.blocked_reason })}</div>}
           </div>
 
           <div className="section">
-            <div className="label">Проект</div>
+            <div className="label">{tr('Project')}</div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-              <Chip label="Точечные задачи" on={t.project === STANDALONE} disabled={busy} onClick={() => moveTo(STANDALONE)} />
+              <Chip label={tr('Standalone tasks')} on={t.project === STANDALONE} disabled={busy} onClick={() => moveTo(STANDALONE)} />
               {projects.map((p) => (
                 <Chip key={p.path} label={p.name} on={t.project === p.path} disabled={busy} onClick={() => moveTo(p.path)} />
               ))}
-              {!moving && <button type="button" className="link" onClick={() => setMoving(true)}>перенести…</button>}
+              {!moving && <button type="button" className="link" onClick={() => setMoving(true)}>{tr('move…')}</button>}
             </div>
           </div>
 
           {t.summary && (
             <div className="section">
-              <div className="label">Итог сессии</div>
+              <div className="label">{tr('Session summary')}</div>
               <textarea readOnly value={t.summary} rows={3} className="resizable"
                 onFocus={(e) => e.currentTarget.select()} />
               <div>
-                <Btn onClick={() => { void navigator.clipboard?.writeText(t.summary); notify('Итог скопирован', { type: 'success' }) }}>Копировать итог</Btn>
+                <Btn onClick={() => { void navigator.clipboard?.writeText(t.summary); notify(tr('Summary copied'), { type: 'success' }) }}>{tr('Copy summary')}</Btn>
               </div>
             </div>
           )}
 
           <div className="section">
-            <div className="label">Описание</div>
+            <div className="label">{tr('Description')}</div>
             {editing ? (
               <form onSubmit={submitEdit} style={{ display: 'grid', gap: 8 }}>
-                <input autoFocus value={eTitle} onChange={(e) => setETitle(e.target.value)} placeholder="Название" />
+                <input autoFocus value={eTitle} onChange={(e) => setETitle(e.target.value)} placeholder={tr('Name')} />
                 <textarea rows={5} value={eDesc} onChange={(e) => setEDesc(e.target.value)} />
                 <input value={eJira} onChange={(e) => setEJira(e.target.value)} placeholder="Jira" />
                 <div style={{ display: 'flex', gap: 8 }}>
-                  <Btn primary type="submit" disabled={!eTitle.trim() || busy}>Сохранить</Btn>
-                  <Btn onClick={() => setEditing(false)}>Отмена</Btn>
+                  <Btn primary type="submit" disabled={!eTitle.trim() || busy}>{tr('Save')}</Btn>
+                  <Btn onClick={() => setEditing(false)}>{tr('Cancel')}</Btn>
                 </div>
               </form>
             ) : (
               <>
-                <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.55, overflowWrap: 'anywhere' }}>{t.description || 'Пока не утверждено'}</div>
-                <div><button type="button" className="link" onClick={() => { setETitle(t.title); setEDesc(t.description); setEJira(t.jira_key); setEditing(true) }}>редактировать</button></div>
+                <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.55, overflowWrap: 'anywhere' }}>{t.description || tr('Not approved yet')}</div>
+                <div><button type="button" className="link" onClick={() => { setETitle(t.title); setEDesc(t.description); setEJira(t.jira_key); setEditing(true) }}>{tr('edit')}</button></div>
               </>
             )}
           </div>
 
           {(!t.description || redraft) ? (
             <div className="section">
-              <div className="label">Черновик</div>
-              <textarea className="resizable" rows={5} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Напишите описание или сгенерируйте черновик" />
+              <div className="label">{tr('Draft')}</div>
+              <textarea className="resizable" rows={5} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={tr('Write a description or generate a draft')} />
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <Btn onClick={() => void run(() => api.post(`${API}/todos/${t.id}/generate`, {}), 'Черновик готов')} disabled={busy}>Сгенерировать</Btn>
-                <Btn primary onClick={approve} disabled={busy || !draft.trim()}>Утвердить описание</Btn>
-                {redraft && <Btn onClick={() => setRedraft(false)}>Отмена</Btn>}
+                <Btn onClick={() => void run(() => api.post(`${API}/todos/${t.id}/generate`, {}), tr('Draft ready'))} disabled={busy}>{tr('Generate')}</Btn>
+                <Btn primary onClick={approve} disabled={busy || !draft.trim()}>{tr('Approve description')}</Btn>
+                {redraft && <Btn onClick={() => setRedraft(false)}>{tr('Cancel')}</Btn>}
               </div>
             </div>
           ) : (
-            <div><button type="button" className="link" onClick={() => { setDraft(t.description); setRedraft(true) }}>Новый черновик (перезаписать описание)</button></div>
+            <div><button type="button" className="link" onClick={() => { setDraft(t.description); setRedraft(true) }}>{tr('New draft (overwrite description)')}</button></div>
           )}
 
           <div className="section">
-            <div className="label">Заметки о ходе работы</div>
-            {(t.notes ?? []).length === 0 && <span className="muted">заметок пока нет: сессия пишет их по ходу работы</span>}
+            <div className="label">{tr('Progress notes')}</div>
+            {(t.notes ?? []).length === 0 && <span className="muted">{tr('no notes yet: the session writes them as it goes')}</span>}
             {(t.notes ?? []).map((n) => (
               <div key={n.at} style={{ fontSize: 13 }}>
                 <span className="muted">{new Date(n.at * 1000).toLocaleString()} · </span><span style={{ overflowWrap: 'anywhere' }}>{n.text}</span>
               </div>
             ))}
             <form onSubmit={submitNote} style={{ display: 'flex', gap: 8 }}>
-              <input style={{ flex: 1 }} placeholder="Добавить заметку (Enter)" value={note} onChange={(e) => setNote(e.target.value)} />
-              <Btn type="submit" disabled={!note.trim() || busy}>Добавить</Btn>
+              <input style={{ flex: 1 }} placeholder={tr('Add a note (Enter)')} value={note} onChange={(e) => setNote(e.target.value)} />
+              <Btn type="submit" disabled={!note.trim() || busy}>{tr('Add')}</Btn>
             </form>
           </div>
 
           <div className="section">
-            <div className="label">Запуск</div>
-            {!t.project && <span className="muted">Без проекта запускается в домашней папке.</span>}
+            <div className="label">{tr('Launch')}</div>
+            {!t.project && <span className="muted">{tr('Without a project it launches in the home folder.')}</span>}
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
               <Btn primary disabled={busy || !canLaunch}
-                onClick={() => void run(() => api.post(`${API}/todos/${t.id}/launch`, {}), 'Сессия запущена')}>
-                Запустить в новой сессии
+                onClick={() => void run(() => api.post(`${API}/todos/${t.id}/launch`, {}), tr('Session launched'))}>
+                {tr('Launch in a new session')}
               </Btn>
-              {!t.description && <span className="muted">сначала утвердите описание</span>}
+              {!t.description && <span className="muted">{tr('approve the description first')}</span>}
             </div>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-              <span className="muted">по времени:</span>
+              <span className="muted">{tr('at time:')}</span>
               <input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} style={{ width: 'auto' }} />
               <Btn disabled={busy || !when}
-                onClick={() => void run(() => api.post(`${API}/todos/${t.id}/schedule`, { at: when || null }), 'Расписание сохранено')}>
-                Запланировать
+                onClick={() => void run(() => api.post(`${API}/todos/${t.id}/schedule`, { at: when || null }), tr('Schedule saved'))}>
+                {tr('Schedule')}
               </Btn>
               {t.scheduled_at && (
                 <>
                   <span>{new Date(t.scheduled_at * 1000).toLocaleString()}</span>
-                  <button type="button" className="link" onClick={() => void run(() => api.post(`${API}/todos/${t.id}/schedule`, { at: null }), 'Расписание снято')}>снять</button>
+                  <button type="button" className="link" onClick={() => void run(() => api.post(`${API}/todos/${t.id}/schedule`, { at: null }), tr('Schedule cleared'))}>{tr('clear')}</button>
                 </>
               )}
             </div>
           </div>
 
           <div>
-            <button type="button" className="link danger" onClick={() => void run(() => api.del(`${API}/todos/${t.id}`), 'Задача удалена')}>
-              Удалить задачу
+            <button type="button" className="link danger" onClick={() => void run(() => api.del(`${API}/todos/${t.id}`), tr('Task deleted'))}>
+              {tr('Delete task')}
             </button>
           </div>
         </div>

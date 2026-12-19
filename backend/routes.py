@@ -13,6 +13,7 @@ from kiro_crew.apps.route_registry import AppRoute  # host module, always presen
 from aiohttp import web
 
 from .gateway import Gateway, GatewayError
+from . import settings
 from .launcher import generate_draft, launch
 from .store import StoreError, TodoStore, VersionConflict
 
@@ -81,7 +82,18 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
         rows = await asyncio.to_thread(_store(c).list, project=request.query.get("project"),
                                        status=request.query.get("status"))
         return _json({"todos": rows, "projects": await asyncio.to_thread(_store(c).project_index),
-                      "home": str(Path.home())})
+                      "home": str(Path.home()), "language": settings.language()})
+
+    async def get_settings(request: web.Request, c: Any) -> web.Response:
+        return _json({"language": settings.language(), "summary_dir": str(settings.summary_dir())})
+
+    async def put_settings(request: web.Request, c: Any) -> web.Response:
+        data = await _body(request)
+        try:
+            saved = await asyncio.to_thread(settings.save, {k: data[k] for k in ("language", "summary_dir") if k in data})
+        except ValueError as exc:
+            return _err(400, str(exc), "invalid")
+        return _json({"language": settings.language(), "summary_dir": str(settings.summary_dir()), "saved": sorted(saved)})
 
     async def create(request: web.Request, c: Any) -> web.Response:
         data = await _body(request)
@@ -218,6 +230,8 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
 
     routes = [
         AppRoute("GET", "/health", health),
+        AppRoute("GET", "/settings", get_settings),
+        AppRoute("PUT", "/settings", put_settings),
         AppRoute("GET", base, _wrap(ctx, list_todos)),
         AppRoute("POST", base, _wrap(ctx, create)),
         AppRoute("GET", base + "/{todo_id}", _wrap(ctx, get_one)),

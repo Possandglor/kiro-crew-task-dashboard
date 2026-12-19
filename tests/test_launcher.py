@@ -154,7 +154,16 @@ def test_launch_message_asks_for_notes_and_rereading():
 
 
 def test_launch_message_defines_done_and_waiting_for_human():
-    msg = launch_message({"id": "td_8", "title": "T", "description": "D", "project": "/p", "jira_key": ""})
+    todo = {"id": "td_8", "title": "T", "description": "D", "project": "/p", "jira_key": ""}
+    msg = launch_message(todo, lang="ru")
     assert "Критерия готовности" in msg
     assert "Ждём от пользователя" in msg and f"{CLI} block td_8" in msg
     assert f"{CLI} add" in msg and "в том же проекте" in msg
+
+
+def test_launch_message_language_and_default():
+    todo = {"id": "td_9", "title": "T", "description": "D", "project": "/p", "jira_key": ""}
+    assert "Definition of done" in launch_message(todo, lang="en")  # English is the default
+    assert "Критерия готовности" not in launch_message(todo, lang="en")
+    assert "Критерію готовності" in launch_message(todo, lang="uk")
+    assert f"{CLI} block td_9" in launch_message(todo, lang="uk")

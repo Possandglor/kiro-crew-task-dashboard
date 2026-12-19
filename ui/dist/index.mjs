@@ -1,20 +1,239 @@
-import { jsxs as n, jsx as e, Fragment as X } from "react/jsx-runtime";
-import { useAppApi as he, useNotify as oe, useNavigate as ue } from "@kirocrew/app-sdk";
-import { PageHeader as me, Btn as y, EmptyState as se } from "@kirocrew/app-sdk/ui";
-import { useState as l, useCallback as ne, useEffect as q, useMemo as be } from "react";
-const S = "/api/apps/task-dashboard", O = "", re = ["open", "running", "done", "blocked", "cancelled"], Z = {
-  open: "Открыта",
-  running: "В работе",
-  done: "Выполнено",
-  blocked: "Заблокирована",
-  cancelled: "Отменено"
-}, Y = {
+import { jsx as e, jsxs as o, Fragment as M } from "react/jsx-runtime";
+import { useAppApi as ge, useNotify as de, useNavigate as be } from "@kirocrew/app-sdk";
+import { PageHeader as ye, Btn as v, EmptyState as ce } from "@kirocrew/app-sdk/ui";
+import { createContext as ve, useContext as ke, useState as s, useCallback as oe, useEffect as Q, useMemo as xe } from "react";
+const we = [
+  { code: "en", label: "English" },
+  { code: "uk", label: "Українська" },
+  { code: "ru", label: "Русский" }
+], Ce = {
+  uk: {
+    Open: "Відкрита",
+    "In progress": "В роботі",
+    Done: "Виконано",
+    Blocked: "Заблокована",
+    Cancelled: "Скасовано",
+    "{done} of {total} done": "виконано {done} з {total}",
+    "no tasks": "завдань немає",
+    "Could not load data: {error}": "Не вдалося завантажити дані: {error}",
+    "Opening folders…": "Відкриваю папки…",
+    home: "домашня",
+    "↑ up": "↑ вгору",
+    "no folders inside": "всередині немає папок",
+    "Choose this folder": "Обрати цю папку",
+    "Standalone tasks": "Окремі завдання",
+    "Project created": "Проєкт створено",
+    "Task created": "Завдання створено",
+    "New project": "Новий проєкт",
+    "New task": "Нове завдання",
+    Name: "Назва",
+    "For example, Payments": "Наприклад, Payments",
+    "Colour and icon": "Колір і іконка",
+    "Project folder": "Папка проєкту",
+    change: "змінити",
+    "Create project": "Створити проєкт",
+    "Title *": "Заголовок *",
+    "What needs to be done": "Що потрібно зробити",
+    Project: "Проєкт",
+    "Short text (the description can be generated from it)": "Короткий текст (за ним можна згенерувати опис)",
+    "IDA-1234 (optional)": "IDA-1234 (необов'язково)",
+    "Create task": "Створити завдання",
+    "No projects yet": "Проєктів ще немає",
+    "Drag a project card onto another to change the order.": "Перетягніть картку проєкту на іншу, щоб змінити порядок.",
+    "no folder, launched in the home folder": "без папки, запускаються в домашній",
+    "Settings saved": "Налаштування збережено",
+    "Delete project “{name}”?": "Видалити проєкт «{name}»?",
+    "Project deleted": "Проєкт видалено",
+    "Project settings": "Налаштування проєкту",
+    "Close (Esc)": "Закрити (Esc)",
+    "(will be changed)": "(буде змінено)",
+    "Change folder": "Змінити папку",
+    "Cancel choice": "Скасувати вибір",
+    "Project tasks will move to the new folder. Sessions already running stay in the old one.": "Завдання проєкту переїдуть до нової папки. Вже запущені сесії лишаться в попередній.",
+    Save: "Зберегти",
+    Cancel: "Скасувати",
+    "Delete project": "Видалити проєкт",
+    "You can delete it once the project has no tasks ({count})": "Видалити можна, коли в проєкті немає завдань ({count})",
+    "← All projects": "← Усі проєкти",
+    All: "Усі",
+    Close: "Закрити",
+    "No tasks with this status": "Немає завдань з таким статусом",
+    "No tasks yet": "Завдань ще немає",
+    "Status updated": "Статус оновлено",
+    "Task moved": "Завдання перенесено",
+    Saved: "Збережено",
+    "Note added": "Нотатку додано",
+    "Description approved": "Опис затверджено",
+    Standalone: "Окремі",
+    "Running in a session": "Виконується в сесії",
+    "Summary: {summary}": "Підсумок: {summary}",
+    "Description not approved": "Опис не затверджено",
+    "Open the session this task runs in": "Відкрити сесію, у якій працює це завдання",
+    "Open session →": "Відкрити сесію →",
+    collapse: "згорнути",
+    details: "докладніше",
+    Status: "Статус",
+    "Reason for blocking (Enter to save)": "Причина блокування (Enter — зберегти)",
+    Block: "Заблокувати",
+    "Reason: {reason}": "Причина: {reason}",
+    "move…": "перенести…",
+    "Session summary": "Підсумок сесії",
+    "Copy summary": "Копіювати підсумок",
+    "Summary copied": "Підсумок скопійовано",
+    Description: "Опис",
+    "Not approved yet": "Ще не затверджено",
+    edit: "редагувати",
+    Draft: "Чернетка",
+    "Write a description or generate a draft": "Напишіть опис або згенеруйте чернетку",
+    Generate: "Згенерувати",
+    "Approve description": "Затвердити опис",
+    "New draft (overwrite description)": "Нова чернетка (перезаписати опис)",
+    "Draft ready": "Чернетку готово",
+    "Progress notes": "Нотатки про хід роботи",
+    "no notes yet: the session writes them as it goes": "нотаток ще немає: сесія пише їх під час роботи",
+    "Add a note (Enter)": "Додати нотатку (Enter)",
+    Add: "Додати",
+    Launch: "Запуск",
+    "Without a project it launches in the home folder.": "Без проєкту запускається в домашній папці.",
+    "Launch in a new session": "Запустити в новій сесії",
+    "approve the description first": "спочатку затвердіть опис",
+    "at time:": "за часом:",
+    Schedule: "Запланувати",
+    "Schedule saved": "Розклад збережено",
+    clear: "зняти",
+    "Schedule cleared": "Розклад знято",
+    "Delete task": "Видалити завдання",
+    "Task deleted": "Завдання видалено",
+    "Name (edit)": "Назва",
+    "Session launched": "Сесію запущено",
+    Language: "Мова",
+    "Task Dashboard": "Task Dashboard"
+  },
+  ru: {
+    Open: "Открыта",
+    "In progress": "В работе",
+    Done: "Выполнено",
+    Blocked: "Заблокирована",
+    Cancelled: "Отменено",
+    "{done} of {total} done": "выполнено {done} из {total}",
+    "no tasks": "задач нет",
+    "Could not load data: {error}": "Не удалось загрузить данные: {error}",
+    "Opening folders…": "Открываю папки…",
+    home: "домашняя",
+    "↑ up": "↑ наверх",
+    "no folders inside": "внутри нет папок",
+    "Choose this folder": "Выбрать эту папку",
+    "Standalone tasks": "Точечные задачи",
+    "Project created": "Проект создан",
+    "Task created": "Задача создана",
+    "New project": "Новый проект",
+    "New task": "Новая задача",
+    Name: "Название",
+    "For example, Payments": "Например, Payments",
+    "Colour and icon": "Цвет и иконка",
+    "Project folder": "Папка проекта",
+    change: "сменить",
+    "Create project": "Создать проект",
+    "Title *": "Заголовок *",
+    "What needs to be done": "Что нужно сделать",
+    Project: "Проект",
+    "Short text (the description can be generated from it)": "Короткий текст (описание можно сгенерировать по нему)",
+    "IDA-1234 (optional)": "IDA-1234 (необязательно)",
+    "Create task": "Создать задачу",
+    "No projects yet": "Проектов пока нет",
+    "Drag a project card onto another to change the order.": "Перетащите карточку проекта на другую, чтобы поменять порядок.",
+    "no folder, launched in the home folder": "без папки, запускаются в домашней",
+    "Settings saved": "Настройки сохранены",
+    "Delete project “{name}”?": "Удалить проект «{name}»?",
+    "Project deleted": "Проект удалён",
+    "Project settings": "Настройки проекта",
+    "Close (Esc)": "Закрыть (Esc)",
+    "(will be changed)": "(будет изменена)",
+    "Change folder": "Сменить папку",
+    "Cancel choice": "Отмена выбора",
+    "Project tasks will move to the new folder. Sessions already running stay in the old one.": "Задачи проекта переедут в новую папку. Уже запущенные сессии останутся в прежней.",
+    Save: "Сохранить",
+    Cancel: "Отмена",
+    "Delete project": "Удалить проект",
+    "You can delete it once the project has no tasks ({count})": "Удалить можно, когда в проекте нет задач ({count})",
+    "← All projects": "← Все проекты",
+    All: "Все",
+    Close: "Закрыть",
+    "No tasks with this status": "Нет задач с таким статусом",
+    "No tasks yet": "Задач пока нет",
+    "Status updated": "Статус обновлён",
+    "Task moved": "Задача перенесена",
+    Saved: "Сохранено",
+    "Note added": "Заметка добавлена",
+    "Description approved": "Описание утверждено",
+    Standalone: "Точечные",
+    "Running in a session": "В работе в сессии",
+    "Summary: {summary}": "Итог: {summary}",
+    "Description not approved": "Описание не утверждено",
+    "Open the session this task runs in": "Открыть сессию, в которой работает эта задача",
+    "Open session →": "Открыть сессию →",
+    collapse: "свернуть",
+    details: "подробнее",
+    Status: "Статус",
+    "Reason for blocking (Enter to save)": "Причина блокировки (Enter — сохранить)",
+    Block: "Заблокировать",
+    "Reason: {reason}": "Причина: {reason}",
+    "move…": "перенести…",
+    "Session summary": "Итог сессии",
+    "Copy summary": "Копировать итог",
+    "Summary copied": "Итог скопирован",
+    Description: "Описание",
+    "Not approved yet": "Пока не утверждено",
+    edit: "редактировать",
+    Draft: "Черновик",
+    "Write a description or generate a draft": "Напишите описание или сгенерируйте черновик",
+    Generate: "Сгенерировать",
+    "Approve description": "Утвердить описание",
+    "New draft (overwrite description)": "Новый черновик (перезаписать описание)",
+    "Draft ready": "Черновик готов",
+    "Progress notes": "Заметки о ходе работы",
+    "no notes yet: the session writes them as it goes": "заметок пока нет: сессия пишет их по ходу работы",
+    "Add a note (Enter)": "Добавить заметку (Enter)",
+    Add: "Добавить",
+    Launch: "Запуск",
+    "Without a project it launches in the home folder.": "Без проекта запускается в домашней папке.",
+    "Launch in a new session": "Запустить в новой сессии",
+    "approve the description first": "сначала утвердите описание",
+    "at time:": "по времени:",
+    Schedule: "Запланировать",
+    "Schedule saved": "Расписание сохранено",
+    clear: "снять",
+    "Schedule cleared": "Расписание снято",
+    "Delete task": "Удалить задачу",
+    "Task deleted": "Задача удалена",
+    "Session launched": "Сессия запущена",
+    Language: "Язык",
+    "Task Dashboard": "Task Dashboard"
+  }
+};
+function pe(l, t, n) {
+  const i = l === "en" ? void 0 : Ce[l];
+  let p = (i == null ? void 0 : i[t]) ?? t;
+  if (n) for (const [u, f] of Object.entries(n)) p = p.split(`{${u}}`).join(String(f));
+  return p;
+}
+const he = ve({ lang: "en", t: (l, t) => pe("en", l, t) });
+function H() {
+  return ke(he).t;
+}
+const N = "/api/apps/task-dashboard", O = "", le = ["open", "running", "done", "blocked", "cancelled"], ee = {
+  open: "Open",
+  running: "In progress",
+  done: "Done",
+  blocked: "Blocked",
+  cancelled: "Cancelled"
+}, q = {
   open: "#e0b84f",
   running: "#6c9fff",
   done: "#6fcf97",
   blocked: "#ec6f6f",
   cancelled: "#8b919c"
-}, ae = ["#6c9fff", "#6fcf97", "#e0b84f", "#ec6f6f", "#b58cff", "#4fd1c5", "#f08c5a", "#8b919c"], ie = ["📁", "🚀", "🛠", "📊", "🧪", "📦", "🎯", "🌐", "🔒", "📚", "⚙️", "💡"], te = "tdb.lastProject", fe = `
+}, re = ["#6c9fff", "#6fcf97", "#e0b84f", "#ec6f6f", "#b58cff", "#4fd1c5", "#f08c5a", "#8b919c"], se = ["📁", "🚀", "🛠", "📊", "🧪", "📦", "🎯", "🌐", "🔒", "📚", "⚙️", "💡"], ae = "tdb.lastProject", Ne = `
 .tdb-credit { text-align: center; font-size: 11px; opacity: .4; padding-top: 8px; user-select: none; }
 .tdb { color: #e8e8ea; font-size: 14px; max-width: 100%; overflow-wrap: anywhere; }
 .tdb .fold > *, .tdb .section, .tdb .panel { min-width: 0; max-width: 100%; }
@@ -57,270 +276,269 @@ const S = "/api/apps/task-dashboard", O = "", re = ["open", "running", "done", "
 .tdb .sessbtn:hover { filter: brightness(1.08); }
 .tdb .fold { border-top: 1px solid #262a33; padding: 14px; display: grid; gap: 18px; }
 `;
-function le(r) {
-  return r instanceof Error ? r.message : String(r);
+function ie(l) {
+  return l instanceof Error ? l.message : String(l);
 }
-function G(r, t) {
-  return r ? t && r === t ? "~" : t && r.startsWith(t + "/") ? "~" + r.slice(t.length) : r : "";
+function V(l, t) {
+  return l ? t && l === t ? "~" : t && l.startsWith(t + "/") ? "~" + l.slice(t.length) : l : "";
 }
-function A(r) {
-  const t = r.on ? { background: r.color ?? "#e8e8ea" } : void 0;
-  return /* @__PURE__ */ n("button", { type: "button", className: `chip${r.on ? " on" : ""}`, style: t, disabled: r.disabled, onClick: r.onClick, children: [
-    r.label,
-    r.count !== void 0 ? ` ${r.count}` : ""
+function F(l) {
+  const t = l.on ? { background: l.color ?? "#e8e8ea" } : void 0;
+  return /* @__PURE__ */ o("button", { type: "button", className: `chip${l.on ? " on" : ""}`, style: t, disabled: l.disabled, onClick: l.onClick, children: [
+    l.label,
+    l.count !== void 0 ? ` ${l.count}` : ""
   ] });
 }
-function de({ todos: r }) {
-  const t = r.length, o = r.filter((u) => u.status === "done").length, s = t ? Math.round(o / t * 100) : 0;
-  return /* @__PURE__ */ n("div", { style: { display: "grid", gap: 6 }, children: [
-    /* @__PURE__ */ e("div", { className: "bar", children: /* @__PURE__ */ e("span", { style: { width: `${s}%` } }) }),
-    /* @__PURE__ */ n("div", { className: "muted", children: [
-      "выполнено ",
-      o,
-      " из ",
-      t
-    ] })
+function ue({ todos: l }) {
+  const t = H(), n = l.length, i = l.filter((u) => u.status === "done").length, p = n ? Math.round(i / n * 100) : 0;
+  return /* @__PURE__ */ o("div", { style: { display: "grid", gap: 6 }, children: [
+    /* @__PURE__ */ e("div", { className: "bar", children: /* @__PURE__ */ e("span", { style: { width: `${p}%` } }) }),
+    /* @__PURE__ */ e("div", { className: "muted", children: t("{done} of {total} done", { done: i, total: n }) })
   ] });
 }
-function ge({ todos: r }) {
-  const t = re.map((o) => ({ s: o, n: r.filter((s) => s.status === o).length })).filter((o) => o.n > 0);
-  return t.length === 0 ? /* @__PURE__ */ e("span", { className: "muted", children: "задач нет" }) : /* @__PURE__ */ e("div", { style: { display: "flex", gap: 12, flexWrap: "wrap", fontSize: 13 }, children: t.map(({ s: o, n: s }) => /* @__PURE__ */ n("span", { style: { color: Y[o] }, children: [
+function Se({ todos: l }) {
+  const t = H(), n = le.map((i) => ({ s: i, n: l.filter((p) => p.status === i).length })).filter((i) => i.n > 0);
+  return n.length === 0 ? /* @__PURE__ */ e("span", { className: "muted", children: t("no tasks") }) : /* @__PURE__ */ e("div", { style: { display: "flex", gap: 12, flexWrap: "wrap", fontSize: 13 }, children: n.map(({ s: i, n: p }) => /* @__PURE__ */ o("span", { style: { color: q[i] }, children: [
     "● ",
-    s,
+    p,
     " ",
-    Z[o].toLowerCase()
-  ] }, o)) });
+    t(ee[i]).toLowerCase()
+  ] }, i)) });
 }
-function $e() {
-  const r = he(), t = oe(), o = ue(), [s, u] = l([]), [h, p] = l([]), [f, v] = l(""), [g, C] = l(() => {
+function We() {
+  const [l, t] = s("en"), n = (c, x) => pe(l, c, x), i = ge(), p = de(), u = be(), [f, m] = s([]), [b, k] = s([]), [w, S] = s(""), [d, E] = s(() => {
     try {
-      return localStorage.getItem(te);
+      return localStorage.getItem(ae);
     } catch {
       return null;
     }
-  }), [d, I] = l(!1), k = ne((m) => {
-    C(m);
+  }), [T, W] = s(!1), y = oe((c) => {
+    E(c);
     try {
-      m === null ? localStorage.removeItem(te) : localStorage.setItem(te, m);
+      c === null ? localStorage.removeItem(ae) : localStorage.setItem(ae, c);
     } catch {
     }
   }, []);
-  q(() => {
-    d && g && g !== O && !h.some((m) => m.path === g) && k(null);
-  }, [d, g, h, k]);
-  const [D, x] = l(null), [$, T] = l(!1), N = ne(async () => {
+  Q(() => {
+    T && d && d !== O && !b.some((c) => c.path === d) && y(null);
+  }, [T, d, b, y]);
+  const [D, $] = s(null), [I, A] = s(!1), j = oe(async () => {
     try {
-      const m = await r.get(`${S}/todos`);
-      u(m.todos), p(m.projects), v(m.home), x(null), I(!0);
-    } catch (m) {
-      x(le(m));
+      const c = await i.get(`${N}/todos`);
+      m(c.todos), k(c.projects), S(c.home), $(null), W(!0), c.language && t(c.language);
+    } catch (c) {
+      $(ie(c));
     }
-  }, [r]);
-  q(() => {
-    N();
-    const m = setInterval(() => void N(), 5e3);
-    return () => clearInterval(m);
-  }, [N]);
-  const E = async (m, c) => {
-    T(!0);
+  }, [i]);
+  Q(() => {
+    j();
+    const c = setInterval(() => void j(), 5e3);
+    return () => clearInterval(c);
+  }, [j]);
+  const h = async (c, x) => {
+    A(!0);
     try {
-      await m(), c && t(c, { type: "success" }), await N();
-    } catch (P) {
-      t(le(P), { type: "error" });
+      await c(), x && p(x, { type: "success" }), await j();
+    } catch (z) {
+      p(ie(z), { type: "error" });
     } finally {
-      T(!1);
+      A(!1);
     }
   };
-  return /* @__PURE__ */ n("div", { className: "tdb", style: { padding: 24, display: "grid", gap: 20, width: "100%", boxSizing: "border-box" }, children: [
-    /* @__PURE__ */ e("style", { children: fe }),
-    /* @__PURE__ */ e(me, { title: "Task Dashboard" }),
-    D && /* @__PURE__ */ n("div", { className: "danger", children: [
-      "Не удалось загрузить данные: ",
-      D
+  return /* @__PURE__ */ e(he.Provider, { value: { lang: l, t: n }, children: /* @__PURE__ */ o("div", { className: "tdb", style: { padding: 24, display: "grid", gap: 20, width: "100%", boxSizing: "border-box" }, children: [
+    /* @__PURE__ */ e("style", { children: Ne }),
+    /* @__PURE__ */ e(ye, { title: "Task Dashboard" }),
+    /* @__PURE__ */ o("div", { style: { display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 8 }, children: [
+      /* @__PURE__ */ e("span", { className: "muted", children: n("Language") }),
+      /* @__PURE__ */ e("select", { value: l, onChange: (c) => {
+        const x = c.target.value;
+        t(x), h(() => i.put(`${N}/settings`, { language: x }));
+      }, children: we.map((c) => /* @__PURE__ */ e("option", { value: c.code, children: c.label }, c.code)) })
     ] }),
-    g === null ? /* @__PURE__ */ e(ye, { todos: s, projects: h, home: f, busy: $, run: E, api: r, onOpen: k }) : /* @__PURE__ */ e(
-      xe,
+    D && /* @__PURE__ */ e("div", { className: "danger", children: n("Could not load data: {error}", { error: D }) }),
+    d === null ? /* @__PURE__ */ e(je, { todos: f, projects: b, home: w, busy: I, run: h, api: i, onOpen: y }) : /* @__PURE__ */ e(
+      Pe,
       {
-        projectKey: g,
-        todos: s.filter((m) => m.project === g),
-        projects: h,
-        home: f,
-        busy: $,
-        run: E,
-        onPathChange: k,
-        api: r,
-        navigate: o,
-        onBack: () => k(null)
+        projectKey: d,
+        todos: f.filter((c) => c.project === d),
+        projects: b,
+        home: w,
+        busy: I,
+        run: h,
+        onPathChange: y,
+        api: i,
+        navigate: u,
+        onBack: () => y(null)
       },
-      g
+      d
     ),
     /* @__PURE__ */ e("div", { className: "tdb-credit", children: "© Владислав Симоненко" })
-  ] });
+  ] }) });
 }
-function ce(r) {
-  const { api: t, onPick: o, initial: s } = r, [u, h] = l(null), [p, f] = l(""), v = ne(async (C) => {
+function me(l) {
+  const t = H(), { api: n, onPick: i, initial: p } = l, [u, f] = s(null), [m, b] = s(""), k = oe(async (S) => {
     try {
-      const d = await t.get(`${S}/dirs${C ? `?path=${encodeURIComponent(C)}` : ""}`);
-      h(d), f("");
+      const d = await n.get(`${N}/dirs${S ? `?path=${encodeURIComponent(S)}` : ""}`);
+      f(d), b("");
     } catch (d) {
-      f(le(d));
+      b(ie(d));
     }
-  }, [t]);
-  if (q(() => {
-    v(s || void 0);
-  }, [v, s]), !u) return /* @__PURE__ */ e("div", { className: "muted", children: p || "Открываю папки…" });
-  const g = u.path.replace(u.home, "").split("/").filter(Boolean);
-  return /* @__PURE__ */ n("div", { style: { display: "grid", gap: 10 }, children: [
-    /* @__PURE__ */ n("div", { style: { display: "flex", gap: 4, flexWrap: "wrap", alignItems: "center" }, children: [
-      /* @__PURE__ */ e("button", { type: "button", className: "link", onClick: () => void v(u.home), children: "домашняя" }),
-      g.map((C, d) => {
-        const I = u.home + "/" + g.slice(0, d + 1).join("/");
-        return /* @__PURE__ */ n("span", { style: { display: "flex", gap: 4, alignItems: "center" }, children: [
+  }, [n]);
+  if (Q(() => {
+    k(p || void 0);
+  }, [k, p]), !u) return /* @__PURE__ */ e("div", { className: "muted", children: m || t("Opening folders…") });
+  const w = u.path.replace(u.home, "").split("/").filter(Boolean);
+  return /* @__PURE__ */ o("div", { style: { display: "grid", gap: 10 }, children: [
+    /* @__PURE__ */ o("div", { style: { display: "flex", gap: 4, flexWrap: "wrap", alignItems: "center" }, children: [
+      /* @__PURE__ */ e("button", { type: "button", className: "link", onClick: () => void k(u.home), children: t("home") }),
+      w.map((S, d) => {
+        const E = u.home + "/" + w.slice(0, d + 1).join("/");
+        return /* @__PURE__ */ o("span", { style: { display: "flex", gap: 4, alignItems: "center" }, children: [
           /* @__PURE__ */ e("span", { className: "muted", children: "/" }),
-          /* @__PURE__ */ e("button", { type: "button", className: "link", onClick: () => void v(I), children: C })
-        ] }, I);
+          /* @__PURE__ */ e("button", { type: "button", className: "link", onClick: () => void k(E), children: S })
+        ] }, E);
       })
     ] }),
-    /* @__PURE__ */ n("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", maxHeight: 220, overflow: "auto" }, children: [
-      u.parent && /* @__PURE__ */ e(A, { label: "↑ наверх", onClick: () => void v(u.parent) }),
-      u.dirs.length === 0 && /* @__PURE__ */ e("span", { className: "muted", children: "внутри нет папок" }),
-      u.dirs.map((C) => /* @__PURE__ */ e(A, { label: `📁 ${C}`, onClick: () => void v(u.path + "/" + C) }, C))
+    /* @__PURE__ */ o("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", maxHeight: 220, overflow: "auto" }, children: [
+      u.parent && /* @__PURE__ */ e(F, { label: t("↑ up"), onClick: () => void k(u.parent) }),
+      u.dirs.length === 0 && /* @__PURE__ */ e("span", { className: "muted", children: t("no folders inside") }),
+      u.dirs.map((S) => /* @__PURE__ */ e(F, { label: `📁 ${S}`, onClick: () => void k(u.path + "/" + S) }, S))
     ] }),
-    /* @__PURE__ */ n("div", { style: { display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }, children: [
-      /* @__PURE__ */ e(y, { primary: !0, onClick: () => o(u.path), children: "Выбрать эту папку" }),
-      /* @__PURE__ */ e("span", { className: "muted", children: G(u.path, u.home) })
+    /* @__PURE__ */ o("div", { style: { display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }, children: [
+      /* @__PURE__ */ e(v, { primary: !0, onClick: () => i(u.path), children: t("Choose this folder") }),
+      /* @__PURE__ */ e("span", { className: "muted", children: V(u.path, u.home) })
     ] }),
-    p && /* @__PURE__ */ e("div", { className: "danger", children: p })
+    m && /* @__PURE__ */ e("div", { className: "danger", children: m })
   ] });
 }
-function ye(r) {
-  const { todos: t, projects: o, home: s, busy: u, run: h, api: p, onOpen: f } = r, [v, g] = l(null), [C, d] = l(null), I = (a, L) => {
-    const w = o.map((ee) => ee.path), B = w.indexOf(a), j = w.indexOf(L);
-    B < 0 || j < 0 || B === j || (w.splice(B, 1), w.splice(j, 0, a), h(() => p.put(`${S}/projects/order`, { paths: w })));
-  }, [k, D] = l("none"), [x, $] = l(""), [T, N] = l(""), [E, m] = l(!1), [c, P] = l(ae[0]), [W, K] = l(ie[0]), [_, z] = l(""), [J, R] = l(""), [U, b] = l(""), [F, H] = l(O), Q = be(() => [
-    { key: O, name: "Точечные задачи", path: "", color: "", icon: "", todos: t.filter((a) => a.project === O) },
-    ...o.map((a) => ({ key: a.path, name: a.name, path: a.path, color: a.color, icon: a.icon, todos: t.filter((L) => L.project === a.path) }))
-  ], [t, o]), M = (a) => {
-    a.preventDefault(), !(!T || u) && h(async () => {
-      await p.post(`${S}/projects`, { name: x, path: T, color: c, icon: W }), $(""), N(""), D("none");
-    }, "Проект создан");
-  }, V = (a) => {
-    a.preventDefault(), !(!_.trim() || u) && h(async () => {
-      await p.post(`${S}/todos`, { title: _, description: J, project: F, jira_key: U }), z(""), R(""), b(""), D("none");
-    }, "Задача создана");
+function je(l) {
+  const t = H(), { todos: n, projects: i, home: p, busy: u, run: f, api: m, onOpen: b } = l, [k, w] = s(null), [S, d] = s(null), E = (a, _) => {
+    const C = i.map((ne) => ne.path), U = C.indexOf(a), P = C.indexOf(_);
+    U < 0 || P < 0 || U === P || (C.splice(U, 1), C.splice(P, 0, a), f(() => m.put(`${N}/projects/order`, { paths: C })));
+  }, [T, W] = s("none"), [y, D] = s(""), [$, I] = s(""), [A, j] = s(!1), [h, c] = s(re[0]), [x, z] = s(se[0]), [L, R] = s(""), [J, B] = s(""), [Y, g] = s(""), [K, G] = s(O), X = xe(() => [
+    { key: O, name: t("Standalone tasks"), path: "", color: "", icon: "", todos: n.filter((a) => a.project === O) },
+    ...i.map((a) => ({ key: a.path, name: a.name, path: a.path, color: a.color, icon: a.icon, todos: n.filter((_) => _.project === a.path) }))
+  ], [n, i, t]), te = (a) => {
+    a.preventDefault(), !(!$ || u) && f(async () => {
+      await m.post(`${N}/projects`, { name: y, path: $, color: h, icon: x }), D(""), I(""), W("none");
+    }, t("Project created"));
+  }, Z = (a) => {
+    a.preventDefault(), !(!L.trim() || u) && f(async () => {
+      await m.post(`${N}/todos`, { title: L, description: J, project: K, jira_key: Y }), R(""), B(""), g(""), W("none");
+    }, t("Task created"));
   };
-  return /* @__PURE__ */ n(X, { children: [
-    /* @__PURE__ */ n("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" }, children: [
-      /* @__PURE__ */ e(y, { primary: !0, onClick: () => {
-        m(!1), D(k === "project" ? "none" : "project");
-      }, children: "Новый проект" }),
-      /* @__PURE__ */ e(y, { onClick: () => D(k === "task" ? "none" : "task"), children: "Новая задача" })
+  return /* @__PURE__ */ o(M, { children: [
+    /* @__PURE__ */ o("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" }, children: [
+      /* @__PURE__ */ e(v, { primary: !0, onClick: () => {
+        j(!1), W(T === "project" ? "none" : "project");
+      }, children: t("New project") }),
+      /* @__PURE__ */ e(v, { onClick: () => W(T === "task" ? "none" : "task"), children: t("New task") })
     ] }),
-    k === "project" && /* @__PURE__ */ n("form", { onSubmit: M, className: "panel", style: { display: "grid", gap: 14 }, children: [
-      /* @__PURE__ */ n("div", { children: [
-        /* @__PURE__ */ e("div", { className: "label", children: "Название" }),
-        /* @__PURE__ */ e("input", { autoFocus: !0, value: x, onChange: (a) => $(a.target.value), placeholder: "Например, Payments" })
+    T === "project" && /* @__PURE__ */ o("form", { onSubmit: te, className: "panel", style: { display: "grid", gap: 14 }, children: [
+      /* @__PURE__ */ o("div", { children: [
+        /* @__PURE__ */ e("div", { className: "label", children: t("Name") }),
+        /* @__PURE__ */ e("input", { autoFocus: !0, value: y, onChange: (a) => D(a.target.value), placeholder: t("For example, Payments") })
       ] }),
-      /* @__PURE__ */ n("div", { children: [
-        /* @__PURE__ */ e("div", { className: "label", children: "Цвет и иконка" }),
-        /* @__PURE__ */ n("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }, children: [
-          ae.map((a) => /* @__PURE__ */ e(
+      /* @__PURE__ */ o("div", { children: [
+        /* @__PURE__ */ e("div", { className: "label", children: t("Colour and icon") }),
+        /* @__PURE__ */ o("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }, children: [
+          re.map((a) => /* @__PURE__ */ e(
             "button",
             {
               type: "button",
-              onClick: () => P(a),
+              onClick: () => c(a),
               "aria-label": a,
-              style: { width: 22, height: 22, borderRadius: 11, background: a, border: c === a ? "2px solid #fff" : "2px solid transparent", cursor: "pointer" }
+              style: { width: 22, height: 22, borderRadius: 11, background: a, border: h === a ? "2px solid #fff" : "2px solid transparent", cursor: "pointer" }
             },
             a
           )),
           /* @__PURE__ */ e("span", { style: { width: 12 } }),
-          ie.map((a) => /* @__PURE__ */ e(
+          se.map((a) => /* @__PURE__ */ e(
             "button",
             {
               type: "button",
-              onClick: () => K(a),
-              style: { fontSize: 18, background: W === a ? "#262a33" : "transparent", border: "1px solid " + (W === a ? "#3d4350" : "transparent"), borderRadius: 8, cursor: "pointer", padding: "2px 5px" },
+              onClick: () => z(a),
+              style: { fontSize: 18, background: x === a ? "#262a33" : "transparent", border: "1px solid " + (x === a ? "#3d4350" : "transparent"), borderRadius: 8, cursor: "pointer", padding: "2px 5px" },
               children: a
             },
             a
           ))
         ] })
       ] }),
-      /* @__PURE__ */ n("div", { children: [
-        /* @__PURE__ */ e("div", { className: "label", children: "Папка проекта" }),
-        T && !E ? /* @__PURE__ */ n("div", { style: { display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }, children: [
-          /* @__PURE__ */ e("span", { children: G(T, s) }),
-          /* @__PURE__ */ e("button", { type: "button", className: "link", onClick: () => m(!0), children: "сменить" })
-        ] }) : /* @__PURE__ */ e(ce, { api: p, initial: s, onPick: (a) => {
-          N(a), m(!1);
+      /* @__PURE__ */ o("div", { children: [
+        /* @__PURE__ */ e("div", { className: "label", children: t("Project folder") }),
+        $ && !A ? /* @__PURE__ */ o("div", { style: { display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }, children: [
+          /* @__PURE__ */ e("span", { children: V($, p) }),
+          /* @__PURE__ */ e("button", { type: "button", className: "link", onClick: () => j(!0), children: t("change") })
+        ] }) : /* @__PURE__ */ e(me, { api: m, initial: p, onPick: (a) => {
+          I(a), j(!1);
         } })
       ] }),
-      /* @__PURE__ */ e("div", { children: /* @__PURE__ */ e(y, { primary: !0, type: "submit", disabled: !T || u, children: "Создать проект" }) })
+      /* @__PURE__ */ e("div", { children: /* @__PURE__ */ e(v, { primary: !0, type: "submit", disabled: !$ || u, children: t("Create project") }) })
     ] }),
-    k === "task" && /* @__PURE__ */ n("form", { onSubmit: V, className: "panel", style: { display: "grid", gap: 14 }, children: [
-      /* @__PURE__ */ n("div", { children: [
-        /* @__PURE__ */ e("div", { className: "label", children: "Заголовок *" }),
-        /* @__PURE__ */ e("input", { autoFocus: !0, value: _, onChange: (a) => z(a.target.value), placeholder: "Что нужно сделать" })
+    T === "task" && /* @__PURE__ */ o("form", { onSubmit: Z, className: "panel", style: { display: "grid", gap: 14 }, children: [
+      /* @__PURE__ */ o("div", { children: [
+        /* @__PURE__ */ e("div", { className: "label", children: t("Title *") }),
+        /* @__PURE__ */ e("input", { autoFocus: !0, value: L, onChange: (a) => R(a.target.value), placeholder: t("What needs to be done") })
       ] }),
-      /* @__PURE__ */ n("div", { children: [
-        /* @__PURE__ */ e("div", { className: "label", children: "Проект" }),
-        /* @__PURE__ */ n("div", { style: { display: "flex", gap: 6, flexWrap: "wrap" }, children: [
-          /* @__PURE__ */ e(A, { label: "Точечные задачи", on: F === O, onClick: () => H(O) }),
-          o.map((a) => /* @__PURE__ */ e(A, { label: a.name, on: F === a.path, onClick: () => H(a.path) }, a.path))
+      /* @__PURE__ */ o("div", { children: [
+        /* @__PURE__ */ e("div", { className: "label", children: t("Project") }),
+        /* @__PURE__ */ o("div", { style: { display: "flex", gap: 6, flexWrap: "wrap" }, children: [
+          /* @__PURE__ */ e(F, { label: t("Standalone tasks"), on: K === O, onClick: () => G(O) }),
+          i.map((a) => /* @__PURE__ */ e(F, { label: a.name, on: K === a.path, onClick: () => G(a.path) }, a.path))
         ] })
       ] }),
-      /* @__PURE__ */ n("div", { children: [
-        /* @__PURE__ */ e("div", { className: "label", children: "Короткий текст (описание можно сгенерировать по нему)" }),
-        /* @__PURE__ */ e("textarea", { rows: 3, value: J, onChange: (a) => R(a.target.value) })
+      /* @__PURE__ */ o("div", { children: [
+        /* @__PURE__ */ e("div", { className: "label", children: t("Short text (the description can be generated from it)") }),
+        /* @__PURE__ */ e("textarea", { rows: 3, value: J, onChange: (a) => B(a.target.value) })
       ] }),
-      /* @__PURE__ */ n("div", { children: [
+      /* @__PURE__ */ o("div", { children: [
         /* @__PURE__ */ e("div", { className: "label", children: "Jira" }),
-        /* @__PURE__ */ e("input", { value: U, onChange: (a) => b(a.target.value), placeholder: "IDA-1234 (необязательно)" })
+        /* @__PURE__ */ e("input", { value: Y, onChange: (a) => g(a.target.value), placeholder: t("IDA-1234 (optional)") })
       ] }),
-      /* @__PURE__ */ e("div", { children: /* @__PURE__ */ e(y, { primary: !0, type: "submit", disabled: !_.trim() || u, children: "Создать задачу" }) })
+      /* @__PURE__ */ e("div", { children: /* @__PURE__ */ e(v, { primary: !0, type: "submit", disabled: !L.trim() || u, children: t("Create task") }) })
     ] }),
-    Q.length === 0 && /* @__PURE__ */ e(se, { title: "Проектов пока нет" }),
-    o.length > 1 && /* @__PURE__ */ e("div", { className: "muted", children: "Перетащите карточку проекта на другую, чтобы поменять порядок." }),
-    /* @__PURE__ */ e("div", { style: { display: "grid", gap: 14, gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))" }, children: Q.map((a) => {
-      const L = a.key !== O;
-      return /* @__PURE__ */ n(
+    X.length === 0 && /* @__PURE__ */ e(ce, { title: t("No projects yet") }),
+    i.length > 1 && /* @__PURE__ */ e("div", { className: "muted", children: t("Drag a project card onto another to change the order.") }),
+    /* @__PURE__ */ e("div", { style: { display: "grid", gap: 14, gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))" }, children: X.map((a) => {
+      const _ = a.key !== O;
+      return /* @__PURE__ */ o(
         "div",
         {
           role: "button",
           tabIndex: 0,
-          draggable: L,
-          className: `card${a.key === O ? " dashed" : ""}${v === a.key ? " dragging" : ""}${C === a.key && v && v !== a.key ? " drop" : ""}`,
+          draggable: _,
+          className: `card${a.key === O ? " dashed" : ""}${k === a.key ? " dragging" : ""}${S === a.key && k && k !== a.key ? " drop" : ""}`,
           style: a.color ? { borderTop: `4px solid ${a.color}` } : void 0,
-          onDragStart: L ? (w) => {
-            g(a.key), w.dataTransfer.effectAllowed = "move", w.dataTransfer.setData("text/plain", a.key);
+          onDragStart: _ ? (C) => {
+            w(a.key), C.dataTransfer.effectAllowed = "move", C.dataTransfer.setData("text/plain", a.key);
           } : void 0,
-          onDragOver: L && v ? (w) => {
-            w.preventDefault(), d(a.key);
+          onDragOver: _ && k ? (C) => {
+            C.preventDefault(), d(a.key);
           } : void 0,
-          onDragLeave: () => d((w) => w === a.key ? null : w),
-          onDrop: L && v ? (w) => {
-            w.preventDefault();
-            const B = v;
-            g(null), d(null), I(B, a.key);
+          onDragLeave: () => d((C) => C === a.key ? null : C),
+          onDrop: _ && k ? (C) => {
+            C.preventDefault();
+            const U = k;
+            w(null), d(null), E(U, a.key);
           } : void 0,
           onDragEnd: () => {
-            g(null), d(null);
+            w(null), d(null);
           },
-          onClick: () => f(a.key),
-          onKeyDown: (w) => {
-            w.key === "Enter" && f(a.key);
+          onClick: () => b(a.key),
+          onKeyDown: (C) => {
+            C.key === "Enter" && b(a.key);
           },
           children: [
-            /* @__PURE__ */ n("div", { children: [
-              /* @__PURE__ */ n("div", { style: { fontSize: 16, fontWeight: 600, color: a.color || void 0 }, children: [
+            /* @__PURE__ */ o("div", { children: [
+              /* @__PURE__ */ o("div", { style: { fontSize: 16, fontWeight: 600, color: a.color || void 0 }, children: [
                 a.icon ? `${a.icon} ` : "",
                 a.name
               ] }),
-              /* @__PURE__ */ e("div", { className: "muted", style: { wordBreak: "break-all" }, children: a.path ? G(a.path, s) : "без папки, запускаются в домашней" })
+              /* @__PURE__ */ e("div", { className: "muted", style: { wordBreak: "break-all" }, children: a.path ? V(a.path, p) : t("no folder, launched in the home folder") })
             ] }),
-            /* @__PURE__ */ e(de, { todos: a.todos }),
-            /* @__PURE__ */ e(ge, { todos: a.todos })
+            /* @__PURE__ */ e(ue, { todos: a.todos }),
+            /* @__PURE__ */ e(Se, { todos: a.todos })
           ]
         },
         a.key || "standalone"
@@ -328,376 +546,369 @@ function ye(r) {
     }) })
   ] });
 }
-function ve(r) {
-  const { api: t, run: o, project: s, home: u, taskCount: h, onClose: p, onMoved: f, onDeleted: v } = r, [g, C] = l(s.name), [d, I] = l(s.color), [k, D] = l(s.icon), [x, $] = l(s.path), [T, N] = l(!1);
-  q(() => {
-    const c = (P) => {
-      P.key === "Escape" && p();
+function De(l) {
+  const t = H(), { api: n, run: i, project: p, home: u, taskCount: f, onClose: m, onMoved: b, onDeleted: k } = l, [w, S] = s(p.name), [d, E] = s(p.color), [T, W] = s(p.icon), [y, D] = s(p.path), [$, I] = s(!1);
+  Q(() => {
+    const h = (c) => {
+      c.key === "Escape" && m();
     };
-    return window.addEventListener("keydown", c), () => window.removeEventListener("keydown", c);
-  }, [p]);
-  const E = (c) => {
-    if (c.preventDefault(), !g.trim()) return;
-    const P = { name: g.trim(), color: d, icon: k }, W = x !== s.path;
-    W && (P.path = x), o(async () => {
-      await t.patch(`${S}/projects?path=${encodeURIComponent(s.path)}`, P), p(), W && f(x);
-    }, "Настройки сохранены");
-  }, m = () => {
-    h > 0 || !window.confirm(`Удалить проект «${s.name}»?`) || o(async () => {
-      await t.del(`${S}/projects?path=${encodeURIComponent(s.path)}`), p(), v();
-    }, "Проект удалён");
+    return window.addEventListener("keydown", h), () => window.removeEventListener("keydown", h);
+  }, [m]);
+  const A = (h) => {
+    if (h.preventDefault(), !w.trim()) return;
+    const c = { name: w.trim(), color: d, icon: T }, x = y !== p.path;
+    x && (c.path = y), i(async () => {
+      await n.patch(`${N}/projects?path=${encodeURIComponent(p.path)}`, c), m(), x && b(y);
+    }, t("Settings saved"));
+  }, j = () => {
+    f > 0 || !window.confirm(t("Delete project “{name}”?", { name: p.name })) || i(async () => {
+      await n.del(`${N}/projects?path=${encodeURIComponent(p.path)}`), m(), k();
+    }, t("Project deleted"));
   };
-  return /* @__PURE__ */ e("div", { onClick: p, style: { position: "fixed", inset: 0, background: "rgba(0,0,0,0.55)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1e3, padding: 16 }, children: /* @__PURE__ */ n(
+  return /* @__PURE__ */ e("div", { onClick: m, style: { position: "fixed", inset: 0, background: "rgba(0,0,0,0.55)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1e3, padding: 16 }, children: /* @__PURE__ */ o(
     "form",
     {
-      onClick: (c) => c.stopPropagation(),
-      onSubmit: E,
+      onClick: (h) => h.stopPropagation(),
+      onSubmit: A,
       className: "panel",
       style: { display: "grid", gap: 14, width: "100%", maxWidth: 560, maxHeight: "85vh", overflowY: "auto", background: "#161920" },
       children: [
-        /* @__PURE__ */ n("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" }, children: [
-          /* @__PURE__ */ e("span", { style: { fontSize: 16, fontWeight: 600 }, children: "Настройки проекта" }),
-          /* @__PURE__ */ e("button", { type: "button", className: "link", onClick: p, children: "Закрыть (Esc)" })
+        /* @__PURE__ */ o("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" }, children: [
+          /* @__PURE__ */ e("span", { style: { fontSize: 16, fontWeight: 600 }, children: t("Project settings") }),
+          /* @__PURE__ */ e("button", { type: "button", className: "link", onClick: m, children: t("Close (Esc)") })
         ] }),
-        /* @__PURE__ */ n("div", { children: [
-          /* @__PURE__ */ e("div", { className: "label", children: "Название" }),
-          /* @__PURE__ */ e("input", { autoFocus: !0, value: g, onChange: (c) => C(c.target.value) })
+        /* @__PURE__ */ o("div", { children: [
+          /* @__PURE__ */ e("div", { className: "label", children: t("Name") }),
+          /* @__PURE__ */ e("input", { autoFocus: !0, value: w, onChange: (h) => S(h.target.value) })
         ] }),
-        /* @__PURE__ */ n("div", { children: [
-          /* @__PURE__ */ e("div", { className: "label", children: "Цвет и иконка" }),
-          /* @__PURE__ */ n("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }, children: [
-            ae.map((c) => /* @__PURE__ */ e(
+        /* @__PURE__ */ o("div", { children: [
+          /* @__PURE__ */ e("div", { className: "label", children: t("Colour and icon") }),
+          /* @__PURE__ */ o("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }, children: [
+            re.map((h) => /* @__PURE__ */ e(
               "button",
               {
                 type: "button",
-                onClick: () => I(c),
-                "aria-label": c,
-                style: { width: 22, height: 22, borderRadius: 11, background: c, border: d === c ? "2px solid #fff" : "2px solid transparent", cursor: "pointer" }
+                onClick: () => E(h),
+                "aria-label": h,
+                style: { width: 22, height: 22, borderRadius: 11, background: h, border: d === h ? "2px solid #fff" : "2px solid transparent", cursor: "pointer" }
               },
-              c
+              h
             )),
             /* @__PURE__ */ e("span", { style: { width: 12 } }),
-            ie.map((c) => /* @__PURE__ */ e(
+            se.map((h) => /* @__PURE__ */ e(
               "button",
               {
                 type: "button",
-                onClick: () => D(c),
-                style: { fontSize: 18, background: k === c ? "#262a33" : "transparent", border: "1px solid " + (k === c ? "#3d4350" : "transparent"), borderRadius: 8, cursor: "pointer", padding: "2px 5px" },
-                children: c
+                onClick: () => W(h),
+                style: { fontSize: 18, background: T === h ? "#262a33" : "transparent", border: "1px solid " + (T === h ? "#3d4350" : "transparent"), borderRadius: 8, cursor: "pointer", padding: "2px 5px" },
+                children: h
               },
-              c
+              h
             ))
           ] })
         ] }),
-        /* @__PURE__ */ n("div", { children: [
-          /* @__PURE__ */ e("div", { className: "label", children: "Папка проекта" }),
-          /* @__PURE__ */ n("div", { className: "muted", style: { wordBreak: "break-all", color: x !== s.path ? "#e0b84f" : void 0 }, children: [
-            G(x, u),
-            x !== s.path && "  (будет изменена)"
+        /* @__PURE__ */ o("div", { children: [
+          /* @__PURE__ */ e("div", { className: "label", children: t("Project folder") }),
+          /* @__PURE__ */ o("div", { className: "muted", style: { wordBreak: "break-all", color: y !== p.path ? "#e0b84f" : void 0 }, children: [
+            V(y, u),
+            y !== p.path && "  " + t("(will be changed)")
           ] }),
-          T ? /* @__PURE__ */ n("div", { style: { marginTop: 8 }, children: [
-            /* @__PURE__ */ e(ce, { api: t, initial: x || u, onPick: (c) => {
-              $(c), N(!1);
+          $ ? /* @__PURE__ */ o("div", { style: { marginTop: 8 }, children: [
+            /* @__PURE__ */ e(me, { api: n, initial: y || u, onPick: (h) => {
+              D(h), I(!1);
             } }),
-            /* @__PURE__ */ e("div", { style: { marginTop: 6 }, children: /* @__PURE__ */ e(y, { onClick: () => N(!1), children: "Отмена выбора" }) })
-          ] }) : /* @__PURE__ */ e("div", { style: { marginTop: 6 }, children: /* @__PURE__ */ e(y, { onClick: () => N(!0), children: "Сменить папку" }) }),
-          x !== s.path && /* @__PURE__ */ e("div", { className: "muted", style: { marginTop: 6 }, children: "Задачи проекта переедут в новую папку. Уже запущенные сессии останутся в прежней." })
+            /* @__PURE__ */ e("div", { style: { marginTop: 6 }, children: /* @__PURE__ */ e(v, { onClick: () => I(!1), children: t("Cancel choice") }) })
+          ] }) : /* @__PURE__ */ e("div", { style: { marginTop: 6 }, children: /* @__PURE__ */ e(v, { onClick: () => I(!0), children: t("Change folder") }) }),
+          y !== p.path && /* @__PURE__ */ e("div", { className: "muted", style: { marginTop: 6 }, children: t("Project tasks will move to the new folder. Sessions already running stay in the old one.") })
         ] }),
-        /* @__PURE__ */ n("div", { style: { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }, children: [
-          /* @__PURE__ */ e(y, { primary: !0, type: "submit", disabled: !g.trim(), children: "Сохранить" }),
-          /* @__PURE__ */ e(y, { onClick: p, children: "Отмена" }),
+        /* @__PURE__ */ o("div", { style: { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }, children: [
+          /* @__PURE__ */ e(v, { primary: !0, type: "submit", disabled: !w.trim(), children: t("Save") }),
+          /* @__PURE__ */ e(v, { onClick: m, children: t("Cancel") }),
           /* @__PURE__ */ e("span", { style: { marginLeft: "auto" } }),
-          h === 0 ? /* @__PURE__ */ e("button", { type: "button", className: "link danger", onClick: m, children: "Удалить проект" }) : /* @__PURE__ */ n("span", { className: "muted", children: [
-            "Удалить можно, когда в проекте нет задач (",
-            h,
-            ")"
-          ] })
+          f === 0 ? /* @__PURE__ */ e("button", { type: "button", className: "link danger", onClick: j, children: t("Delete project") }) : /* @__PURE__ */ e("span", { className: "muted", children: t("You can delete it once the project has no tasks ({count})", { count: f }) })
         ] })
       ]
     }
   ) });
 }
-function xe(r) {
-  const { projectKey: t, todos: o, projects: s, home: u, busy: h, run: p, api: f, navigate: v, onBack: g, onPathChange: C } = r, d = s.find((b) => b.path === t), [I, k] = l(!1), D = t === O ? "Точечные задачи" : (d == null ? void 0 : d.name) ?? t, x = (d == null ? void 0 : d.color) || void 0, [$, T] = l("all"), [N, E] = l(!1), [m, c] = l(""), [P, W] = l(""), [K, _] = l(""), [z, J] = l(null), R = $ === "all" ? o : o.filter((b) => b.status === $), U = (b) => {
-    b.preventDefault(), !(!m.trim() || h) && p(async () => {
-      await f.post(`${S}/todos`, { title: m, description: P, jira_key: K, project: t }), c(""), W(""), _(""), E(!1);
-    }, "Задача создана");
+function Pe(l) {
+  const t = H(), { projectKey: n, todos: i, projects: p, home: u, busy: f, run: m, api: b, navigate: k, onBack: w, onPathChange: S } = l, d = p.find((g) => g.path === n), [E, T] = s(!1), W = n === O ? t("Standalone tasks") : (d == null ? void 0 : d.name) ?? n, y = (d == null ? void 0 : d.color) || void 0, [D, $] = s("all"), [I, A] = s(!1), [j, h] = s(""), [c, x] = s(""), [z, L] = s(""), [R, J] = s(null), B = D === "all" ? i : i.filter((g) => g.status === D), Y = (g) => {
+    g.preventDefault(), !(!j.trim() || f) && m(async () => {
+      await b.post(`${N}/todos`, { title: j, description: c, jira_key: z, project: n }), h(""), x(""), L(""), A(!1);
+    }, t("Task created"));
   };
-  return /* @__PURE__ */ n(X, { children: [
-    I && d && /* @__PURE__ */ e(
-      ve,
+  return /* @__PURE__ */ o(M, { children: [
+    E && d && /* @__PURE__ */ e(
+      De,
       {
-        api: f,
-        run: p,
+        api: b,
+        run: m,
         project: d,
         home: u,
-        taskCount: o.length,
-        onClose: () => k(!1),
-        onMoved: C,
-        onDeleted: g
+        taskCount: i.length,
+        onClose: () => T(!1),
+        onMoved: S,
+        onDeleted: w
       }
     ),
-    /* @__PURE__ */ n("div", { style: { display: "flex", alignItems: "baseline", gap: 14, flexWrap: "wrap" }, children: [
-      /* @__PURE__ */ e("button", { type: "button", className: "link", onClick: g, children: "← Все проекты" }),
-      /* @__PURE__ */ n("span", { style: { fontSize: 20, fontWeight: 600, color: x }, children: [
+    /* @__PURE__ */ o("div", { style: { display: "flex", alignItems: "baseline", gap: 14, flexWrap: "wrap" }, children: [
+      /* @__PURE__ */ e("button", { type: "button", className: "link", onClick: w, children: t("← All projects") }),
+      /* @__PURE__ */ o("span", { style: { fontSize: 20, fontWeight: 600, color: y }, children: [
         d != null && d.icon ? `${d.icon} ` : "",
-        D
+        W
       ] }),
-      t !== O && /* @__PURE__ */ e("span", { className: "muted", children: G(t, u) }),
-      t !== O && d && /* @__PURE__ */ e("button", { type: "button", className: "link", style: { marginLeft: "auto" }, onClick: () => k(!0), children: "Настройки проекта" })
+      n !== O && /* @__PURE__ */ e("span", { className: "muted", children: V(n, u) }),
+      n !== O && d && /* @__PURE__ */ e("button", { type: "button", className: "link", style: { marginLeft: "auto" }, onClick: () => T(!0), children: t("Project settings") })
     ] }),
-    /* @__PURE__ */ e(de, { todos: o }),
-    /* @__PURE__ */ n("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }, children: [
-      /* @__PURE__ */ e(A, { label: "Все", count: o.length, on: $ === "all", color: "#e8e8ea", onClick: () => T("all") }),
-      re.map((b) => /* @__PURE__ */ e(
-        A,
+    /* @__PURE__ */ e(ue, { todos: i }),
+    /* @__PURE__ */ o("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }, children: [
+      /* @__PURE__ */ e(F, { label: t("All"), count: i.length, on: D === "all", color: "#e8e8ea", onClick: () => $("all") }),
+      le.map((g) => /* @__PURE__ */ e(
+        F,
         {
-          label: Z[b],
-          count: o.filter((F) => F.status === b).length,
-          on: $ === b,
-          color: Y[b],
-          onClick: () => T(b)
+          label: t(ee[g]),
+          count: i.filter((K) => K.status === g).length,
+          on: D === g,
+          color: q[g],
+          onClick: () => $(g)
         },
-        b
+        g
       )),
-      /* @__PURE__ */ e("span", { style: { marginLeft: "auto" }, children: /* @__PURE__ */ e(y, { primary: !0, onClick: () => E(!N), children: N ? "Закрыть" : "Новая задача" }) })
+      /* @__PURE__ */ e("span", { style: { marginLeft: "auto" }, children: /* @__PURE__ */ e(v, { primary: !0, onClick: () => A(!I), children: t(I ? "Close" : "New task") }) })
     ] }),
-    N && /* @__PURE__ */ n("form", { onSubmit: U, className: "panel", style: { display: "grid", gap: 12 }, children: [
-      /* @__PURE__ */ n("div", { children: [
-        /* @__PURE__ */ e("div", { className: "label", children: "Заголовок *" }),
-        /* @__PURE__ */ e("input", { autoFocus: !0, value: m, onChange: (b) => c(b.target.value), placeholder: "Что нужно сделать" })
+    I && /* @__PURE__ */ o("form", { onSubmit: Y, className: "panel", style: { display: "grid", gap: 12 }, children: [
+      /* @__PURE__ */ o("div", { children: [
+        /* @__PURE__ */ e("div", { className: "label", children: t("Title *") }),
+        /* @__PURE__ */ e("input", { autoFocus: !0, value: j, onChange: (g) => h(g.target.value), placeholder: t("What needs to be done") })
       ] }),
-      /* @__PURE__ */ n("div", { children: [
-        /* @__PURE__ */ e("div", { className: "label", children: "Короткий текст (описание можно сгенерировать по нему)" }),
-        /* @__PURE__ */ e("textarea", { rows: 3, value: P, onChange: (b) => W(b.target.value) })
+      /* @__PURE__ */ o("div", { children: [
+        /* @__PURE__ */ e("div", { className: "label", children: t("Short text (the description can be generated from it)") }),
+        /* @__PURE__ */ e("textarea", { rows: 3, value: c, onChange: (g) => x(g.target.value) })
       ] }),
-      /* @__PURE__ */ n("div", { children: [
+      /* @__PURE__ */ o("div", { children: [
         /* @__PURE__ */ e("div", { className: "label", children: "Jira" }),
-        /* @__PURE__ */ e("input", { value: K, onChange: (b) => _(b.target.value), placeholder: "IDA-1234 (необязательно)" })
+        /* @__PURE__ */ e("input", { value: z, onChange: (g) => L(g.target.value), placeholder: t("IDA-1234 (optional)") })
       ] }),
-      /* @__PURE__ */ e("div", { children: /* @__PURE__ */ e(y, { primary: !0, type: "submit", disabled: !m.trim() || h, children: "Создать задачу" }) })
+      /* @__PURE__ */ e("div", { children: /* @__PURE__ */ e(v, { primary: !0, type: "submit", disabled: !j.trim() || f, children: t("Create task") }) })
     ] }),
-    R.length === 0 && /* @__PURE__ */ e(se, { title: o.length === 0 ? "Задач пока нет" : "Нет задач с таким статусом" }),
-    /* @__PURE__ */ e("div", { style: { display: "grid", gap: 8 }, children: R.map((b) => /* @__PURE__ */ e(
-      ke,
+    B.length === 0 && /* @__PURE__ */ e(ce, { title: i.length === 0 ? t("No tasks yet") : t("No tasks with this status") }),
+    /* @__PURE__ */ e("div", { style: { display: "grid", gap: 8 }, children: B.map((g) => /* @__PURE__ */ e(
+      Te,
       {
-        todo: b,
-        open: z === b.id,
-        onToggle: () => J(z === b.id ? null : b.id),
-        projects: s,
-        busy: h,
-        run: p,
-        api: f,
-        navigate: v
+        todo: g,
+        open: R === g.id,
+        onToggle: () => J(R === g.id ? null : g.id),
+        projects: p,
+        busy: f,
+        run: m,
+        api: b,
+        navigate: k
       },
-      b.id
+      g.id
     )) })
   ] });
 }
-function ke(r) {
-  const { todo: t, open: o, onToggle: s, projects: u, busy: h, run: p, api: f, navigate: v } = r, g = oe(), [C, d] = l(!1), [I, k] = l(t.blocked_reason), [D, x] = l(!1), [$, T] = l(t.title), [N, E] = l(t.description), [m, c] = l(t.jira_key), [P, W] = l(t.draft_description || t.description), [K, _] = l(!1), [z, J] = l(""), [R, U] = l(""), [b, F] = l(!1);
-  q(() => {
-    W(t.draft_description || t.description);
-  }, [t.draft_description, t.description]);
-  const H = (i, pe = {}) => p(() => f.post(`${S}/todos/${t.id}/status`, { version: t.version, status: i, ...pe }), "Статус обновлён"), Q = (i) => {
-    if (i === "blocked") {
+function Te(l) {
+  const t = H(), { todo: n, open: i, onToggle: p, projects: u, busy: f, run: m, api: b, navigate: k } = l, w = de(), [S, d] = s(!1), [E, T] = s(n.blocked_reason), [W, y] = s(!1), [D, $] = s(n.title), [I, A] = s(n.description), [j, h] = s(n.jira_key), [c, x] = s(n.draft_description || n.description), [z, L] = s(!1), [R, J] = s(""), [B, Y] = s(""), [g, K] = s(!1);
+  Q(() => {
+    x(n.draft_description || n.description);
+  }, [n.draft_description, n.description]);
+  const G = (r, fe = {}) => m(() => b.post(`${N}/todos/${n.id}/status`, { version: n.version, status: r, ...fe }), t("Status updated")), X = (r) => {
+    if (r === "blocked") {
       d(!0);
       return;
     }
-    d(!1), H(i);
-  }, M = (i) => {
-    i.preventDefault(), I.trim() && (d(!1), H("blocked", { reason: I }));
-  }, V = (i) => {
-    F(!1), i !== t.project && p(() => f.patch(`${S}/todos/${t.id}`, { version: t.version, project: i }), "Задача перенесена");
-  }, a = (i) => {
-    i.preventDefault(), !(!$.trim() || h) && p(async () => {
-      await f.patch(`${S}/todos/${t.id}`, { version: t.version, title: $, description: N, jira_key: m }), x(!1);
-    }, "Сохранено");
-  }, L = (i) => {
-    i.preventDefault(), !(!z.trim() || h) && p(async () => {
-      await f.post(`${S}/todos/${t.id}/notes`, { text: z }), J("");
-    }, "Заметка добавлена");
-  }, w = () => {
-    const i = P.trim();
-    !i || h || (p(() => f.post(`${S}/todos/${t.id}/approve`, { description: i }), "Описание утверждено"), _(!1));
-  }, B = !!t.description && t.status !== "running", j = u.find((i) => i.path === t.project), ee = (j == null ? void 0 : j.name) ?? (t.project ? t.project : "Точечные");
-  return /* @__PURE__ */ n("div", { className: "row", children: [
-    /* @__PURE__ */ n("div", { className: "rowline", children: [
+    d(!1), G(r);
+  }, te = (r) => {
+    r.preventDefault(), E.trim() && (d(!1), G("blocked", { reason: E }));
+  }, Z = (r) => {
+    K(!1), r !== n.project && m(() => b.patch(`${N}/todos/${n.id}`, { version: n.version, project: r }), t("Task moved"));
+  }, a = (r) => {
+    r.preventDefault(), !(!D.trim() || f) && m(async () => {
+      await b.patch(`${N}/todos/${n.id}`, { version: n.version, title: D, description: I, jira_key: j }), y(!1);
+    }, t("Saved"));
+  }, _ = (r) => {
+    r.preventDefault(), !(!R.trim() || f) && m(async () => {
+      await b.post(`${N}/todos/${n.id}/notes`, { text: R }), J("");
+    }, t("Note added"));
+  }, C = () => {
+    const r = c.trim();
+    !r || f || (m(() => b.post(`${N}/todos/${n.id}/approve`, { description: r }), t("Description approved")), L(!1));
+  }, U = !!n.description && n.status !== "running", P = u.find((r) => r.path === n.project), ne = (P == null ? void 0 : P.name) ?? (n.project ? n.project : t("Standalone"));
+  return /* @__PURE__ */ o("div", { className: "row", children: [
+    /* @__PURE__ */ o("div", { className: "rowline", children: [
       /* @__PURE__ */ e(
         "button",
         {
           type: "button",
           className: "pill",
-          onClick: s,
-          style: { color: Y[t.status], borderColor: Y[t.status], background: "transparent", cursor: "pointer" },
-          children: Z[t.status]
+          onClick: p,
+          style: { color: q[n.status], borderColor: q[n.status], background: "transparent", cursor: "pointer" },
+          children: t(ee[n.status])
         }
       ),
-      /* @__PURE__ */ e("span", { className: "title", onClick: s, style: { flexShrink: 0, maxWidth: 360, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: t.title }),
+      /* @__PURE__ */ e("span", { className: "title", onClick: p, style: { flexShrink: 0, maxWidth: 360, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: n.title }),
       /* @__PURE__ */ e(
         "span",
         {
-          onClick: s,
+          onClick: p,
           className: "muted",
           style: { flex: "1 1 0%", width: 0, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", cursor: "pointer" },
-          children: t.status === "running" ? "В работе в сессии" : t.summary ? `Итог: ${t.summary}` : t.description ? t.description.split(`
-`)[0] : "Описание не утверждено"
+          children: n.status === "running" ? t("Running in a session") : n.summary ? t("Summary: {summary}", { summary: n.summary }) : n.description ? n.description.split(`
+`)[0] : t("Description not approved")
         }
       ),
-      t.jira_key && /* @__PURE__ */ e("span", { className: "muted", children: t.jira_key }),
-      /* @__PURE__ */ n("span", { className: "pill", style: { color: (j == null ? void 0 : j.color) || "#aab0bb", borderColor: (j == null ? void 0 : j.color) || "#3a3f4b", maxWidth: 180, overflow: "hidden", textOverflow: "ellipsis" }, children: [
-        j != null && j.icon ? `${j.icon} ` : "",
-        ee
+      n.jira_key && /* @__PURE__ */ e("span", { className: "muted", children: n.jira_key }),
+      /* @__PURE__ */ o("span", { className: "pill", style: { color: (P == null ? void 0 : P.color) || "#aab0bb", borderColor: (P == null ? void 0 : P.color) || "#3a3f4b", maxWidth: 180, overflow: "hidden", textOverflow: "ellipsis" }, children: [
+        P != null && P.icon ? `${P.icon} ` : "",
+        ne
       ] }),
-      t.launched_session_id && /* @__PURE__ */ e(
+      n.launched_session_id && /* @__PURE__ */ e(
         "button",
         {
           type: "button",
           className: "sessbtn",
-          title: "Открыть сессию, в которой работает эта задача",
-          onClick: () => v(`/chat?sid=${encodeURIComponent(t.launched_session_id)}`),
-          children: "Открыть сессию →"
+          title: t("Open the session this task runs in"),
+          onClick: () => k(`/chat?sid=${encodeURIComponent(n.launched_session_id)}`),
+          children: t("Open session →")
         }
       ),
-      /* @__PURE__ */ e("button", { type: "button", className: "link", onClick: s, children: o ? "свернуть" : "подробнее" })
+      /* @__PURE__ */ e("button", { type: "button", className: "link", onClick: p, children: t(i ? "collapse" : "details") })
     ] }),
-    o && /* @__PURE__ */ n("div", { className: "fold", children: [
-      /* @__PURE__ */ n("div", { className: "section", children: [
-        /* @__PURE__ */ e("div", { className: "label", children: "Статус" }),
-        /* @__PURE__ */ e("div", { style: { display: "flex", gap: 6, flexWrap: "wrap" }, children: re.map((i) => /* @__PURE__ */ e(
-          A,
+    i && /* @__PURE__ */ o("div", { className: "fold", children: [
+      /* @__PURE__ */ o("div", { className: "section", children: [
+        /* @__PURE__ */ e("div", { className: "label", children: t("Status") }),
+        /* @__PURE__ */ e("div", { style: { display: "flex", gap: 6, flexWrap: "wrap" }, children: le.map((r) => /* @__PURE__ */ e(
+          F,
           {
-            label: Z[i],
-            on: t.status === i,
-            color: Y[i],
-            disabled: h,
-            onClick: () => Q(i)
+            label: t(ee[r]),
+            on: n.status === r,
+            color: q[r],
+            disabled: f,
+            onClick: () => X(r)
           },
-          i
+          r
         )) }),
-        C && /* @__PURE__ */ n("form", { onSubmit: M, style: { display: "flex", gap: 8 }, children: [
+        S && /* @__PURE__ */ o("form", { onSubmit: te, style: { display: "flex", gap: 8 }, children: [
           /* @__PURE__ */ e(
             "input",
             {
               autoFocus: !0,
               style: { flex: 1 },
-              placeholder: "Причина блокировки (Enter — сохранить)",
-              value: I,
-              onChange: (i) => k(i.target.value)
+              placeholder: t("Reason for blocking (Enter to save)"),
+              value: E,
+              onChange: (r) => T(r.target.value)
             }
           ),
-          /* @__PURE__ */ e(y, { primary: !0, type: "submit", disabled: !I.trim() || h, children: "Заблокировать" }),
-          /* @__PURE__ */ e(y, { onClick: () => d(!1), children: "Отмена" })
+          /* @__PURE__ */ e(v, { primary: !0, type: "submit", disabled: !E.trim() || f, children: t("Block") }),
+          /* @__PURE__ */ e(v, { onClick: () => d(!1), children: t("Cancel") })
         ] }),
-        t.blocked_reason && t.status === "blocked" && /* @__PURE__ */ n("div", { className: "danger", children: [
-          "Причина: ",
-          t.blocked_reason
+        n.blocked_reason && n.status === "blocked" && /* @__PURE__ */ e("div", { className: "danger", children: t("Reason: {reason}", { reason: n.blocked_reason }) })
+      ] }),
+      /* @__PURE__ */ o("div", { className: "section", children: [
+        /* @__PURE__ */ e("div", { className: "label", children: t("Project") }),
+        /* @__PURE__ */ o("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }, children: [
+          /* @__PURE__ */ e(F, { label: t("Standalone tasks"), on: n.project === O, disabled: f, onClick: () => Z(O) }),
+          u.map((r) => /* @__PURE__ */ e(F, { label: r.name, on: n.project === r.path, disabled: f, onClick: () => Z(r.path) }, r.path)),
+          !g && /* @__PURE__ */ e("button", { type: "button", className: "link", onClick: () => K(!0), children: t("move…") })
         ] })
       ] }),
-      /* @__PURE__ */ n("div", { className: "section", children: [
-        /* @__PURE__ */ e("div", { className: "label", children: "Проект" }),
-        /* @__PURE__ */ n("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }, children: [
-          /* @__PURE__ */ e(A, { label: "Точечные задачи", on: t.project === O, disabled: h, onClick: () => V(O) }),
-          u.map((i) => /* @__PURE__ */ e(A, { label: i.name, on: t.project === i.path, disabled: h, onClick: () => V(i.path) }, i.path)),
-          !b && /* @__PURE__ */ e("button", { type: "button", className: "link", onClick: () => F(!0), children: "перенести…" })
-        ] })
-      ] }),
-      t.summary && /* @__PURE__ */ n("div", { className: "section", children: [
-        /* @__PURE__ */ e("div", { className: "label", children: "Итог сессии" }),
+      n.summary && /* @__PURE__ */ o("div", { className: "section", children: [
+        /* @__PURE__ */ e("div", { className: "label", children: t("Session summary") }),
         /* @__PURE__ */ e(
           "textarea",
           {
             readOnly: !0,
-            value: t.summary,
+            value: n.summary,
             rows: 3,
             className: "resizable",
-            onFocus: (i) => i.currentTarget.select()
+            onFocus: (r) => r.currentTarget.select()
           }
         ),
-        /* @__PURE__ */ e("div", { children: /* @__PURE__ */ e(y, { onClick: () => {
-          var i;
-          (i = navigator.clipboard) == null || i.writeText(t.summary), g("Итог скопирован", { type: "success" });
-        }, children: "Копировать итог" }) })
+        /* @__PURE__ */ e("div", { children: /* @__PURE__ */ e(v, { onClick: () => {
+          var r;
+          (r = navigator.clipboard) == null || r.writeText(n.summary), w(t("Summary copied"), { type: "success" });
+        }, children: t("Copy summary") }) })
       ] }),
-      /* @__PURE__ */ n("div", { className: "section", children: [
-        /* @__PURE__ */ e("div", { className: "label", children: "Описание" }),
-        D ? /* @__PURE__ */ n("form", { onSubmit: a, style: { display: "grid", gap: 8 }, children: [
-          /* @__PURE__ */ e("input", { autoFocus: !0, value: $, onChange: (i) => T(i.target.value), placeholder: "Название" }),
-          /* @__PURE__ */ e("textarea", { rows: 5, value: N, onChange: (i) => E(i.target.value) }),
-          /* @__PURE__ */ e("input", { value: m, onChange: (i) => c(i.target.value), placeholder: "Jira" }),
-          /* @__PURE__ */ n("div", { style: { display: "flex", gap: 8 }, children: [
-            /* @__PURE__ */ e(y, { primary: !0, type: "submit", disabled: !$.trim() || h, children: "Сохранить" }),
-            /* @__PURE__ */ e(y, { onClick: () => x(!1), children: "Отмена" })
+      /* @__PURE__ */ o("div", { className: "section", children: [
+        /* @__PURE__ */ e("div", { className: "label", children: t("Description") }),
+        W ? /* @__PURE__ */ o("form", { onSubmit: a, style: { display: "grid", gap: 8 }, children: [
+          /* @__PURE__ */ e("input", { autoFocus: !0, value: D, onChange: (r) => $(r.target.value), placeholder: t("Name") }),
+          /* @__PURE__ */ e("textarea", { rows: 5, value: I, onChange: (r) => A(r.target.value) }),
+          /* @__PURE__ */ e("input", { value: j, onChange: (r) => h(r.target.value), placeholder: "Jira" }),
+          /* @__PURE__ */ o("div", { style: { display: "flex", gap: 8 }, children: [
+            /* @__PURE__ */ e(v, { primary: !0, type: "submit", disabled: !D.trim() || f, children: t("Save") }),
+            /* @__PURE__ */ e(v, { onClick: () => y(!1), children: t("Cancel") })
           ] })
-        ] }) : /* @__PURE__ */ n(X, { children: [
-          /* @__PURE__ */ e("div", { style: { whiteSpace: "pre-wrap", lineHeight: 1.55, overflowWrap: "anywhere" }, children: t.description || "Пока не утверждено" }),
+        ] }) : /* @__PURE__ */ o(M, { children: [
+          /* @__PURE__ */ e("div", { style: { whiteSpace: "pre-wrap", lineHeight: 1.55, overflowWrap: "anywhere" }, children: n.description || t("Not approved yet") }),
           /* @__PURE__ */ e("div", { children: /* @__PURE__ */ e("button", { type: "button", className: "link", onClick: () => {
-            T(t.title), E(t.description), c(t.jira_key), x(!0);
-          }, children: "редактировать" }) })
+            $(n.title), A(n.description), h(n.jira_key), y(!0);
+          }, children: t("edit") }) })
         ] })
       ] }),
-      !t.description || K ? /* @__PURE__ */ n("div", { className: "section", children: [
-        /* @__PURE__ */ e("div", { className: "label", children: "Черновик" }),
-        /* @__PURE__ */ e("textarea", { className: "resizable", rows: 5, value: P, onChange: (i) => W(i.target.value), placeholder: "Напишите описание или сгенерируйте черновик" }),
-        /* @__PURE__ */ n("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" }, children: [
-          /* @__PURE__ */ e(y, { onClick: () => void p(() => f.post(`${S}/todos/${t.id}/generate`, {}), "Черновик готов"), disabled: h, children: "Сгенерировать" }),
-          /* @__PURE__ */ e(y, { primary: !0, onClick: w, disabled: h || !P.trim(), children: "Утвердить описание" }),
-          K && /* @__PURE__ */ e(y, { onClick: () => _(!1), children: "Отмена" })
+      !n.description || z ? /* @__PURE__ */ o("div", { className: "section", children: [
+        /* @__PURE__ */ e("div", { className: "label", children: t("Draft") }),
+        /* @__PURE__ */ e("textarea", { className: "resizable", rows: 5, value: c, onChange: (r) => x(r.target.value), placeholder: t("Write a description or generate a draft") }),
+        /* @__PURE__ */ o("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" }, children: [
+          /* @__PURE__ */ e(v, { onClick: () => void m(() => b.post(`${N}/todos/${n.id}/generate`, {}), t("Draft ready")), disabled: f, children: t("Generate") }),
+          /* @__PURE__ */ e(v, { primary: !0, onClick: C, disabled: f || !c.trim(), children: t("Approve description") }),
+          z && /* @__PURE__ */ e(v, { onClick: () => L(!1), children: t("Cancel") })
         ] })
       ] }) : /* @__PURE__ */ e("div", { children: /* @__PURE__ */ e("button", { type: "button", className: "link", onClick: () => {
-        W(t.description), _(!0);
-      }, children: "Новый черновик (перезаписать описание)" }) }),
-      /* @__PURE__ */ n("div", { className: "section", children: [
-        /* @__PURE__ */ e("div", { className: "label", children: "Заметки о ходе работы" }),
-        (t.notes ?? []).length === 0 && /* @__PURE__ */ e("span", { className: "muted", children: "заметок пока нет: сессия пишет их по ходу работы" }),
-        (t.notes ?? []).map((i) => /* @__PURE__ */ n("div", { style: { fontSize: 13 }, children: [
-          /* @__PURE__ */ n("span", { className: "muted", children: [
-            new Date(i.at * 1e3).toLocaleString(),
+        x(n.description), L(!0);
+      }, children: t("New draft (overwrite description)") }) }),
+      /* @__PURE__ */ o("div", { className: "section", children: [
+        /* @__PURE__ */ e("div", { className: "label", children: t("Progress notes") }),
+        (n.notes ?? []).length === 0 && /* @__PURE__ */ e("span", { className: "muted", children: t("no notes yet: the session writes them as it goes") }),
+        (n.notes ?? []).map((r) => /* @__PURE__ */ o("div", { style: { fontSize: 13 }, children: [
+          /* @__PURE__ */ o("span", { className: "muted", children: [
+            new Date(r.at * 1e3).toLocaleString(),
             " · "
           ] }),
-          /* @__PURE__ */ e("span", { style: { overflowWrap: "anywhere" }, children: i.text })
-        ] }, i.at)),
-        /* @__PURE__ */ n("form", { onSubmit: L, style: { display: "flex", gap: 8 }, children: [
-          /* @__PURE__ */ e("input", { style: { flex: 1 }, placeholder: "Добавить заметку (Enter)", value: z, onChange: (i) => J(i.target.value) }),
-          /* @__PURE__ */ e(y, { type: "submit", disabled: !z.trim() || h, children: "Добавить" })
+          /* @__PURE__ */ e("span", { style: { overflowWrap: "anywhere" }, children: r.text })
+        ] }, r.at)),
+        /* @__PURE__ */ o("form", { onSubmit: _, style: { display: "flex", gap: 8 }, children: [
+          /* @__PURE__ */ e("input", { style: { flex: 1 }, placeholder: t("Add a note (Enter)"), value: R, onChange: (r) => J(r.target.value) }),
+          /* @__PURE__ */ e(v, { type: "submit", disabled: !R.trim() || f, children: t("Add") })
         ] })
       ] }),
-      /* @__PURE__ */ n("div", { className: "section", children: [
-        /* @__PURE__ */ e("div", { className: "label", children: "Запуск" }),
-        !t.project && /* @__PURE__ */ e("span", { className: "muted", children: "Без проекта запускается в домашней папке." }),
-        /* @__PURE__ */ n("div", { style: { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }, children: [
+      /* @__PURE__ */ o("div", { className: "section", children: [
+        /* @__PURE__ */ e("div", { className: "label", children: t("Launch") }),
+        !n.project && /* @__PURE__ */ e("span", { className: "muted", children: t("Without a project it launches in the home folder.") }),
+        /* @__PURE__ */ o("div", { style: { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }, children: [
           /* @__PURE__ */ e(
-            y,
+            v,
             {
               primary: !0,
-              disabled: h || !B,
-              onClick: () => void p(() => f.post(`${S}/todos/${t.id}/launch`, {}), "Сессия запущена"),
-              children: "Запустить в новой сессии"
+              disabled: f || !U,
+              onClick: () => void m(() => b.post(`${N}/todos/${n.id}/launch`, {}), t("Session launched")),
+              children: t("Launch in a new session")
             }
           ),
-          !t.description && /* @__PURE__ */ e("span", { className: "muted", children: "сначала утвердите описание" })
+          !n.description && /* @__PURE__ */ e("span", { className: "muted", children: t("approve the description first") })
         ] }),
-        /* @__PURE__ */ n("div", { style: { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }, children: [
-          /* @__PURE__ */ e("span", { className: "muted", children: "по времени:" }),
-          /* @__PURE__ */ e("input", { type: "datetime-local", value: R, onChange: (i) => U(i.target.value), style: { width: "auto" } }),
+        /* @__PURE__ */ o("div", { style: { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }, children: [
+          /* @__PURE__ */ e("span", { className: "muted", children: t("at time:") }),
+          /* @__PURE__ */ e("input", { type: "datetime-local", value: B, onChange: (r) => Y(r.target.value), style: { width: "auto" } }),
           /* @__PURE__ */ e(
-            y,
+            v,
             {
-              disabled: h || !R,
-              onClick: () => void p(() => f.post(`${S}/todos/${t.id}/schedule`, { at: R || null }), "Расписание сохранено"),
-              children: "Запланировать"
+              disabled: f || !B,
+              onClick: () => void m(() => b.post(`${N}/todos/${n.id}/schedule`, { at: B || null }), t("Schedule saved")),
+              children: t("Schedule")
             }
           ),
-          t.scheduled_at && /* @__PURE__ */ n(X, { children: [
-            /* @__PURE__ */ e("span", { children: new Date(t.scheduled_at * 1e3).toLocaleString() }),
-            /* @__PURE__ */ e("button", { type: "button", className: "link", onClick: () => void p(() => f.post(`${S}/todos/${t.id}/schedule`, { at: null }), "Расписание снято"), children: "снять" })
+          n.scheduled_at && /* @__PURE__ */ o(M, { children: [
+            /* @__PURE__ */ e("span", { children: new Date(n.scheduled_at * 1e3).toLocaleString() }),
+            /* @__PURE__ */ e("button", { type: "button", className: "link", onClick: () => void m(() => b.post(`${N}/todos/${n.id}/schedule`, { at: null }), t("Schedule cleared")), children: t("clear") })
           ] })
         ] })
       ] }),
-      /* @__PURE__ */ e("div", { children: /* @__PURE__ */ e("button", { type: "button", className: "link danger", onClick: () => void p(() => f.del(`${S}/todos/${t.id}`), "Задача удалена"), children: "Удалить задачу" }) })
+      /* @__PURE__ */ e("div", { children: /* @__PURE__ */ e("button", { type: "button", className: "link danger", onClick: () => void m(() => b.del(`${N}/todos/${n.id}`), t("Task deleted")), children: t("Delete task") }) })
     ] })
   ] });
 }
 export {
-  $e as default
+  We as default
 };
