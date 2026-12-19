@@ -206,3 +206,11 @@ def test_move_project_moves_its_tasks_and_refuses_duplicates(store, tmp_path):
         store.move_project(str(c), str(b))  # b is already a project
     with _pt.raises(_SE):
         store.move_project(str(c), str(tmp_path / "missing"))
+
+
+def test_each_launch_is_kept_in_the_session_history(store):
+    t = store.add(title="x", description="d")
+    t2 = store.mark_launched(t["id"], t["version"], "todo-a-1")
+    t3 = store.mark_launched(t2["id"], t2["version"], "todo-a-2")
+    assert t3["launched_session_id"] == "todo-a-2"
+    assert [s["key"] for s in t3["sessions"]] == ["todo-a-1", "todo-a-2"]

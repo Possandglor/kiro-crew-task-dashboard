@@ -1,5 +1,5 @@
 import { useAppApi, useNavigate, useNotify } from '@kirocrew/app-sdk'
-import { Btn, EmptyState, PageHeader } from '@kirocrew/app-sdk/ui'
+import { Btn, EmptyState } from '@kirocrew/app-sdk/ui'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { LANGS, LangContext, translate, useT, type Lang, type T } from './i18n'
 
@@ -16,10 +16,19 @@ const STATUS_COLOR: Record<Status, string> = {
 }
 
 interface Note { text: string; at: number }
+interface SessionTurn { actor: string; prompt: string; reply: string; time: number }
+interface ProjectUsage { credits: number; turns: number; sessions: number }
+type Live = 'working' | 'approval' | 'question' | 'idle'
+const LIVE_LABEL: Record<Live, string> = {
+  working: 'Thinking', approval: 'Waiting for approval', question: 'Agent asked a question', idle: 'Waiting for you',
+}
+const LIVE_COLOR: Record<Live, string> = { working: '#6c9fff', approval: '#b58cff', question: '#e0b84f', idle: '#4fd1c5' }
+interface Usage { available: boolean; credits?: number; turns?: number; steps?: number; duration_ms?: number; context_tokens?: number }
 interface Todo {
   id: string; title: string; description: string; draft_description: string; project: string
   jira_key: string; status: Status; blocked_reason: string; summary: string; created_by: string
-  launched_session_id: string; scheduled_at: number | null; version: number; notes?: Note[]
+  launched_session_id: string; scheduled_at: number | null; version: number; notes?: Note[]; live?: Live
+  sessions?: { key: string; at: number }[]
 }
 interface Project { path: string; name: string; color: string; icon: string }
 const PROJECT_COLORS = ['#6c9fff', '#6fcf97', '#e0b84f', '#ec6f6f', '#b58cff', '#4fd1c5', '#f08c5a', '#8b919c']
@@ -72,7 +81,33 @@ const CSS = `
 .tdb .sessbtn { background: #6fcf97; color: #101217; border: none; border-radius: 8px; padding: 5px 12px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .tdb .sessbtn:hover { filter: brightness(1.08); }
 .tdb .fold { border-top: 1px solid #262a33; padding: 14px; display: grid; gap: 18px; }
+.tdb .search { width: 100%; box-sizing: border-box; }
+.tdb .waiting { display: grid; gap: 8px; }
+.tdb .taskline { display: flex; gap: 12px; align-items: center; text-align: left; background: none; border: none; color: inherit; font: inherit; padding: 6px 4px; border-radius: 8px; cursor: pointer; min-width: 0; }
+.tdb .taskline:hover { background: #1a1d25; }
+.tdb .tl-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tdb .pp-layout { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 900px) { .tdb .pp-layout { grid-template-columns: minmax(0, 1fr); } }
+.tdb .pp-side { display: grid; gap: 14px; min-width: 0; position: sticky; top: 12px; }
+.tdb .pp-main { min-width: 0; }
+.tdb .tlist { display: grid; gap: 8px; max-height: 60vh; overflow-y: auto; padding-right: 2px; }
+.tdb .tcard { text-align: left; display: grid; gap: 6px; padding: 10px 12px; background: #161920; border: 1px solid #262a33; border-radius: 10px; color: inherit; cursor: pointer; font: inherit; min-width: 0; }
+.tdb .tcard:hover { border-color: #3d4350; }
+.tdb .tcard.sel { border-color: var(--accent); background: #1a1d25; box-shadow: inset 3px 0 0 var(--accent); }
+.tdb .tc-top { display: flex; gap: 8px; align-items: center; min-width: 0; }
+.tdb .tc-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font-weight: 500; }
+.tdb .detail-head { padding: 16px 16px 0; font-size: 18px; font-weight: 600; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; overflow-wrap: anywhere; }
+.tdb .turn { display: grid; gap: 4px; padding: 8px 10px; background: #11141a; border: 1px solid #242833; border-radius: 8px; min-width: 0; }
+.tdb .tq { color: #c9ced8; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tdb .ta { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 9em; overflow: hidden; color: #aab0bb; }
+.tdb .card.glow { background: linear-gradient(160deg, color-mix(in srgb, var(--c) 16%, #14171f) 0%, #14171f 75%); border-color: color-mix(in srgb, var(--c) 45%, #262a33); box-shadow: 0 0 28px -10px color-mix(in srgb, var(--c) 60%, transparent); }
+.tdb .card.glow:hover { border-color: var(--c); }
+.tdb .card.glow .bar > span { background: linear-gradient(90deg, var(--c), color-mix(in srgb, var(--c) 55%, #ffffff)); }
 `
+
+function liveColor(t: Todo): string {
+  return t.live ? LIVE_COLOR[t.live] : STATUS_COLOR[t.status]
+}
 
 function errText(e: unknown): string {
   return e instanceof Error ? e.message : String(e)
@@ -138,6 +173,7 @@ export default function TaskDashboardApp() {
     try { return localStorage.getItem(LAST_KEY) } catch { return null }
   })
   const [loaded, setLoaded] = useState(false)
+  const [pending, setPending] = useState<{ key: string; id: string } | null>(null)
   const setOpenKey = useCallback((k: string | null) => {
     setOpenKeyState(k)
     try { if (k === null) localStorage.removeItem(LAST_KEY); else localStorage.setItem(LAST_KEY, k) } catch { /* no storage */ }
@@ -180,10 +216,11 @@ export default function TaskDashboardApp() {
 
   return (
     <LangContext.Provider value={{ lang, t: tr }}>
-    <div className="tdb" style={{ padding: 24, display: 'grid', gap: 20, width: '100%', boxSizing: 'border-box' }}>
+    <div className="tdb" style={{ padding: '4px 24px 24px', display: 'grid', gap: 16, width: '100%', boxSizing: 'border-box' }}>
       <style>{CSS}</style>
-      <PageHeader title="Task Dashboard" />
-      <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 8 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+        <span style={{ fontSize: 22, fontWeight: 650, letterSpacing: '-0.01em' }}>Task Dashboard</span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <span className="muted">{tr('Language')}</span>
         <select value={lang} onChange={(e) => {
           const next = e.target.value as Lang
@@ -192,10 +229,12 @@ export default function TaskDashboardApp() {
         }}>
           {LANGS.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
         </select>
+        </span>
       </div>
       {error && <div className="danger">{tr('Could not load data: {error}', { error })}</div>}
       {openKey === null ? (
-        <Home todos={todos} projects={projects} home={home} busy={busy} run={run} api={api} onOpen={setOpenKey} />
+        <Home todos={todos} projects={projects} home={home} busy={busy} run={run} api={api} onOpen={setOpenKey}
+          onOpenTask={(key, id) => { setPending({ key, id }); setOpenKey(key) }} />
       ) : (
         <ProjectPage
           key={openKey}
@@ -208,10 +247,10 @@ export default function TaskDashboardApp() {
           onPathChange={setOpenKey}
           api={api}
           navigate={navigate}
-          onBack={() => setOpenKey(null)}
+          onBack={() => { setPending(null); setOpenKey(null) }}
+          initialTaskId={pending && pending.key === openKey ? pending.id : null}
         />
       )}
-      <div className="tdb-credit">© Владислав Симоненко</div>
     </div>
     </LangContext.Provider>
   )
@@ -271,12 +310,13 @@ function DirPicker(props: { api: Api; onPick: (path: string) => void; initial: s
 // ---------------------------------------------------------------- home
 
 function Home(props: {
-  todos: Todo[]; projects: Project[]; home: string; busy: boolean; run: Run; api: Api; onOpen: (key: string) => void
+  todos: Todo[]; projects: Project[]; home: string; busy: boolean; run: Run; api: Api; onOpen: (key: string) => void; onOpenTask: (key: string, id: string) => void
 }) {
   const tr = useT()
-  const { todos, projects, home, busy, run, api, onOpen } = props
+  const { todos, projects, home, busy, run, api, onOpen, onOpenTask } = props
   const [dragKey, setDragKey] = useState<string | null>(null)
   const [overKey, setOverKey] = useState<string | null>(null)
+  const [query, setQuery] = useState('')
   const reorder = (from: string, to: string) => {
     const keys = projects.map((p) => p.path)
     const i = keys.indexOf(from), j = keys.indexOf(to)
@@ -318,12 +358,50 @@ function Home(props: {
     }, tr('Task created'))
   }
 
+  const visibleCards = cards.filter((c) => {
+    const q = query.trim().toLowerCase()
+    return !q || c.name.toLowerCase().includes(q) || c.path.toLowerCase().includes(q)
+  })
   return (
     <>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
         <Btn primary onClick={() => { setPPicking(false); setForm(form === 'project' ? 'none' : 'project') }}>{tr('New project')}</Btn>
         <Btn onClick={() => setForm(form === 'task' ? 'none' : 'task')}>{tr('New task')}</Btn>
+        <input className="search" style={{ marginLeft: 'auto', maxWidth: 320 }} value={query}
+          onChange={(e) => setQuery(e.target.value)} placeholder={tr('Search projects…')} />
       </div>
+
+      {(() => {
+        const nameOf = (path: string) => (path === STANDALONE ? tr('Standalone tasks') : (projects.find((p) => p.path === path)?.name ?? path))
+        const waiting = todos.filter((t) => !!t.live && t.live !== 'working')
+        const q = query.trim().toLowerCase()
+        const matches = q ? todos.filter((t) => t.title.toLowerCase().includes(q)) : []
+        const row = (t: Todo) => (
+          <button key={t.id} type="button" className="taskline" onClick={() => onOpenTask(t.project, t.id)}>
+            <span className="pill" style={{ color: liveColor(t), borderColor: liveColor(t) }}>
+              {t.live ? tr(LIVE_LABEL[t.live]) : tr(STATUS_LABEL[t.status])}
+            </span>
+            <span className="tl-title">{t.title}</span>
+            <span className="muted">{nameOf(t.project)}</span>
+          </button>
+        )
+        return (
+          <>
+            {waiting.length > 0 && !q && (
+              <div className="panel waiting">
+                <div className="label">{tr('Tasks waiting for you')} · {waiting.length}</div>
+                {waiting.map(row)}
+              </div>
+            )}
+            {q && (
+              <div className="panel waiting">
+                <div className="label">{tr('Tasks')} · {matches.length}</div>
+                {matches.length === 0 ? <span className="muted">{tr('No tasks with this status')}</span> : matches.map(row)}
+              </div>
+            )}
+          </>
+        )
+      })()}
 
       {form === 'project' && (
         <form onSubmit={submitProject} className="panel" style={{ display: 'grid', gap: 14 }}>
@@ -388,13 +466,13 @@ function Home(props: {
       {cards.length === 0 && <EmptyState title={tr('No projects yet')} />}
       {projects.length > 1 && <div className="muted">{tr('Drag a project card onto another to change the order.')}</div>}
       <div style={{ display: 'grid', gap: 14, gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))' }}>
-        {cards.map((c) => {
+        {visibleCards.map((c) => {
           const movable = c.key !== STANDALONE
           return (
           <div key={c.key || 'standalone'} role="button" tabIndex={0}
             draggable={movable}
-            className={`card${c.key === STANDALONE ? ' dashed' : ''}${dragKey === c.key ? ' dragging' : ''}${overKey === c.key && dragKey && dragKey !== c.key ? ' drop' : ''}`}
-            style={c.color ? { borderTop: `4px solid ${c.color}` } : undefined}
+            className={`card glow${c.key === STANDALONE ? ' dashed' : ''}${dragKey === c.key ? ' dragging' : ''}${overKey === c.key && dragKey && dragKey !== c.key ? ' drop' : ''}`}
+            style={{ '--c': c.color || '#6f7581' } as React.CSSProperties}
             onDragStart={movable ? (e) => { setDragKey(c.key); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', c.key) } : undefined}
             onDragOver={movable && dragKey ? (e) => { e.preventDefault(); setOverKey(c.key) } : undefined}
             onDragLeave={() => setOverKey((k) => (k === c.key ? null : k))}
@@ -520,21 +598,39 @@ function ProjectSettings(props: {
 function ProjectPage(props: {
   projectKey: string; todos: Todo[]; projects: Project[]; home: string; busy: boolean
   run: Run; api: Api; navigate: (to: string) => void; onBack: () => void; onPathChange: (key: string) => void
+  initialTaskId?: string | null
 }) {
   const tr = useT()
-  const { projectKey, todos, projects, home, busy, run, api, navigate, onBack, onPathChange } = props
+  const { projectKey, todos, projects, home, busy, run, api, navigate, onBack, onPathChange, initialTaskId } = props
   const meta = projects.find((p) => p.path === projectKey)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const name = projectKey === STANDALONE ? tr('Standalone tasks') : (meta?.name ?? projectKey)
   const accent = meta?.color || undefined
   const [filter, setFilter] = useState<Status | 'all'>('all')
+  const [liveFilter, setLiveFilter] = useState<'all' | 'working' | 'attention'>('all')
   const [showForm, setShowForm] = useState(false)
   const [title, setTitle] = useState('')
   const [text, setText] = useState('')
   const [jira, setJira] = useState('')
-  const [open, setOpen] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(initialTaskId ?? null)
+  useEffect(() => {
+    if (projectKey === STANDALONE) return
+    let alive = true
+    const load = () => api.get<ProjectUsage>(`${API}/projects/usage?path=${encodeURIComponent(projectKey)}`)
+      .then((u) => { if (alive) setSpend(u) }).catch(() => undefined)
+    void load()
+    const timer = setInterval(() => void load(), 30000)
+    return () => { alive = false; clearInterval(timer) }
+  }, [api, projectKey])
+  const [spend, setSpend] = useState<ProjectUsage | null>(null)
+  const [query, setQuery] = useState('')
 
-  const shown = filter === 'all' ? todos : todos.filter((t) => t.status === filter)
+  const byStatus = filter === 'all' ? todos : todos.filter((t) => t.status === filter)
+  const shown = filter !== 'running' || liveFilter === 'all' ? byStatus
+    : liveFilter === 'working' ? byStatus.filter((t) => t.live === 'working')
+    : byStatus.filter((t) => !!t.live && t.live !== 'working')
+  const listed = shown.filter((t) => !query.trim() || t.title.toLowerCase().includes(query.trim().toLowerCase()))
+  const selected = listed.find((t) => t.id === selectedId) ?? listed[0] ?? null
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -555,25 +651,36 @@ function ProjectPage(props: {
         <button type="button" className="link" onClick={onBack}>{tr('← All projects')}</button>
         <span style={{ fontSize: 20, fontWeight: 600, color: accent }}>{meta?.icon ? `${meta.icon} ` : ''}{name}</span>
         {projectKey !== STANDALONE && <span className="muted">{shortPath(projectKey, home)}</span>}
+        {projectKey !== STANDALONE && spend && spend.sessions > 0 && (
+          <span className="muted">{tr('Spent: {credits} credits in {sessions} sessions', { credits: spend.credits.toFixed(2), sessions: spend.sessions })}</span>
+        )}
         {projectKey !== STANDALONE && meta && (
           <button type="button" className="link" style={{ marginLeft: 'auto' }} onClick={() => setSettingsOpen(true)}>{tr('Project settings')}</button>
         )}
       </div>
-      <Progress todos={todos} />
-
-
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-        <Chip label={tr('All')} count={todos.length} on={filter === 'all'} color="#e8e8ea" onClick={() => setFilter('all')} />
-        {STATUSES.map((s) => (
-          <Chip key={s} label={tr(STATUS_LABEL[s])} count={todos.filter((t) => t.status === s).length}
-            on={filter === s} color={STATUS_COLOR[s]} onClick={() => setFilter(s)} />
-        ))}
-        <span style={{ marginLeft: 'auto' }}>
+      <div className="pp-layout">
+        <aside className="pp-side">
+          <Progress todos={todos} />
+          <input className="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tr('Search tasks…')} />
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            <Chip label={tr('All')} count={todos.length} on={filter === 'all'} color="#e8e8ea" onClick={() => { setFilter('all'); setLiveFilter('all') }} />
+            {STATUSES.map((s) => (
+              <Chip key={s} label={tr(STATUS_LABEL[s])} count={todos.filter((t) => t.status === s).length}
+                on={filter === s} color={STATUS_COLOR[s]} onClick={() => { setFilter(s); setLiveFilter('all') }} />
+            ))}
+          </div>
+          {filter === 'running' && (
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              <span className="muted">{tr('Session state:')}</span>
+              <Chip label={tr('All')} count={byStatus.length} on={liveFilter === 'all'} color="#e8e8ea" onClick={() => setLiveFilter('all')} />
+              <Chip label={tr('Thinking')} count={byStatus.filter((t) => t.live === 'working').length}
+                on={liveFilter === 'working'} color={LIVE_COLOR.working} onClick={() => setLiveFilter('working')} />
+              <Chip label={tr('Waiting for you')} count={byStatus.filter((t) => !!t.live && t.live !== 'working').length}
+                on={liveFilter === 'attention'} color={LIVE_COLOR.idle} onClick={() => setLiveFilter('attention')} />
+            </div>
+          )}
           <Btn primary onClick={() => setShowForm(!showForm)}>{showForm ? tr('Close') : tr('New task')}</Btn>
-        </span>
-      </div>
-
-      {showForm && (
+          {showForm && (
         <form onSubmit={submit} className="panel" style={{ display: 'grid', gap: 12 }}>
           <div>
             <div className="label">{tr('Title *')}</div>
@@ -589,14 +696,29 @@ function ProjectPage(props: {
           </div>
           <div><Btn primary type="submit" disabled={!title.trim() || busy}>{tr('Create task')}</Btn></div>
         </form>
-      )}
+          )}
 
-      {shown.length === 0 && <EmptyState title={todos.length === 0 ? tr('No tasks yet') : tr('No tasks with this status')} />}
-      <div style={{ display: 'grid', gap: 8 }}>
-        {shown.map((t) => (
-          <TaskRow key={t.id} todo={t} open={open === t.id} onToggle={() => setOpen(open === t.id ? null : t.id)}
-            projects={projects} busy={busy} run={run} api={api} navigate={navigate} />
-        ))}
+          <div className="tlist">
+            {listed.length === 0 && <span className="muted">{todos.length === 0 ? tr('No tasks yet') : tr('No tasks with this status')}</span>}
+            {listed.map((t) => (
+              <button key={t.id} type="button" className={`tcard${selected?.id === t.id ? ' sel' : ''}`}
+                style={{ '--accent': accent || '#6c9fff' } as React.CSSProperties} onClick={() => setSelectedId(t.id)}>
+                <span className="tc-top">
+                  <span className="pill" style={{ color: liveColor(t), borderColor: liveColor(t) }}>
+                    {t.live ? tr(LIVE_LABEL[t.live]) : tr(STATUS_LABEL[t.status])}
+                  </span>
+                  {t.jira_key && <span className="muted">{t.jira_key}</span>}
+                </span>
+                <span className="tc-title">{t.title}</span>
+              </button>
+            ))}
+          </div>
+        </aside>
+        <section className="pp-main">
+          {selected
+            ? <TaskRow key={selected.id} todo={selected} open detail onToggle={() => {}} projects={projects} busy={busy} run={run} api={api} navigate={navigate} />
+            : <EmptyState title={todos.length === 0 ? tr('No tasks yet') : tr('No tasks with this status')} />}
+        </section>
       </div>
     </>
   )
@@ -606,10 +728,10 @@ function ProjectPage(props: {
 
 function TaskRow(props: {
   todo: Todo; open: boolean; onToggle: () => void; projects: Project[]; busy: boolean
-  run: Run; api: Api; navigate: (to: string) => void
+  run: Run; api: Api; navigate: (to: string) => void; detail?: boolean
 }) {
   const tr = useT()
-  const { todo: t, open, onToggle, projects, busy, run, api, navigate } = props
+  const { todo: t, open, onToggle, projects, busy, run, api, navigate, detail } = props
   const notify = useNotify()
   const [reasonOpen, setReasonOpen] = useState(false)
   const [reason, setReason] = useState(t.blocked_reason)
@@ -673,20 +795,37 @@ function TaskRow(props: {
   }
 
   const canLaunch = !!t.description && t.status !== 'running'
+  const [usage, setUsage] = useState<Usage | null>(null)
+  useEffect(() => {
+    if (!open || !t.launched_session_id) return
+    let alive = true
+    api.get<Usage>(`${API}/todos/${t.id}/usage`).then((u) => { if (alive) setUsage(u) }).catch(() => { if (alive) setUsage({ available: false }) })
+    return () => { alive = false }
+  }, [open, t.id, t.launched_session_id])
+  const [turns, setTurns] = useState<SessionTurn[] | null>(null)
+  useEffect(() => {
+    if (!(open || detail) || !t.launched_session_id) return
+    let alive = true
+    const load = () => api.get<{ turns: SessionTurn[] }>(`${API}/todos/${t.id}/session`)
+      .then((d) => { if (alive) setTurns(d.turns ?? []) }).catch(() => { if (alive) setTurns([]) })
+    void load()
+    const timer = setInterval(() => void load(), 10000)
+    return () => { alive = false; clearInterval(timer) }
+  }, [open, detail, t.id, t.launched_session_id, t.live, api])
   const projectMeta = projects.find((p) => p.path === t.project)
   const projectName = projectMeta?.name ?? (t.project ? t.project : tr('Standalone'))
 
   return (
     <div className="row">
-      <div className="rowline">
+      {!detail && <div className="rowline">
         <button type="button" className="pill" onClick={onToggle}
-          style={{ color: STATUS_COLOR[t.status], borderColor: STATUS_COLOR[t.status], background: 'transparent', cursor: 'pointer' }}>
-          {tr(STATUS_LABEL[t.status])}
+          style={{ color: liveColor(t), borderColor: liveColor(t), background: 'transparent', cursor: 'pointer' }}>
+          {t.live ? tr(LIVE_LABEL[t.live]) : tr(STATUS_LABEL[t.status])}
         </button>
         <span className="title" onClick={onToggle} style={{ flexShrink: 0, maxWidth: 360, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</span>
         <span onClick={onToggle} className="muted"
           style={{ flex: '1 1 0%', width: 0, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: 'pointer' }}>
-          {t.status === 'running' ? tr('Running in a session') : t.summary ? tr('Summary: {summary}', { summary: t.summary }) : t.description ? t.description.split('\n')[0] : tr('Description not approved')}
+          {t.summary ? tr('Summary: {summary}', { summary: t.summary }) : t.description ? t.description.split('\n')[0] : tr('Description not approved')}
         </span>
         {t.jira_key && <span className="muted">{t.jira_key}</span>}
         <span className="pill" style={{ color: projectMeta?.color || '#aab0bb', borderColor: projectMeta?.color || '#3a3f4b', maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -698,12 +837,27 @@ function TaskRow(props: {
             onClick={() => navigate(`/chat?sid=${encodeURIComponent(t.launched_session_id)}`)}>{tr('Open session →')}</button>
         )}
         <button type="button" className="link" onClick={onToggle}>{open ? tr('collapse') : tr('details')}</button>
-      </div>
+      </div>}
 
-      {open && (
+      {detail && (
+        <div className="detail-head">
+          <span>{t.title}</span>
+          {t.jira_key && <span className="muted">{t.jira_key}</span>}
+          {t.launched_session_id && (
+            <button type="button" className="sessbtn" style={{ marginLeft: 'auto' }}
+              onClick={() => navigate(`/chat?sid=${encodeURIComponent(t.launched_session_id)}`)}>{tr('Open session →')}</button>
+          )}
+        </div>
+      )}
+      {(open || detail) && (
         <div className="fold">
           <div className="section">
             <div className="label">{tr('Status')}</div>
+            {t.live && (
+              <div style={{ color: LIVE_COLOR[t.live], fontSize: 13 }}>
+                {tr('Session:')} {tr(LIVE_LABEL[t.live])}
+              </div>
+            )}
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               {STATUSES.map((s) => (
                 <Chip key={s} label={tr(STATUS_LABEL[s])} on={t.status === s} color={STATUS_COLOR[s]} disabled={busy}
@@ -790,6 +944,53 @@ function TaskRow(props: {
               <Btn type="submit" disabled={!note.trim() || busy}>{tr('Add')}</Btn>
             </form>
           </div>
+
+          {t.launched_session_id && (
+            <div className="section">
+              <div className="label">{tr('Session')}</div>
+              <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+                {t.live
+                  ? <span style={{ color: LIVE_COLOR[t.live] }}>● {tr(LIVE_LABEL[t.live])}</span>
+                  : <span className="muted">{tr(STATUS_LABEL[t.status])}</span>}
+                <button type="button" className="sessbtn" onClick={() => navigate(`/chat?sid=${encodeURIComponent(t.launched_session_id)}`)}>{tr('Open session →')}</button>
+              </div>
+              {(t.sessions ?? []).length > 1 && (
+                <div className="muted" style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+                  <span>{tr('Earlier launches:')}</span>
+                  {(t.sessions ?? []).slice(0, -1).reverse().map((s) => (
+                    <button key={s.key} type="button" className="link"
+                      onClick={() => navigate(`/chat?sid=${encodeURIComponent(s.key)}`)}>{new Date(s.at * 1000).toLocaleString()}</button>
+                  ))}
+                </div>
+              )}
+              {turns && turns.length === 0 && <span className="muted">{tr('no transcript yet')}</span>}
+              {(turns ?? []).slice(-3).map((turn, i) => (
+                <div key={i} className="turn">
+                  <div className="muted">{turn.time ? new Date(turn.time * 1000).toLocaleString() : ''}</div>
+                  <div className="tq">{turn.prompt}</div>
+                  {turn.reply && <div className="ta">{turn.reply}</div>}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {t.launched_session_id && (
+            <div className="section">
+              <div className="label">{tr('Usage')}</div>
+              {usage?.available ? (
+                <div className="muted" style={{ lineHeight: 1.6 }}>
+                  {tr('{credits} credits · {turns} turns · {steps} steps · {minutes} min', {
+                    credits: (usage.credits ?? 0).toFixed(2), turns: usage.turns ?? 0, steps: usage.steps ?? 0,
+                    minutes: Math.round((usage.duration_ms ?? 0) / 60000),
+                  })}
+                  <div>{tr('context ≈ {tokens} tokens (estimate)', { tokens: (usage.context_tokens ?? 0).toLocaleString() })}</div>
+                  <div>{tr('Credits are KiroCrew units, not tokens.')}</div>
+                </div>
+              ) : (
+                <span className="muted">{usage ? tr('no usage data for this session') : tr('loading…')}</span>
+              )}
+            </div>
+          )}
 
           <div className="section">
             <div className="label">{tr('Launch')}</div>

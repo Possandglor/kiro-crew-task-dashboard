@@ -13,7 +13,7 @@ from kiro_crew.apps.route_registry import AppRoute  # host module, always presen
 from aiohttp import web
 
 from .gateway import Gateway, GatewayError
-from . import settings
+from . import live, settings, usage
 from .launcher import generate_draft, launch
 from .store import StoreError, TodoStore, VersionConflict
 
@@ -44,6 +44,20 @@ async def _project_name(ctx: Any, project: str) -> str:
         if p["path"] == project:
             return str(p["name"])
     return ""
+
+
+async def _attach_live(rows: list[dict[str, Any]], c: Any) -> None:
+    """Add `live` to running tasks whose session KiroCrew knows. A busy or unreachable gateway leaves the list as it is."""
+    if not any(r.get("status") == "running" and r.get("launched_session_id") for r in rows):
+        return
+    try:
+        slots = await _gateway(c).slots()
+    except Exception as exc:  # the list must still load
+        logger = getattr(c, "logger", None)
+        if logger:
+            logger.info("task-dashboard: live session state unavailable: %s", exc)
+        return
+    live.apply(rows, slots)
 
 
 def _store(ctx: Any) -> TodoStore:
@@ -81,8 +95,36 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
     async def list_todos(request: web.Request, c: Any) -> web.Response:
         rows = await asyncio.to_thread(_store(c).list, project=request.query.get("project"),
                                        status=request.query.get("status"))
+        await _attach_live(rows, c)
         return _json({"todos": rows, "projects": await asyncio.to_thread(_store(c).project_index),
                       "home": str(Path.home()), "language": settings.language()})
+
+    async def project_usage(request: web.Request, c: Any) -> web.Response:
+        path = str(request.query.get("path") or "")
+        if not path:  # the standalone group has no folder of its own; nothing to total
+            return _json({"credits": 0.0, "turns": 0, "sessions": 0})
+        todos = await asyncio.to_thread(_store(c).list, project=path)
+        keys = sorted({k for t in todos for k in ([x.get("key") for x in t.get("sessions", [])] or [t.get("launched_session_id")]) if k})
+        total = {"credits": 0.0, "turns": 0, "sessions": 0}
+        for key in keys:
+            data = await asyncio.to_thread(usage.cached_for_session, key)
+            if data is None:
+                continue
+            total["credits"] += data["credits"]; total["turns"] += data["turns"]; total["sessions"] += 1
+        total["credits"] = round(total["credits"], 3)
+        return _json(total)
+
+    async def task_session(request: web.Request, c: Any) -> web.Response:
+        todo = await asyncio.to_thread(_store(c).get, request.match_info["todo_id"])
+        key = todo.get("launched_session_id") or ""
+        turns = await asyncio.to_thread(usage.turns_for_session, key) if key else None
+        return _json({"available": turns is not None, "session": key, "turns": turns or []})
+
+    async def task_usage(request: web.Request, c: Any) -> web.Response:
+        todo = await asyncio.to_thread(_store(c).get, request.match_info["todo_id"])
+        key = todo.get("launched_session_id") or ""
+        data = await asyncio.to_thread(usage.for_session, key) if key else None
+        return _json({"available": data is not None, **(data or {})})
 
     async def get_settings(request: web.Request, c: Any) -> web.Response:
         return _json({"language": settings.language(), "summary_dir": str(settings.summary_dir())})
@@ -231,6 +273,9 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
     routes = [
         AppRoute("GET", "/health", health),
         AppRoute("GET", "/settings", get_settings),
+        AppRoute("GET", base + "/{todo_id}/usage", _wrap(ctx, task_usage)),
+        AppRoute("GET", base + "/{todo_id}/session", _wrap(ctx, task_session)),
+        AppRoute("GET", "/projects/usage", _wrap(ctx, project_usage)),
         AppRoute("PUT", "/settings", put_settings),
         AppRoute("GET", base, _wrap(ctx, list_todos)),
         AppRoute("POST", base, _wrap(ctx, create)),

@@ -21,6 +21,17 @@ from .store import StoreError, TodoStore
 INTERVAL_S = 30.0
 
 
+_SCHEDULE_FAILED = {
+    "en": "scheduled launch failed: {error}",
+    "uk": "запуск за розкладом не вдався: {error}",
+    "ru": "запуск по расписанию не удался: {error}",
+}
+
+
+def _lang() -> str:
+    from . import settings
+    return settings.language()
+
 class Scheduler:
     def __init__(self, ctx: Any, *, now: Callable[[], float] = time.time, interval: float = INTERVAL_S,
                  make_gateway: Callable[[Any], Gateway] | None = None) -> None:
@@ -80,7 +91,7 @@ class Scheduler:
                 await asyncio.to_thread(store.mark_launched, todo["id"], todo["version"], key)
                 launched.append(todo["id"])
             except (GatewayError, StoreError) as exc:
-                reason = f"запуск по расписанию не удался: {exc}"[:500]
+                reason = _SCHEDULE_FAILED[_lang()].format(error=exc)[:500]
                 fresh = await asyncio.to_thread(store.get, todo["id"])
                 await asyncio.to_thread(store.set_status, todo["id"], fresh["version"], "blocked", blocked_reason=reason)
                 fresh = await asyncio.to_thread(store.get, todo["id"])

@@ -346,8 +346,10 @@ class TodoStore:
                 raise StoreError(f"no todo {todo_id}")
             if todo["version"] != expected_version:
                 raise VersionConflict(f"{todo_id} is at version {todo['version']}, not {expected_version}")
-            todo.update(status="running", blocked_reason="", launched_session_id=_clip(session_id, 200, "session_id"),
+            key = _clip(session_id, 200, "session_id")
+            todo.update(status="running", blocked_reason="", launched_session_id=key,
                         scheduled_at=None, version=todo["version"] + 1, updated_at=_now())
+            todo.setdefault("sessions", []).append({"key": key, "at": _now()})
             self._write(data)
         return todo
 
