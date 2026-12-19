@@ -13,7 +13,7 @@ from kiro_crew.apps.route_registry import AppRoute  # host module, always presen
 from aiohttp import web
 
 from .gateway import Gateway, GatewayError
-from . import live, settings, usage
+from . import live, settings, usage, worktree
 from .launcher import generate_draft, launch
 from .store import StoreError, TodoStore, VersionConflict
 
@@ -88,6 +88,7 @@ def _wrap(ctx: Any, fn):  # noqa: ANN001, ANN201
 
 def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
     base = "/todos"
+    settings.bind(ctx.data_dir)
 
     async def health(request: web.Request, _ctx: Any) -> web.Response:
         return _json({"ok": True})
@@ -101,8 +102,7 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
 
     async def project_usage(request: web.Request, c: Any) -> web.Response:
         path = str(request.query.get("path") or "")
-        if not path:  # the standalone group has no folder of its own; nothing to total
-            return _json({"credits": 0.0, "turns": 0, "sessions": 0})
+        # An empty path is the standalone group ("Точечные задачи"): its tasks total the same way as a project's.
         todos = await asyncio.to_thread(_store(c).list, project=path)
         keys = sorted({k for t in todos for k in ([x.get("key") for x in t.get("sessions", [])] or [t.get("launched_session_id")]) if k})
         total = {"credits": 0.0, "turns": 0, "sessions": 0}
@@ -142,7 +142,7 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
         todo = await asyncio.to_thread(
             _store(c).add, title=str(data.get("title") or ""), description=str(data.get("description") or ""),
             project=str(data.get("project") or ""), jira_key=str(data.get("jira_key") or ""),
-            created_by="user")
+            created_by="user", worktree=bool(data.get("worktree")))
         return _json(todo, 201)
 
     async def get_one(request: web.Request, c: Any) -> web.Response:
@@ -153,7 +153,8 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
         expected = data.pop("version", None)
         if not isinstance(expected, int):
             raise StoreError("version is required")
-        fields = {k: v for k, v in data.items() if k in ("title", "description", "draft_description", "project", "jira_key")}
+        fields = {k: v for k, v in data.items()
+                  if k in ("title", "description", "draft_description", "project", "jira_key", "worktree", "after")}
         todo = await asyncio.to_thread(_store(c).update, request.match_info["todo_id"], expected, **fields)
         return _json(todo)
 
@@ -173,9 +174,80 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
         todo = await asyncio.to_thread(store.get, request.match_info["todo_id"])
         if todo["status"] == "running" and todo.get("launched_session_id"):
             raise StoreError("this todo is already running; its session is open")
-        key = await launch(_gateway(c), todo, await _project_name(c, todo["project"]))
+        previous = None
+        if todo.get("after"):
+            try:
+                prev = await asyncio.to_thread(store.get, todo["after"])
+            except StoreError:  # the task it followed was deleted: start without its summary
+                prev = None
+            previous = prev if prev and prev["status"] == "done" else None
+        made: dict = {}
+        key = await launch(_gateway(c), todo, await _project_name(c, todo["project"]), previous=previous, record=made)
         saved = await asyncio.to_thread(store.mark_launched, todo["id"], todo["version"], key)
+        if made:
+            saved = await asyncio.to_thread(store.set_worktree, todo["id"], made["worktree_path"],
+                                            made["worktree_branch"], made["worktree_base"])
         return _json(saved)
+
+    async def reply_route(request: web.Request, c: Any) -> web.Response:
+        """Body: {"version", "text"}. The answer to a blocked task's question goes into its session; the task runs again."""
+        data = await _body(request)
+        expected = data.get("version")
+        if not isinstance(expected, int):
+            raise StoreError("version is required")
+        text = str(data.get("text") or "").strip()
+        if not text:
+            raise StoreError("reply text is required")
+        store = _store(c)
+        todo = await asyncio.to_thread(store.get, request.match_info["todo_id"])
+        if todo["status"] != "blocked" or not todo.get("launched_session_id"):
+            raise StoreError("only a blocked task with an open session can be answered")
+        if todo["version"] != expected:
+            raise VersionConflict(f"{todo['id']} is at version {todo['version']}, not {expected}")
+        send_id = f"reply-{todo['id']}-{os.urandom(3).hex()}"
+        await _gateway(c).send(todo["launched_session_id"], text, send_id)
+        saved = await asyncio.to_thread(store.resume, todo["id"], expected)
+        return _json(saved)
+
+    async def worktree_get(request: web.Request, c: Any) -> web.Response:
+        """The task's worktree as the card shows it: branch, base, whether the folder exists, dirty, commits ahead."""
+        todo = await asyncio.to_thread(_store(c).get, request.match_info["todo_id"])
+        if not todo.get("worktree_path"):
+            return _json({"path": "", "exists": False})
+        st = await asyncio.to_thread(worktree.status, todo["worktree_path"], todo.get("worktree_base", ""))
+        return _json({"path": todo["worktree_path"], "branch": todo["worktree_branch"], **st})
+
+    async def worktree_mr(request: web.Request, c: Any) -> web.Response:
+        """Open a merge request from a done task's clean worktree. The MR link goes into the task's notes."""
+        store = _store(c)
+        todo = await asyncio.to_thread(store.get, request.match_info["todo_id"])
+        if not todo.get("worktree_path"):
+            raise StoreError("this task has no worktree")
+        if todo["status"] != "done":
+            raise StoreError("a merge request is opened for a done task")
+        jira = todo.get("jira_key") or ""
+        title = f"[{jira}] {todo['title']}" if jira else todo["title"]
+        try:
+            link = await asyncio.to_thread(worktree.merge_request, todo["worktree_path"], todo["worktree_branch"],
+                                           title, todo.get("summary") or "")
+        except worktree.WorktreeError as exc:
+            return _err(400, str(exc), "worktree")
+        saved = await asyncio.to_thread(store.add_note, todo["id"], f"Merge request: {link}")
+        return _json({"link": link, "todo": saved})
+
+    async def worktree_remove(request: web.Request, c: Any) -> web.Response:
+        """Delete the worktree folder. Refused while it has uncommitted changes or while the task is running."""
+        store = _store(c)
+        todo = await asyncio.to_thread(store.get, request.match_info["todo_id"])
+        if not todo.get("worktree_path"):
+            raise StoreError("this task has no worktree")
+        if todo["status"] == "running":
+            raise StoreError("the task is running: its session is using the worktree")
+        try:
+            await asyncio.to_thread(worktree.remove, todo["project"], todo["worktree_path"])
+        except worktree.WorktreeError as exc:
+            return _err(400, str(exc), "worktree")
+        return _json(await asyncio.to_thread(store.clear_worktree, todo["id"]))
 
     async def set_status_route(request: web.Request, c: Any) -> web.Response:
         """Body: {"version", "status", "reason"?, "summary"?}. Blocked needs a reason."""
@@ -280,11 +352,11 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
 
     routes = [
         AppRoute("GET", "/health", health),
-        AppRoute("GET", "/settings", get_settings),
+        AppRoute("GET", "/settings", _wrap(ctx, get_settings)),
         AppRoute("GET", base + "/{todo_id}/usage", _wrap(ctx, task_usage)),
         AppRoute("GET", base + "/{todo_id}/session", _wrap(ctx, task_session)),
         AppRoute("GET", "/projects/usage", _wrap(ctx, project_usage)),
-        AppRoute("PUT", "/settings", put_settings),
+        AppRoute("PUT", "/settings", _wrap(ctx, put_settings)),
         AppRoute("GET", base, _wrap(ctx, list_todos)),
         AppRoute("POST", base, _wrap(ctx, create)),
         AppRoute("GET", base + "/{todo_id}", _wrap(ctx, get_one)),
@@ -295,6 +367,10 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
         AppRoute("POST", base + "/{todo_id}/launch", _wrap(ctx, launch_route)),
         AppRoute("POST", base + "/{todo_id}/schedule", _wrap(ctx, schedule)),
         AppRoute("POST", base + "/{todo_id}/status", _wrap(ctx, set_status_route)),
+        AppRoute("POST", base + "/{todo_id}/reply", _wrap(ctx, reply_route)),
+        AppRoute("GET", base + "/{todo_id}/worktree", _wrap(ctx, worktree_get)),
+        AppRoute("POST", base + "/{todo_id}/worktree/merge-request", _wrap(ctx, worktree_mr)),
+        AppRoute("POST", base + "/{todo_id}/worktree/remove", _wrap(ctx, worktree_remove)),
         AppRoute("POST", base + "/{todo_id}/notes", _wrap(ctx, add_note_route)),
         AppRoute("POST", base + "/{todo_id}/seen", _wrap(ctx, seen_route)),
         AppRoute("POST", base + "/seen-all", _wrap(ctx, seen_all_route)),

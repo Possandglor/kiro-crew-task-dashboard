@@ -90,6 +90,18 @@ def _tokens(text: str) -> set[str]:
     return {w.lower() for w in _WORD_RE.findall(text or "") if len(w) > 2}
 
 
+def _chain_reaches(todos: dict[str, Any], start: str, target: str) -> bool:
+    """True if following the 'after' links from *start* reaches *target* (or loops without reaching it)."""
+    seen: set[str] = set()
+    cur = start
+    while cur and cur not in seen:
+        if cur == target:
+            return True
+        seen.add(cur)
+        cur = (todos.get(cur) or {}).get("after") or ""
+    return False
+
+
 class TodoStore:
     """One instance per data directory. Safe to create per request: all state is on disk."""
 
@@ -133,7 +145,8 @@ class TodoStore:
 
     def add(self, *, title: str, description: str = "", project: str = "", jira_key: str = "",
             created_by: str = "user", source_session_id: str = "", status: str = "open",
-            draft_description: str = "", scheduled_at: float | None = None) -> dict[str, Any]:
+            draft_description: str = "", scheduled_at: float | None = None, worktree: bool = False,
+            after: str = "") -> dict[str, Any]:
         title = _clip(title, TITLE_MAX, "title")
         if not title:
             raise StoreError("title is required")
@@ -152,6 +165,11 @@ class TodoStore:
             "source_session_id": _clip(source_session_id, 200, "source_session_id"),
             "launched_session_id": "",
             "scheduled_at": scheduled_at,
+            "worktree": bool(worktree),
+            "after": _clip(after, 200, "after"),
+            "worktree_path": "",
+            "worktree_branch": "",
+            "worktree_base": "",
             "created_at": _now(),
             "updated_at": _now(),
             "version": 1,
@@ -181,7 +199,7 @@ class TodoStore:
     def projects(self) -> list[str]:
         return sorted({t["project"] for t in self._read()["todos"].values() if t["project"]})
 
-    _EDITABLE = {"title", "description", "draft_description", "project", "jira_key", "scheduled_at"}
+    _EDITABLE = {"title", "description", "draft_description", "project", "jira_key", "scheduled_at", "worktree", "after"}
 
     def update(self, todo_id: str, expected_version: int, **fields: Any) -> dict[str, Any]:
         """Change editable fields. Raises VersionConflict if the todo moved on since *expected_version*."""
@@ -204,11 +222,83 @@ class TodoStore:
                     value = _clip(value, TEXT_MAX, key)
                 elif key == "project":
                     value = norm_project(_clip(value, 500, "project"))
+                    if value != todo["project"]:
+                        # A chain stays inside one project: a moved task drops its predecessor, and tasks that
+                        # followed it drop it.
+                        todo["after"] = ""
+                        for other in data["todos"].values():
+                            if other.get("after") == todo_id:
+                                other["after"] = ""
                 elif key == "jira_key":
                     value = _check_jira(_clip(value, 32, "jira_key"))
+                elif key == "worktree":
+                    value = bool(value)
+                elif key == "after":
+                    value = _clip(value, 200, "after")
+                    if value and (value not in data["todos"] or _chain_reaches(data["todos"], value, todo_id)):
+                        raise StoreError("the task to start after must be an existing task, and it may not make a loop")
                 todo[key] = value
             todo["version"] += 1
             todo["updated_at"] = _now()
+            self._write(data)
+        return todo
+
+    def propose_addition(self, todo_id: str, expected_version: int, text: str) -> dict[str, Any]:
+        """Add a detail that came up in a chat. It goes to the draft for the person to approve, never into the
+        approved description. The draft starts from the current draft, or from the approved description when there
+        is no draft, so the approval shows the whole text. CAS on version, like every other edit of the draft."""
+        text = _clip(text, TEXT_MAX, "addition")
+        if not text:
+            raise StoreError("addition text is required")
+        with self._locked():
+            data = self._read()
+            todo = data["todos"].get(todo_id)
+            if todo is None:
+                raise StoreError(f"no todo {todo_id}")
+            if todo["version"] != expected_version:
+                raise VersionConflict(f"{todo_id} is at version {todo['version']}, not {expected_version}")
+            base = (todo.get("draft_description") or todo.get("description") or "").rstrip()
+            todo["draft_description"] = _clip((base + "\n\n" + text) if base else text, TEXT_MAX, "draft_description")
+            todo["version"] += 1
+            todo["updated_at"] = _now()
+            self._write(data)
+        return todo
+
+    def set_worktree(self, todo_id: str, path: str, branch: str, base: str) -> dict[str, Any]:
+        """Record where a launched task's worktree is. System write: no version bump (like a note)."""
+        with self._locked():
+            data = self._read()
+            todo = data["todos"].get(todo_id)
+            if todo is None:
+                raise StoreError(f"no todo {todo_id}")
+            todo.update(worktree_path=_clip(path, 1000, "worktree_path"), worktree_branch=_clip(branch, 200, "worktree_branch"),
+                        worktree_base=_clip(base, 100, "worktree_base"))
+            self._write(data)
+        return todo
+
+    def clear_worktree(self, todo_id: str) -> dict[str, Any]:
+        """The worktree folder was removed. The branch name and base stay on the task for history."""
+        with self._locked():
+            data = self._read()
+            todo = data["todos"].get(todo_id)
+            if todo is None:
+                raise StoreError(f"no todo {todo_id}")
+            todo["worktree_path"] = ""
+            self._write(data)
+        return todo
+
+    def resume(self, todo_id: str, expected_version: int) -> dict[str, Any]:
+        """A blocked task goes back to running after the person answered it in the session."""
+        with self._locked():
+            data = self._read()
+            todo = data["todos"].get(todo_id)
+            if todo is None:
+                raise StoreError(f"no todo {todo_id}")
+            if todo["version"] != expected_version:
+                raise VersionConflict(f"{todo_id} is at version {todo['version']}, not {expected_version}")
+            if todo["status"] != "blocked" or not todo.get("launched_session_id"):
+                raise StoreError("only a blocked task with an open session can be answered")
+            todo.update(status="running", blocked_reason="", version=todo["version"] + 1, updated_at=_now())
             self._write(data)
         return todo
 

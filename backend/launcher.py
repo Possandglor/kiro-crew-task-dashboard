@@ -13,10 +13,12 @@ import logging
 from pathlib import Path
 from typing import Any
 
+from . import worktree
 from .gateway import Gateway, GatewayError
 from .prompts import draft_prompt, launch_message
 
 log = logging.getLogger(__name__)
+APP_NAME = "task-dashboard"  # the owner_app KiroCrew stores on folders this app creates
 TODO_FOLDER = "Task Dashboard"
 GENERATE_TIMEOUT_S = 240.0
 POLL_S = 2.0
@@ -40,8 +42,9 @@ async def _folder_for(gw: Gateway, project: str, display_name: str = "", by_name
     else:
         match = next((f for f in folders if project and same_dir(f)), None)
     if match is not None:
-        if match.get("name") != name:
-            # A rename is cosmetic: if the gateway refuses it, launch into the folder as it is.
+        if match.get("name") != name and match.get("owner_app") == APP_NAME:
+            # Only folders this app made are renamed. A folder the person made in the UI is theirs: the gateway
+            # refuses the rename (and logs the refusal), so it is not even tried.
             try:
                 await gw.rename_folder(str(match["id"]), name)
             except GatewayError as exc:
@@ -105,8 +108,10 @@ async def generate_draft(gw: Gateway, todo: dict[str, Any], source_summary: str 
                 pass  # best effort: the temporary session is hidden from the list either way
 
 
-async def launch(gw: Gateway, todo: dict[str, Any], project_name: str = "") -> str:
-    """Open a session in the todo's project folder, trusted, and send the approved description. Returns its key."""
+async def launch(gw: Gateway, todo: dict[str, Any], project_name: str = "", previous: dict[str, Any] | None = None,
+                 record: dict[str, Any] | None = None) -> str:
+    """Open a session in the todo's project folder, trusted, and send the approved description. Returns its key.
+    record, if given, receives the worktree (path, branch, base) when the task runs in one, so the caller can save it."""
     if not todo.get("description"):
         raise GatewayError(0, "the description is not approved yet", "no_description")
     # A task without a project ("Точечные задачи") runs in the home folder.
@@ -114,13 +119,24 @@ async def launch(gw: Gateway, todo: dict[str, Any], project_name: str = "") -> s
     project = str(Path.home()) if standalone else todo["project"]
     if not Path(project).is_dir():
         raise GatewayError(0, "the todo's project folder does not exist on this machine", "no_project")
+    where: tuple[str, str] | None = None
+    if todo.get("worktree"):
+        if standalone:
+            raise GatewayError(0, "a task without a project has no repository to work in a worktree", "no_repo")
+        try:
+            made = await asyncio.to_thread(worktree.create, project, todo)
+        except worktree.WorktreeError as exc:
+            raise GatewayError(0, str(exc), "worktree") from None
+        where = (made["path"], made["branch"])
+        if record is not None:
+            record.update(worktree_path=made["path"], worktree_branch=made["branch"], worktree_base=made["base"])
     folder = await _folder_for(gw, project, "Точечные задачи" if standalone else project_name, by_name=standalone)
     row = await gw.create_slot(name=f"todo-{todo['id']}-{secrets.token_hex(2)}",
                                title=f"TODO: {todo['title']}"[:80], folder_id=folder)
     key = str(row.get("key") or row.get("name") or "")
     if not key:
         raise GatewayError(0, "creating the session returned no key", "no_key")
-    await gw.set_project(key, project)
+    await gw.set_project(key, where[0] if where else project)
     await gw.trust(key)
-    await gw.send(key, launch_message(todo), f"launch-{todo['id']}-{secrets.token_hex(3)}")
+    await gw.send(key, launch_message(todo, worktree=where, previous=previous), f"launch-{todo['id']}-{secrets.token_hex(3)}")
     return key

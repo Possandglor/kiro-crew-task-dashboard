@@ -15,12 +15,12 @@ def test_running_tasks_get_the_session_state_and_others_do_not():
     assert "live" not in rows[2] and "live" not in rows[3]
 
 
-def test_unknown_session_status_reads_as_idle_and_missing_session_leaves_no_state():
+def test_unknown_session_status_reads_as_idle_and_a_missing_session_reads_as_gone():
     rows = [{"id": "a", "status": "running", "launched_session_id": "k1"},
             {"id": "b", "status": "running", "launched_session_id": "gone"}]
     live.apply(rows, [{"key": "k1", "status": "something_new"}])
     assert rows[0]["live"] == "idle"
-    assert "live" not in rows[1]
+    assert rows[1]["live"] == "gone"  # the session was deleted in KiroCrew
 
 
 def test_approval_and_questions_are_distinct():

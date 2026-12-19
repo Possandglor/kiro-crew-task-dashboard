@@ -14,11 +14,11 @@ LIVE_BY_SESSION_STATUS = {
 
 
 def apply(rows: list[dict[str, Any]], slots: list[Any]) -> None:
-    """Set `live` on each running task whose session appears in the slot list. Other rows are untouched."""
+    """Set `live` on each running task: its state, or "gone" when KiroCrew no longer has the session (deleted by hand).
+    Call it only with a slot list that was read successfully; an unreachable gateway leaves the rows as they are."""
     by_key = {str(s.get("key") or ""): str(s.get("status") or "idle") for s in slots if isinstance(s, dict)}
     for r in rows:
         if r.get("status") != "running" or not r.get("launched_session_id"):
             continue
         seen = by_key.get(r["launched_session_id"])
-        if seen is not None:
-            r["live"] = LIVE_BY_SESSION_STATUS.get(seen, "idle")
+        r["live"] = "gone" if seen is None else LIVE_BY_SESSION_STATUS.get(seen, "idle")

@@ -11,10 +11,18 @@ import os
 from pathlib import Path
 from typing import Any
 
-DATA_DIR = Path(os.environ.get("TODO_DATA_DIR") or "~/.kiro/crew/apps/task-dashboard/data").expanduser()
 LANGUAGES = ("en", "uk", "ru")
 DEFAULT_LANGUAGE = "en"
+_DEFAULT_DATA = "~/.kiro/crew/apps/task-dashboard/data"
+DATA_DIR = Path(os.environ.get("TODO_DATA_DIR") or _DEFAULT_DATA).expanduser()
 FILE = DATA_DIR / "settings.json"
+
+
+def bind(data_dir: Path | str) -> None:
+    """Point settings at the app's data dir (the one the gateway hands the app). Called once at startup and by tests."""
+    global DATA_DIR, FILE
+    DATA_DIR = Path(data_dir).expanduser()
+    FILE = DATA_DIR / "settings.json"
 
 
 def load() -> dict[str, Any]:

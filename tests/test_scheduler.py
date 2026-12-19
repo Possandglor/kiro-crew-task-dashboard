@@ -1,5 +1,6 @@
 import pytest
 
+from backend import settings
 from backend.gateway import GatewayError
 from backend.scheduler import Scheduler
 from backend.store import TodoStore
@@ -22,12 +23,17 @@ class FakeGw:
 
 
 @pytest.fixture
-def ctx(tmp_path):
-    return SimpleNamespace(data_dir=tmp_path / "data", logger=Log())
+def ctx(tmp_path, monkeypatch):
+    # Settings live in the test's own data dir and the language is fixed: the assertions below read Russian text.
+    data = tmp_path / "data"
+    monkeypatch.setattr(settings, "DATA_DIR", data)
+    monkeypatch.setattr(settings, "FILE", data / "settings.json")
+    settings.save({"language": "ru"})
+    return SimpleNamespace(data_dir=data, logger=Log())
 
 
 def make(ctx, now, monkeypatch, fail=False):
-    async def fake_launch(gw, todo, project_name=""):
+    async def fake_launch(gw, todo, project_name="", previous=None, record=None):
         if fail:
             raise GatewayError(502, "gateway unreachable", "unreachable")
         return "slot-" + todo["id"]

@@ -1,5 +1,5 @@
-import { useAppApi, useNavigate, useNotify } from '@kirocrew/app-sdk'
-import { Btn, EmptyState } from '@kirocrew/app-sdk/ui'
+import { ChatEmbed, useAppApi, useAppInfo, useNavBadge, useNavigate, useNotify } from '@kirocrew/app-sdk'
+import { Btn, EmptyState, MarkdownRenderer } from '@kirocrew/app-sdk/ui'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { LANGS, LangContext, translate, useT, type Lang, type T } from './i18n'
 
@@ -18,11 +18,12 @@ const STATUS_COLOR: Record<Status, string> = {
 interface Note { text: string; at: number }
 interface SessionTurn { actor: string; prompt: string; reply: string; time: number }
 interface ProjectUsage { credits: number; turns: number; sessions: number }
-type Live = 'working' | 'approval' | 'question' | 'idle'
+type Live = 'working' | 'approval' | 'question' | 'idle' | 'gone'
 const LIVE_LABEL: Record<Live, string> = {
   working: 'Thinking', approval: 'Waiting for approval', question: 'Agent asked a question', idle: 'Waiting for you',
+  gone: 'Session missing',
 }
-const LIVE_COLOR: Record<Live, string> = { working: '#6c9fff', approval: '#b58cff', question: '#e0b84f', idle: '#4fd1c5' }
+const LIVE_COLOR: Record<Live, string> = { working: '#6c9fff', approval: '#b58cff', question: '#e0b84f', idle: '#4fd1c5', gone: '#8b919c' }
 interface Usage { available: boolean; credits?: number; turns?: number; steps?: number; duration_ms?: number; context_tokens?: number }
 interface Todo {
   id: string; title: string; description: string; draft_description: string; project: string
@@ -30,7 +31,10 @@ interface Todo {
   launched_session_id: string; scheduled_at: number | null; version: number; notes?: Note[]; live?: Live
   sessions?: { key: string; at: number }[]
   updated_at?: number; seen_at?: number | null
+  worktree?: boolean; after?: string; worktree_path?: string; worktree_branch?: string
 }
+
+interface WorktreeInfo { path: string; branch?: string; exists?: boolean; dirty?: boolean; ahead?: number }
 interface Project { path: string; name: string; color: string; icon: string }
 const PROJECT_COLORS = ['#6c9fff', '#6fcf97', '#e0b84f', '#ec6f6f', '#b58cff', '#4fd1c5', '#f08c5a', '#8b919c']
 const PROJECT_ICONS = ['📁', '🚀', '🛠', '📊', '🧪', '📦', '🎯', '🌐', '🔒', '📚', '⚙️', '💡']
@@ -105,6 +109,15 @@ const CSS = `
 .tdb .card.glow:hover { border-color: var(--c); }
 .tdb .card.glow .bar > span { background: linear-gradient(90deg, var(--c), color-mix(in srgb, var(--c) 55%, #ffffff)); }
 `
+
+function isUnseen(t: Todo): boolean {
+  return (t.status === 'done' || t.status === 'blocked') && (!t.seen_at || (t.updated_at ?? 0) > t.seen_at)
+}
+
+function needsAttention(t: Todo): boolean {
+  // An approved task with a pending draft (for example a detail added from the chat) waits for the person too.
+  return (!!t.live && t.live !== 'working') || isUnseen(t) || (!!t.description && !!t.draft_description)
+}
 
 function liveColor(t: Todo): string {
   return t.live ? LIVE_COLOR[t.live] : STATUS_COLOR[t.status]
@@ -196,11 +209,18 @@ export default function TaskDashboardApp() {
     }
   }, [api])
 
+  // Poll only while the page is shown: a dashboard in the background does not reload every 5 s.
+  const visible = useAppInfo().active !== false
   useEffect(() => {
+    if (!visible) return
     void refresh()
     const t = setInterval(() => void refresh(), 5000)
     return () => clearInterval(t)
-  }, [refresh])
+  }, [refresh, visible])
+  // The sidebar badge shows how many tasks wait for the person.
+  const setNavBadge = useNavBadge()
+  const attentionCount = todos.filter(needsAttention).length
+  useEffect(() => { setNavBadge(attentionCount) }, [attentionCount, setNavBadge])
 
   const run: Run = async (fn, ok) => {
     setBusy(true)
@@ -375,9 +395,8 @@ function Home(props: {
 
       {(() => {
         const nameOf = (path: string) => (path === STANDALONE ? tr('Standalone tasks') : (projects.find((p) => p.path === path)?.name ?? path))
-        const unseen = (t: Todo) => (t.status === 'done' || t.status === 'blocked')
-          && (!t.seen_at || (t.updated_at ?? 0) > t.seen_at)
-        const attention = todos.filter((t) => (!!t.live && t.live !== 'working') || unseen(t))
+        const unseen = isUnseen
+        const attention = todos.filter(needsAttention)
         const weekAgo = Date.now() / 1000 - 7 * 24 * 3600
         const recent = todos
           .filter((t) => (t.status === 'done' || t.status === 'cancelled') && (t.updated_at ?? 0) >= weekAgo)
@@ -385,7 +404,7 @@ function Home(props: {
           .slice(0, 15)
         const unseenCount = todos.filter(unseen).length
         const q = query.trim().toLowerCase()
-        const matches = q ? todos.filter((t) => t.title.toLowerCase().includes(q)) : []
+        const matches = q ? todos.filter((t) => `${t.title} ${t.jira_key} ${t.description}`.toLowerCase().includes(q)) : []
         const row = (t: Todo) => (
           <button key={t.id} type="button" className="taskline"
             onClick={() => { void run(() => api.post(`${API}/todos/${t.id}/seen`, {})); onOpenTask(t.project, t.id) }}>
@@ -422,7 +441,7 @@ function Home(props: {
             {q && (
               <div className="panel waiting">
                 <div className="label">{tr('Tasks')} · {matches.length}</div>
-                {matches.length === 0 ? <span className="muted">{tr('No tasks with this status')}</span> : matches.map(row)}
+                {matches.length === 0 ? <span className="muted">{tr('No tasks match the search')}</span> : matches.map(row)}
               </div>
             )}
           </>
@@ -742,7 +761,7 @@ function ProjectPage(props: {
         </aside>
         <section className="pp-main">
           {selected
-            ? <TaskRow key={selected.id} todo={selected} open detail onToggle={() => {}} projects={projects} busy={busy} run={run} api={api} navigate={navigate} />
+            ? <TaskRow key={selected.id} todo={selected} open detail onToggle={() => {}} projects={projects} busy={busy} run={run} api={api} navigate={navigate} siblings={todos} />
             : <EmptyState title={todos.length === 0 ? tr('No tasks yet') : tr('No tasks with this status')} />}
         </section>
       </div>
@@ -754,10 +773,19 @@ function ProjectPage(props: {
 
 function TaskRow(props: {
   todo: Todo; open: boolean; onToggle: () => void; projects: Project[]; busy: boolean
-  run: Run; api: Api; navigate: (to: string) => void; detail?: boolean
+  run: Run; api: Api; navigate: (to: string) => void; detail?: boolean; siblings?: Todo[]
 }) {
   const tr = useT()
-  const { todo: t, open, onToggle, projects, busy, run, api, navigate, detail } = props
+  const { todo: t, open, onToggle, projects, busy, run, api, navigate, detail, siblings } = props
+  const [reply, setReply] = useState('')
+  const [wt, setWt] = useState<WorktreeInfo | null>(null)
+  const wtPath = t.worktree_path ?? ''
+  useEffect(() => {
+    if (!detail || !wtPath) { setWt(null); return }
+    let alive = true
+    api.get<WorktreeInfo>(`${API}/todos/${t.id}/worktree`).then((d) => { if (alive) setWt(d) }).catch(() => undefined)
+    return () => { alive = false }
+  }, [detail, t.id, wtPath, t.status, t.version, api])
   const notify = useNotify()
   const [reasonOpen, setReasonOpen] = useState(false)
   const [reason, setReason] = useState(t.blocked_reason)
@@ -818,6 +846,15 @@ function TaskRow(props: {
     }, tr('Note added'))
   }
 
+  const submitReply = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!reply.trim() || busy) return
+    void run(async () => {
+      await api.post(`${API}/todos/${t.id}/reply`, { version: t.version, text: reply })
+      setReply('')
+    }, tr('Reply sent'))
+  }
+
   const approve = () => {
     const text = draft.trim()
     if (!text || busy) return
@@ -835,7 +872,8 @@ function TaskRow(props: {
   }, [open, t.id, t.launched_session_id])
   const [turns, setTurns] = useState<SessionTurn[] | null>(null)
   useEffect(() => {
-    if (!(open || detail) || !t.launched_session_id) return
+    // The detail view shows the session with ChatEmbed, which follows it itself: no second poll there.
+    if (detail || !open || !t.launched_session_id) return
     let alive = true
     const load = () => api.get<{ turns: SessionTurn[] }>(`${API}/todos/${t.id}/session`)
       .then((d) => { if (alive) setTurns(d.turns ?? []) }).catch(() => { if (alive) setTurns([]) })
@@ -942,13 +980,13 @@ function TaskRow(props: {
               </form>
             ) : (
               <>
-                <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.55, overflowWrap: 'anywhere' }}>{t.description || tr('Not approved yet')}</div>
+                <div style={{ lineHeight: 1.55, overflowWrap: 'anywhere' }}>{t.description ? <MarkdownRenderer content={t.description} /> : <span className="muted">{tr('Not approved yet')}</span>}</div>
                 <div><button type="button" className="link" onClick={() => { setETitle(t.title); setEDesc(t.description); setEJira(t.jira_key); setEditing(true) }}>{tr('edit')}</button></div>
               </>
             )}
           </div>
 
-          {(!t.description || redraft) ? (
+          {(!t.description || redraft || !!t.draft_description) ? (
             <div className="section">
               <div className="label">{tr('Draft')}</div>
               <textarea className="resizable" rows={5} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={tr('Write a description or generate a draft')} />
@@ -985,6 +1023,17 @@ function TaskRow(props: {
                   : <span className="muted">{tr(STATUS_LABEL[t.status])}</span>}
                 <button type="button" className="sessbtn" onClick={() => navigate(`/chat?sid=${encodeURIComponent(t.launched_session_id)}`)}>{tr('Open session →')}</button>
               </div>
+              {t.status === 'blocked' && (
+                <form onSubmit={submitReply} style={{ display: 'flex', gap: 8 }}>
+                  <input style={{ flex: 1 }} placeholder={tr('Answer the agent (Enter)')} value={reply} onChange={(e) => setReply(e.target.value)} />
+                  <Btn type="submit" primary disabled={!reply.trim() || busy}>{tr('Reply to the agent →')}</Btn>
+                </form>
+              )}
+              {detail && (
+                <div style={{ height: 420, display: 'flex', flexDirection: 'column', border: '1px solid #262a33', borderRadius: 8, overflow: 'hidden' }}>
+                  <ChatEmbed slotKey={t.launched_session_id} frameless startAtBottom />
+                </div>
+              )}
               {(t.sessions ?? []).length > 1 && (
                 <div className="muted" style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
                   <span>{tr('Earlier launches:')}</span>
@@ -994,8 +1043,8 @@ function TaskRow(props: {
                   ))}
                 </div>
               )}
-              {turns && turns.length === 0 && <span className="muted">{tr('no transcript yet')}</span>}
-              {(turns ?? []).slice(-3).map((turn, i) => (
+              {!detail && turns && turns.length === 0 && <span className="muted">{tr('no transcript yet')}</span>}
+              {!detail && (turns ?? []).slice(-3).map((turn, i) => (
                 <div key={i} className="turn">
                   <div className="muted">{turn.time ? new Date(turn.time * 1000).toLocaleString() : ''}</div>
                   <div className="tq">{turn.prompt}</div>
@@ -1033,6 +1082,43 @@ function TaskRow(props: {
               </Btn>
               {!t.description && <span className="muted">{tr('approve the description first')}</span>}
             </div>
+            <label style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <input type="checkbox" checked={!!t.worktree} disabled={busy || !t.project} style={{ width: 'auto', margin: 0, flex: '0 0 auto' }}
+                onChange={(e) => void run(() => api.patch(`${API}/todos/${t.id}`, { version: t.version, worktree: e.target.checked }), tr('Saved'))} />
+              <span>{tr('Isolate in a git worktree')}</span>
+              <span className="muted">{tr('Its own folder and branch, so tasks of one project run in parallel.')}</span>
+            </label>
+            {t.worktree_path && (
+              <div style={{ display: 'grid', gap: 6 }}>
+                <div className="label">{tr('Worktree')}</div>
+                <div>
+                  🌿 <b>{t.worktree_branch}</b>
+                  {wt && (wt.exists
+                    ? <span className="muted"> · {tr('{n} commits past the base', { n: wt.ahead ?? 0 })} · {wt.dirty ? tr('uncommitted changes') : tr('clean')}</span>
+                    : <span className="muted"> · {tr('folder removed')}</span>)}
+                </div>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <Btn primary disabled={busy || t.status !== 'done' || !wt?.exists || !!wt?.dirty}
+                    onClick={() => void run(() => api.post(`${API}/todos/${t.id}/worktree/merge-request`, {}), tr('Merge request opened'))}>
+                    {tr('Open merge request')}
+                  </Btn>
+                  <Btn disabled={busy || t.status === 'running' || !wt?.exists}
+                    onClick={() => void run(() => api.post(`${API}/todos/${t.id}/worktree/remove`, {}), tr('Worktree removed'))}>
+                    {tr('Remove worktree')}
+                  </Btn>
+                </div>
+              </div>
+            )}
+            <label style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <span className="muted">{tr('Start after:')}</span>
+              <select value={t.after ?? ''} disabled={busy}
+                onChange={(e) => void run(() => api.patch(`${API}/todos/${t.id}`, { version: t.version, after: e.target.value }), tr('Saved'))}>
+                <option value="">{tr('nothing: start by hand or by schedule')}</option>
+                {(siblings ?? []).filter((s) => s.project === t.project && s.id !== t.id).map((s) => (
+                  <option key={s.id} value={s.id}>{s.title}</option>
+                ))}
+              </select>
+            </label>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
               <span className="muted">{tr('at time:')}</span>
               <input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} style={{ width: 'auto' }} />

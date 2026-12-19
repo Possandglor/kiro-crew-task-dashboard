@@ -77,5 +77,6 @@ def cached_for_session(session_key: str) -> dict[str, Any] | None:
     if hit and now - hit[0] < _TTL_S:
         return hit[1]
     data = for_session(session_key)
-    _CACHE[session_key] = (now, data)
+    if data is not None:  # a session with no record yet is asked again, so a fresh launch shows its usage at once
+        _CACHE[session_key] = (now, data)
     return data

@@ -32,6 +32,29 @@ def _lang() -> str:
     from . import settings
     return settings.language()
 
+def due_now(todos: list[dict[str, Any]], by_id: dict[str, dict[str, Any]], now: float) -> list[dict[str, Any]]:
+    """Todos to launch this tick.
+
+    A plain scheduled todo launches at its time. A chained todo (``after`` another task) launches once that task is
+    done, not before its own time if it has one. A chained todo whose predecessor is not done yet is left alone, so
+    its schedule is kept for when it can run.
+    """
+    out = []
+    for t in todos:
+        if t["status"] == "running":
+            continue
+        if t.get("after"):
+            prev = by_id.get(t["after"])
+            ready_at = t.get("scheduled_at")
+            # No approved description: wait quietly for the person to approve it (no schedule change, no version churn).
+            approved = bool(t.get("description"))
+            if approved and t["status"] == "open" and prev and prev["status"] == "done" and (ready_at is None or ready_at <= now):
+                out.append(t)
+        elif t.get("scheduled_at") and t["scheduled_at"] <= now:
+            out.append(t)
+    return out
+
+
 class Scheduler:
     def __init__(self, ctx: Any, *, now: Callable[[], float] = time.time, interval: float = INTERVAL_S,
                  make_gateway: Callable[[Any], Gateway] | None = None) -> None:
@@ -75,7 +98,8 @@ class Scheduler:
         store = TodoStore(self.ctx.data_dir)
         due_at = self.now()
         todos = await asyncio.to_thread(store.list)
-        due = [t for t in todos if t.get("scheduled_at") and t["scheduled_at"] <= due_at and t["status"] != "running"]
+        by_id = {t["id"]: t for t in todos}
+        due = due_now(todos, by_id, due_at)
         launched: list[str] = []
         if not due:
             return launched
@@ -87,8 +111,13 @@ class Scheduler:
                     self.ctx.logger.info("task-dashboard: %s is due but has no approved description; not launched", todo["id"])
                     continue
                 names = {p["path"]: p["name"] for p in await asyncio.to_thread(store.project_index)}
-                key = await launch(gw, todo, names.get(todo["project"], ""))
+                previous = by_id.get(todo.get("after") or "")
+                made: dict = {}
+                key = await launch(gw, todo, names.get(todo["project"], ""), previous=previous, record=made)
                 await asyncio.to_thread(store.mark_launched, todo["id"], todo["version"], key)
+                if made:
+                    await asyncio.to_thread(store.set_worktree, todo["id"], made["worktree_path"],
+                                            made["worktree_branch"], made["worktree_base"])
                 launched.append(todo["id"])
             except (GatewayError, StoreError) as exc:
                 reason = _SCHEDULE_FAILED[_lang()].format(error=exc)[:500]

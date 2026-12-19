@@ -6,6 +6,7 @@ Neither the token nor response bodies go into a log line or an error message.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 from typing import Any
@@ -14,6 +15,29 @@ from urllib.parse import quote
 import aiohttp
 
 TIMEOUT_S = 30.0
+
+
+_session: aiohttp.ClientSession | None = None
+_session_loop: asyncio.AbstractEventLoop | None = None
+
+
+def _shared_session() -> aiohttp.ClientSession:
+    """One HTTP session for the whole process (the UI polls, and a wait loop calls the gateway every 2 s).
+    Recreated only if it was closed or the event loop changed."""
+    global _session, _session_loop
+    loop = asyncio.get_running_loop()
+    if _session is None or _session.closed or _session_loop is not loop:
+        _session = aiohttp.ClientSession()
+        _session_loop = loop
+    return _session
+
+
+async def close_shared_session() -> None:
+    """Close the process-wide HTTP session (called on shutdown)."""
+    global _session
+    if _session is not None and not _session.closed:
+        await _session.close()
+    _session = None
 
 
 class GatewayError(RuntimeError):
@@ -63,9 +87,9 @@ class Gateway:
         query["token"] = token
         timeout = aiohttp.ClientTimeout(total=TIMEOUT_S)
         try:
-            async with aiohttp.ClientSession(timeout=timeout) as session:
-                async with session.request(method, self._base + path, params=query, json=body) as resp:
-                    status, text = resp.status, await resp.text()
+            session = _shared_session()
+            async with session.request(method, self._base + path, params=query, json=body, timeout=timeout) as resp:
+                status, text = resp.status, await resp.text()
         except aiohttp.ClientError as exc:
             raise GatewayError(0, f"gateway unreachable ({type(exc).__name__})", "unreachable") from None
         try:

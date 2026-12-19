@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+import shlex
 from pathlib import Path
 
 from . import settings
@@ -43,6 +45,9 @@ _LAUNCH = {
         "note": "  2) After each significant step, write a note: python3 {cli} note {id} --text \"<what was done>\"",
         "task": "Task {id}: {title}",
         "meta": "Project: {project}   Jira: {jira}",
+        "after": "The task before this one in the chain, \"{title}\", is done. Its summary:",
+        "worktree": ("This task works in its own git worktree: {path}, branch {branch}. Make every change and commit "
+                     "there, on this branch only. Do not switch branches in the main folder {project}."),
         "approved": "Task description (approved by the user):",
         "nodesc": "(no description)",
         "ready": ("The task is ready only when every item of “Definition of done” in the description is met and no open "
@@ -55,10 +60,10 @@ _LAUNCH = {
         "nodone": "Do not mark the task done while open questions remain: they belong in the block reason or in a note.",
         "followup": ("If during the work a separate piece of work appeared that is not part of this task (for example, a "
                      "separate check for an open question), do not expand this task: create a new one in the same project."),
-        "similar": "  1) python3 {cli} similar --title \"<title>\" --project \"{project}\"",
+        "similar": "  1) python3 {cli} similar --title \"<title>\" --project {project}",
         "add": "  2) if nothing similar: python3 {cli} add --title \"<title>\" --text \"<what needs doing; follow-up of {id}>\" --project \"<same project path>\"",
         "summary": ("Then write the session summary as a plain file, without confirmation and without MCP: "
-                    "{dir}/<date YYYY-MM-DD> - <task title>.md (create the folder if it does not exist). "
+                    "{dir}/<date YYYY-MM-DD> - {title}.md (create the folder if it does not exist). "
                     "Contents: title, status, summary, link to the task."),
     },
     "uk": {
@@ -67,6 +72,9 @@ _LAUNCH = {
         "note": "  2) Після кожного значущого етапу записуй нотатку: python3 {cli} note {id} --text \"<що зроблено>\"",
         "task": "Завдання {id}: {title}",
         "meta": "Проєкт: {project}   Jira: {jira}",
+        "after": "Попереднє завдання ланцюжка, \"{title}\", виконано. Його підсумок:",
+        "worktree": ("Це завдання працює у власному git worktree: {path}, гілка {branch}. Усі зміни і коміти роби "
+                     "там, лише в цій гілці. Не перемикай гілки в основній папці {project}."),
         "approved": "Опис завдання (затверджений користувачем):",
         "nodesc": "(опису немає)",
         "ready": ("Завдання готове лише тоді, коли виконано всі пункти «Критерію готовності» в описі і жодне відкрите "
@@ -79,10 +87,10 @@ _LAUNCH = {
         "nodone": "Не став done, поки лишаються відкриті питання: їм місце в причині блокування або в нотатці.",
         "followup": ("Якщо під час роботи з'явилася окрема робота, якої немає в цьому завданні (наприклад, окрема "
                      "перевірка відкритого питання), не розширюй це завдання: створи нове в тому самому проєкті."),
-        "similar": "  1) python3 {cli} similar --title \"<заголовок>\" --project \"{project}\"",
+        "similar": "  1) python3 {cli} similar --title \"<заголовок>\" --project {project}",
         "add": "  2) якщо схожого немає: python3 {cli} add --title \"<заголовок>\" --text \"<що зробити; продовження {id}>\" --project \"<той самий шлях проєкту>\"",
         "summary": ("Потім запиши підсумок сесії звичайним файлом, без підтвердження і без MCP: "
-                    "{dir}/<дата YYYY-MM-DD> - <заголовок завдання>.md (створи папку, якщо її немає). "
+                    "{dir}/<дата YYYY-MM-DD> - {title}.md (створи папку, якщо її немає). "
                     "Зміст: заголовок, статус, підсумок, посилання на завдання."),
     },
     "ru": {
@@ -91,6 +99,9 @@ _LAUNCH = {
         "note": "  2) После каждого значимого этапа записывай заметку: python3 {cli} note {id} --text \"<что сделано>\"",
         "task": "Тудушка {id}: {title}",
         "meta": "Проект: {project}   Jira: {jira}",
+        "after": "Предыдущая задача цепочки, \"{title}\", выполнена. Её итог:",
+        "worktree": ("Эта задача работает в своём git worktree: {path}, ветка {branch}. Все изменения и коммиты делай "
+                     "там, только в этой ветке. Не переключай ветки в основной папке {project}."),
         "approved": "Описание задачи (утверждено пользователем):",
         "nodesc": "(описания нет)",
         "ready": ("Задача готова только тогда, когда выполнены все пункты «Критерия готовности» в описании и никакой "
@@ -103,10 +114,10 @@ _LAUNCH = {
         "nodone": "Не закрывай задачу done, если в итоге остаются открытые вопросы: они должны быть в блокере или в заметке.",
         "followup": ("Если по ходу выяснилась самостоятельная работа, которая не входит в эту задачу (например, отдельная "
                      "проверка по открытому вопросу), не расширяй эту задачу: создай новую в том же проекте."),
-        "similar": "  1) python3 {cli} similar --title \"<заголовок>\" --project \"{project}\"",
+        "similar": "  1) python3 {cli} similar --title \"<заголовок>\" --project {project}",
         "add": "  2) если похожего нет: python3 {cli} add --title \"<заголовок>\" --text \"<что нужно сделать; продолжение {id}>\" --project \"<тот же путь проекта>\"",
         "summary": ("Затем запиши саммари сессии файлом, без подтверждения и без MCP: "
-                    "{dir}/<дата YYYY-MM-DD> - <заголовок тудушки>.md (создай папку, если её нет). "
+                    "{dir}/<дата YYYY-MM-DD> - {title}.md (создай папку, если её нет). "
                     "Содержимое: заголовок, статус, итог, ссылка на задачу."),
     },
 }
@@ -130,11 +141,26 @@ def draft_prompt(todo: dict, source_summary: str = "", lang: str | None = None) 
     return "\n".join(parts)
 
 
-def launch_message(todo: dict, lang: str | None = None) -> str:
+_UNSAFE_IN_NAME = re.compile(r'[\\/:*?"<>|\x00-\x1f]+')
+
+
+def safe_title(title: str) -> str:
+    """A task title as part of a file name: no path separators or characters that Windows and shells reject."""
+    cleaned = _UNSAFE_IN_NAME.sub(" ", title or "").strip().strip(".")
+    return re.sub(r"\s+", " ", cleaned)[:80].strip() or "task"
+
+
+def launch_message(todo: dict, lang: str | None = None, worktree: tuple[str, str] | None = None,
+                   previous: dict | None = None) -> str:
+    """The first message of a launched session. worktree = (folder, branch) when the task runs in its own worktree;
+    previous = the finished task this one follows in a chain (its title and summary)."""
     m = _LAUNCH[_lang(lang)]
     cli, tid = CLI, todo["id"]
     project = todo.get("project") or "—"
     jira = todo.get("jira_key") or "—"
+    where = [m["worktree"].format(path=worktree[0], branch=worktree[1], project=project)] if worktree else []
+    if previous:
+        where += [m["after"].format(title=previous.get("title", "")), previous.get("summary") or "—", ""]
     return "\n".join([
         m["long"],
         m["reread"].format(cli=cli, id=tid),
@@ -142,6 +168,7 @@ def launch_message(todo: dict, lang: str | None = None) -> str:
         "",
         m["task"].format(id=tid, title=todo["title"]),
         m["meta"].format(project=project, jira=jira),
+        *where,
         "",
         m["approved"],
         todo.get("description") or m["nodesc"],
@@ -156,8 +183,8 @@ def launch_message(todo: dict, lang: str | None = None) -> str:
         m["nodone"],
         "",
         m["followup"],
-        m["similar"].format(cli=cli, project=todo.get("project") or ""),
+        m["similar"].format(cli=cli, project=shlex.quote(todo.get("project") or "")),
         m["add"].format(cli=cli, id=tid),
         "",
-        m["summary"].format(dir=summary_dir()),
+        m["summary"].format(dir=summary_dir(), title=safe_title(todo["title"])),
     ])

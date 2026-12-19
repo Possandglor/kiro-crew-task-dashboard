@@ -130,7 +130,7 @@ async def test_standalone_task_launches_in_home_folder():
 @pytest.mark.asyncio
 async def test_existing_project_folder_is_renamed_to_project_name(tmp_path):
     gw = FakeGateway()
-    gw.folder_list = [{"id": "old", "name": tmp_path.name, "project_dir": str(tmp_path)}]
+    gw.folder_list = [{"id": "old", "name": tmp_path.name, "project_dir": str(tmp_path), "owner_app": "task-dashboard"}]
     todo = {"id": "td_3", "title": "x", "description": "approved", "project": str(tmp_path)}
     await launcher.launch(gw, todo, "Тест проект")
     assert ("rename_folder", "old", "Тест проект") in gw.calls
@@ -167,3 +167,13 @@ def test_launch_message_language_and_default():
     assert "Критерия готовности" not in launch_message(todo, lang="en")
     assert "Критерію готовності" in launch_message(todo, lang="uk")
     assert f"{CLI} block td_9" in launch_message(todo, lang="uk")
+
+
+@pytest.mark.asyncio
+async def test_folder_the_person_made_is_not_renamed(tmp_path):
+    gw = FakeGateway()
+    gw.folder_list = [{"id": "mine", "name": "Zed Helper", "project_dir": str(tmp_path)}]
+    todo = {"id": "td_5", "title": "x", "description": "approved", "project": str(tmp_path)}
+    await launcher.launch(gw, todo, "Тест проект")
+    assert not any(c[0] == "rename_folder" for c in gw.calls)
+    assert ("set_project", str(tmp_path)) in gw.calls

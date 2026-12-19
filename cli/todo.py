@@ -4,11 +4,14 @@
 Data dir: $TODO_DATA_DIR, else ~/.kiro/crew/apps/task-dashboard/data (the dir KiroCrew gives the app).
 Project defaults to the current directory, so a todo made in a session belongs to that session's project.
 
-  todo add --title T [--text D] [--jira IDA-1] [--project P] [--session ID] [--draft]
+  todo add --title T [--text D] [--jira IDA-1] [--project P] [--session ID]
   todo list [--project P] [--status S] [--json]
   todo show ID [--json]
   todo similar --title T [--project P]
-  todo update ID [--title T] [--text D] [--jira K]
+  todo update ID [--title T] [--text D | --append D] [--jira K]
+
+The approved description is never written from here: --text and --append go to the draft, and the person
+approves it in the app. A chat cannot approve a description.
   todo done ID --summary S
   todo block ID --reason R
   todo note ID --text T
@@ -63,6 +66,17 @@ def _update_with_retry(store: TodoStore, todo_id: str, **fields) -> dict:
     raise AssertionError("unreachable")
 
 
+def _with_retry(action, store: TodoStore, todo_id: str) -> dict:
+    """Run action(current_todo) with the version it read; one retry if another writer got in between."""
+    for attempt in range(2):
+        try:
+            return action(store.get(todo_id))
+        except VersionConflict:
+            if attempt:
+                raise
+    raise AssertionError("unreachable")
+
+
 def _set_status_with_retry(store: TodoStore, todo_id: str, status: str, **kw) -> dict:
     for attempt in range(2):
         cur = store.get(todo_id)
@@ -80,8 +94,8 @@ def main(argv: list[str] | None = None) -> int:
 
     a = sub.add_parser("add", help="add a todo")
     a.add_argument("--title", required=True)
-    a.add_argument("--text", default="", help="description (or a draft with --draft)")
-    a.add_argument("--draft", action="store_true", help="store --text as the draft, not as the approved description")
+    a.add_argument("--text", default="", help="draft description (the person approves it in the app)")
+    a.add_argument("--draft", action="store_true", help="same as --text (kept for older prompts)")
     a.add_argument("--jira", default="")
     a.add_argument("--project", default=os.getcwd())
     a.add_argument("--session", default="", help="this session's id: recorded as created_by agent:<id>")
@@ -100,10 +114,11 @@ def main(argv: list[str] | None = None) -> int:
     si.add_argument("--title", required=True)
     si.add_argument("--project", default=os.getcwd())
 
-    up = sub.add_parser("update", help="change title, text, or jira of a todo")
+    up = sub.add_parser("update", help="change title or jira; --text sets the draft, --append adds to the draft")
     up.add_argument("id")
     up.add_argument("--title")
-    up.add_argument("--text")
+    up.add_argument("--text", help="replace the draft description")
+    up.add_argument("--append", help="add this to the draft description (for a detail that came up in the chat)")
     up.add_argument("--jira")
 
     dn = sub.add_parser("done", help="mark done with a summary")
@@ -123,8 +138,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.cmd == "add":
             created_by = f"agent:{args.session}" if args.session else "user"
-            t = store.add(title=args.title, description="" if args.draft else args.text,
-                          draft_description=args.text if args.draft else "", project=args.project,
+            t = store.add(title=args.title, draft_description=args.text, project=args.project,
                           jira_key=args.jira, created_by=created_by)
             _show(t, args.json)
         elif args.cmd == "list":
@@ -139,10 +153,16 @@ def main(argv: list[str] | None = None) -> int:
             for t in hits:
                 _show(t, False)
         elif args.cmd == "update":
-            fields = {k: v for k, v in (("title", args.title), ("description", args.text), ("jira_key", args.jira)) if v is not None}
-            if not fields:
+            if args.text is not None and args.append is not None:
+                raise StoreError("use either --text or --append, not both")
+            fields = {k: v for k, v in (("title", args.title), ("draft_description", args.text),
+                                        ("jira_key", args.jira)) if v is not None}
+            if not fields and args.append is None:
                 raise StoreError("nothing to update")
-            _show(_update_with_retry(store, args.id, **fields), False)
+            if args.append is not None:
+                _show(_with_retry(lambda cur: store.propose_addition(args.id, cur["version"], args.append), store, args.id), False)
+            if fields:
+                _show(_update_with_retry(store, args.id, **fields), False)
         elif args.cmd == "done":
             _show(_set_status_with_retry(store, args.id, "done", summary=args.summary), False)
         elif args.cmd == "note":
