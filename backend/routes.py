@@ -169,6 +169,14 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
         fields = {k: str(data[k]) for k in ("name", "color", "icon") if k in data and data[k] is not None}
         return _json(await asyncio.to_thread(_store(c).update_project, path, **fields))
 
+    async def reorder_projects(request: web.Request, c: Any) -> web.Response:
+        data = await _body(request)
+        paths = data.get("paths")
+        if not isinstance(paths, list):
+            raise StoreError("paths must be a list")
+        await asyncio.to_thread(_store(c).set_project_order, paths)
+        return _json({"ok": True})
+
     async def delete_project(request: web.Request, c: Any) -> web.Response:
         path = str(request.query.get("path") or "")
         await asyncio.to_thread(_store(c).delete_project, path)
@@ -220,6 +228,7 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
         AppRoute("POST", "/projects", _wrap(ctx, create_project)),
         AppRoute("DELETE", "/projects", _wrap(ctx, delete_project)),
         AppRoute("PATCH", "/projects", _wrap(ctx, update_project_route)),
+        AppRoute("PUT", "/projects/order", _wrap(ctx, reorder_projects)),
     ]
     ctx.logger.info("task-dashboard: %d routes registered", len(routes))
     return routes

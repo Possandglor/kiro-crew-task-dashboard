@@ -28,6 +28,7 @@ interface DirListing { path: string; home: string; parent: string | null; dirs: 
 type Run = (fn: () => Promise<unknown>, ok?: string) => Promise<void>
 type Api = ReturnType<typeof useAppApi>
 
+const LAST_KEY = 'tdb.lastProject'
 const CSS = `
 .tdb-credit { text-align: center; font-size: 11px; opacity: .4; padding-top: 8px; user-select: none; }
 .tdb { color: #e8e8ea; font-size: 14px; max-width: 100%; overflow-wrap: anywhere; }
@@ -54,6 +55,8 @@ const CSS = `
 .tdb .card { background: #161920; border: 1px solid #262a33; border-radius: 12px; padding: 16px; cursor: pointer; display: grid; gap: 10px; }
 .tdb .card:hover { border-color: #3d4350; background: #1a1d25; }
 .tdb .card.dashed { border-style: dashed; }
+.tdb .card.dragging { opacity: 0.4; }
+.tdb .card.drop { border-color: #6fcf97; box-shadow: 0 0 0 2px rgba(111,207,151,0.35); }
 .tdb .bar { height: 6px; background: #262a33; border-radius: 3px; overflow: hidden; }
 .tdb .bar > span { display: block; height: 100%; background: #6fcf97; }
 .tdb .link { background: none; border: none; color: #8a909c; cursor: pointer; font: inherit; font-size: 12.5px; padding: 0; }
@@ -125,14 +128,25 @@ export default function TaskDashboardApp() {
   const [todos, setTodos] = useState<Todo[]>([])
   const [projects, setProjects] = useState<Project[]>([])
   const [home, setHome] = useState('')
-  const [openKey, setOpenKey] = useState<string | null>(null)
+  const [openKey, setOpenKeyState] = useState<string | null>(() => {
+    try { return localStorage.getItem(LAST_KEY) } catch { return null }
+  })
+  const [loaded, setLoaded] = useState(false)
+  const setOpenKey = useCallback((k: string | null) => {
+    setOpenKeyState(k)
+    try { if (k === null) localStorage.removeItem(LAST_KEY); else localStorage.setItem(LAST_KEY, k) } catch { /* no storage */ }
+  }, [])
+  // A remembered project that no longer exists falls back to the root.
+  useEffect(() => {
+    if (loaded && openKey && openKey !== STANDALONE && !projects.some((p) => p.path === openKey)) setOpenKey(null)
+  }, [loaded, openKey, projects, setOpenKey])
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
   const refresh = useCallback(async () => {
     try {
       const data = await api.get<ListResponse>(`${API}/todos`)
-      setTodos(data.todos); setProjects(data.projects); setHome(data.home); setError(null)
+      setTodos(data.todos); setProjects(data.projects); setHome(data.home); setError(null); setLoaded(true)
     } catch (e) {
       setError(errText(e))
     }
@@ -239,6 +253,15 @@ function Home(props: {
   todos: Todo[]; projects: Project[]; home: string; busy: boolean; run: Run; api: Api; onOpen: (key: string) => void
 }) {
   const { todos, projects, home, busy, run, api, onOpen } = props
+  const [dragKey, setDragKey] = useState<string | null>(null)
+  const [overKey, setOverKey] = useState<string | null>(null)
+  const reorder = (from: string, to: string) => {
+    const keys = projects.map((p) => p.path)
+    const i = keys.indexOf(from), j = keys.indexOf(to)
+    if (i < 0 || j < 0 || i === j) return
+    keys.splice(i, 1); keys.splice(j, 0, from)
+    void run(() => api.put(`${API}/projects/order`, { paths: keys }))
+  }
   const [form, setForm] = useState<'none' | 'project' | 'task'>('none')
   const [pName, setPName] = useState('')
   const [pPath, setPPath] = useState('')
@@ -341,11 +364,20 @@ function Home(props: {
       )}
 
       {cards.length === 0 && <EmptyState title="Проектов пока нет" />}
+      {projects.length > 1 && <div className="muted">Перетащите карточку проекта на другую, чтобы поменять порядок.</div>}
       <div style={{ display: 'grid', gap: 14, gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))' }}>
-        {cards.map((c) => (
+        {cards.map((c) => {
+          const movable = c.key !== STANDALONE
+          return (
           <div key={c.key || 'standalone'} role="button" tabIndex={0}
-            className={`card${c.key === STANDALONE ? ' dashed' : ''}`}
+            draggable={movable}
+            className={`card${c.key === STANDALONE ? ' dashed' : ''}${dragKey === c.key ? ' dragging' : ''}${overKey === c.key && dragKey && dragKey !== c.key ? ' drop' : ''}`}
             style={c.color ? { borderTop: `4px solid ${c.color}` } : undefined}
+            onDragStart={movable ? (e) => { setDragKey(c.key); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', c.key) } : undefined}
+            onDragOver={movable && dragKey ? (e) => { e.preventDefault(); setOverKey(c.key) } : undefined}
+            onDragLeave={() => setOverKey((k) => (k === c.key ? null : k))}
+            onDrop={movable && dragKey ? (e) => { e.preventDefault(); const from = dragKey; setDragKey(null); setOverKey(null); reorder(from, c.key) } : undefined}
+            onDragEnd={() => { setDragKey(null); setOverKey(null) }}
             onClick={() => onOpen(c.key)} onKeyDown={(e) => { if (e.key === 'Enter') onOpen(c.key) }}>
             <div>
               <div style={{ fontSize: 16, fontWeight: 600, color: c.color || undefined }}>{c.icon ? `${c.icon} ` : ''}{c.name}</div>
@@ -354,7 +386,8 @@ function Home(props: {
             <Progress todos={c.todos} />
             <Dots todos={c.todos} />
           </div>
-        ))}
+          )
+        })}
       </div>
     </>
   )

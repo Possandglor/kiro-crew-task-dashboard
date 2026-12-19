@@ -178,3 +178,15 @@ def test_project_colour_and_icon(store):
     assert store.project_index()[0]["color"] == "#ec6f6f"
     with pytest.raises(StoreError):
         store.update_project("/p/a", color="#123456")
+
+
+def test_project_order_follows_drag_and_survives_new_projects(store):
+    store.add_project("/p/a", "Alpha")
+    store.add_project("/p/b", "Beta")
+    store.add_project("/p/c", "Gamma")
+    store.set_project_order(["/p/c", "/p/a", "/p/b"])
+    assert [p["path"] for p in store.project_index()] == ["/p/c", "/p/a", "/p/b"]
+    store.add_project("/p/d", "Delta")  # not ordered yet: goes after the ordered ones
+    assert [p["path"] for p in store.project_index()][-1] == "/p/d"
+    store.set_project_order(["/p/b", "/p/a", "/p/c", "/p/d"])
+    assert [p["path"] for p in store.project_index()] == ["/p/b", "/p/a", "/p/c", "/p/d"]

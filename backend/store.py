@@ -285,11 +285,21 @@ class TodoStore:
         data = self._read()
         paths = set(data["projects"]) | {t["project"] for t in data["todos"].values() if t["project"]}
         out = []
-        for path in sorted(paths):
+        for path in sorted(paths, key=lambda p: (data["projects"].get(p, {}).get("order", 10**9), p)):
             meta = data["projects"].get(path, {})
             out.append({"path": path, "name": meta.get("name") or path.rstrip("/").rsplit("/", 1)[-1],
                         "color": meta.get("color", ""), "icon": meta.get("icon", "")})
         return out
+
+    def set_project_order(self, paths: list[str]) -> None:
+        """Save the order the user dragged the projects into. Unknown paths are added to the stored list."""
+        clean = list(dict.fromkeys(str(p) for p in paths if isinstance(p, str) and p))
+        with self._locked():
+            data = self._read()
+            for i, path in enumerate(clean):
+                meta = data["projects"].setdefault(path, {"name": "", "created_at": _now()})
+                meta["order"] = i
+            self._write(data)
 
     def add_note(self, todo_id: str, text: str) -> dict[str, Any]:
         """Append a progress note. Notes do not bump the version: they never conflict with an edit."""
