@@ -166,8 +166,13 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
     async def update_project_route(request: web.Request, c: Any) -> web.Response:
         path = str(request.query.get("path") or "")
         data = await _body(request)
+        store = _store(c)
+        if data.get("path") and str(data["path"]) != path:
+            path = await asyncio.to_thread(store.move_project, path, str(data["path"]))
         fields = {k: str(data[k]) for k in ("name", "color", "icon") if k in data and data[k] is not None}
-        return _json(await asyncio.to_thread(_store(c).update_project, path, **fields))
+        if fields:
+            return _json(await asyncio.to_thread(store.update_project, path, **fields))
+        return _json({"path": path})
 
     async def reorder_projects(request: web.Request, c: Any) -> web.Response:
         data = await _body(request)

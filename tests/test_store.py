@@ -190,3 +190,19 @@ def test_project_order_follows_drag_and_survives_new_projects(store):
     assert [p["path"] for p in store.project_index()][-1] == "/p/d"
     store.set_project_order(["/p/b", "/p/a", "/p/c", "/p/d"])
     assert [p["path"] for p in store.project_index()] == ["/p/b", "/p/a", "/p/c", "/p/d"]
+
+
+def test_move_project_moves_its_tasks_and_refuses_duplicates(store, tmp_path):
+    import pytest as _pt
+    from backend.store import StoreError as _SE
+    a = tmp_path / "a"; a.mkdir(); b = tmp_path / "b"; b.mkdir(); c = tmp_path / "c"; c.mkdir()
+    store.add_project(str(a), "Alpha")
+    store.add_project(str(b), "Beta")
+    t = store.add(title="x", project=str(a))
+    store.move_project(str(a), str(c))
+    assert store.get(t["id"])["project"] == str(c)
+    assert str(c) in [p["path"] for p in store.project_index()]
+    with _pt.raises(_SE):
+        store.move_project(str(c), str(b))  # b is already a project
+    with _pt.raises(_SE):
+        store.move_project(str(c), str(tmp_path / "missing"))

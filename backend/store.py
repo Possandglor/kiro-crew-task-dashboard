@@ -271,6 +271,27 @@ class TodoStore:
             self._write(data)
             return {"path": path, **meta}
 
+    def move_project(self, old: str, new_path: str) -> str:
+        """Point a project at another folder. Its tasks move with it. Refused if that folder is already a project."""
+        new = norm_project(new_path)
+        with self._locked():
+            data = self._read()
+            if data["projects"].get(old) is None:
+                raise StoreError("no such project")
+            if new == old:
+                return old
+            if new in data["projects"] or any(t["project"] == new for t in data["todos"].values()):
+                raise StoreError("another project already uses this folder")
+            if not Path(new).is_dir():
+                raise StoreError("the folder does not exist on this machine")
+            data["projects"][new] = data["projects"].pop(old)
+            for t in data["todos"].values():
+                if t["project"] == old:
+                    t["project"] = new
+                    t["updated_at"] = _now()
+            self._write(data)
+            return new
+
     def delete_project(self, path: str) -> None:
         with self._locked():
             data = self._read()

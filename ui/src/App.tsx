@@ -187,6 +187,7 @@ export default function TaskDashboardApp() {
           home={home}
           busy={busy}
           run={run}
+          onPathChange={setOpenKey}
           api={api}
           navigate={navigate}
           onBack={() => setOpenKey(null)}
@@ -395,12 +396,112 @@ function Home(props: {
 
 // ---------------------------------------------------------------- project page
 
+function ProjectSettings(props: {
+  api: Api; run: Run; project: Project; home: string; taskCount: number
+  onClose: () => void; onMoved: (newPath: string) => void; onDeleted: () => void
+}) {
+  const { api, run, project, home, taskCount, onClose, onMoved, onDeleted } = props
+  const [name, setName] = useState(project.name)
+  const [color, setColor] = useState(project.color)
+  const [icon, setIcon] = useState(project.icon)
+  const [path, setPath] = useState(project.path)
+  const [picking, setPicking] = useState(false)
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  const save = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!name.trim()) return
+    const body: Record<string, string> = { name: name.trim(), color, icon }
+    const moved = path !== project.path
+    if (moved) body.path = path
+    void run(async () => {
+      await api.patch(`${API}/projects?path=${encodeURIComponent(project.path)}`, body)
+      onClose()
+      if (moved) onMoved(path)
+    }, 'Настройки сохранены')
+  }
+
+  const remove = () => {
+    if (taskCount > 0 || !window.confirm(`Удалить проект «${project.name}»?`)) return
+    void run(async () => {
+      await api.del(`${API}/projects?path=${encodeURIComponent(project.path)}`)
+      onClose()
+      onDeleted()
+    }, 'Проект удалён')
+  }
+
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 16 }}>
+      <form onClick={(e) => e.stopPropagation()} onSubmit={save} className="panel"
+        style={{ display: 'grid', gap: 14, width: '100%', maxWidth: 560, maxHeight: '85vh', overflowY: 'auto', background: '#161920' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span style={{ fontSize: 16, fontWeight: 600 }}>Настройки проекта</span>
+          <button type="button" className="link" onClick={onClose}>Закрыть (Esc)</button>
+        </div>
+
+        <div>
+          <div className="label">Название</div>
+          <input autoFocus value={name} onChange={(e) => setName(e.target.value)} />
+        </div>
+
+        <div>
+          <div className="label">Цвет и иконка</div>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+            {PROJECT_COLORS.map((c) => (
+              <button key={c} type="button" onClick={() => setColor(c)} aria-label={c}
+                style={{ width: 22, height: 22, borderRadius: 11, background: c, border: color === c ? '2px solid #fff' : '2px solid transparent', cursor: 'pointer' }} />
+            ))}
+            <span style={{ width: 12 }} />
+            {PROJECT_ICONS.map((i) => (
+              <button key={i} type="button" onClick={() => setIcon(i)}
+                style={{ fontSize: 18, background: icon === i ? '#262a33' : 'transparent', border: '1px solid ' + (icon === i ? '#3d4350' : 'transparent'), borderRadius: 8, cursor: 'pointer', padding: '2px 5px' }}>{i}</button>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <div className="label">Папка проекта</div>
+          <div className="muted" style={{ wordBreak: 'break-all', color: path !== project.path ? '#e0b84f' : undefined }}>
+            {shortPath(path, home)}{path !== project.path && '  (будет изменена)'}
+          </div>
+          {!picking ? (
+            <div style={{ marginTop: 6 }}><Btn onClick={() => setPicking(true)}>Сменить папку</Btn></div>
+          ) : (
+            <div style={{ marginTop: 8 }}>
+              <DirPicker api={api} initial={path || home} onPick={(p) => { setPath(p); setPicking(false) }} />
+              <div style={{ marginTop: 6 }}><Btn onClick={() => setPicking(false)}>Отмена выбора</Btn></div>
+            </div>
+          )}
+          {path !== project.path && (
+            <div className="muted" style={{ marginTop: 6 }}>Задачи проекта переедут в новую папку. Уже запущенные сессии останутся в прежней.</div>
+          )}
+        </div>
+
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          <Btn primary type="submit" disabled={!name.trim()}>Сохранить</Btn>
+          <Btn onClick={onClose}>Отмена</Btn>
+          <span style={{ marginLeft: 'auto' }} />
+          {taskCount === 0
+            ? <button type="button" className="link danger" onClick={remove}>Удалить проект</button>
+            : <span className="muted">Удалить можно, когда в проекте нет задач ({taskCount})</span>}
+        </div>
+      </form>
+    </div>
+  )
+}
+
 function ProjectPage(props: {
   projectKey: string; todos: Todo[]; projects: Project[]; home: string; busy: boolean
-  run: Run; api: Api; navigate: (to: string) => void; onBack: () => void
+  run: Run; api: Api; navigate: (to: string) => void; onBack: () => void; onPathChange: (key: string) => void
 }) {
-  const { projectKey, todos, projects, home, busy, run, api, navigate, onBack } = props
+  const { projectKey, todos, projects, home, busy, run, api, navigate, onBack, onPathChange } = props
   const meta = projects.find((p) => p.path === projectKey)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const name = projectKey === STANDALONE ? 'Точечные задачи' : (meta?.name ?? projectKey)
   const accent = meta?.color || undefined
   const [filter, setFilter] = useState<Status | 'all'>('all')
@@ -423,38 +524,20 @@ function ProjectPage(props: {
 
   return (
     <>
+      {settingsOpen && meta && (
+        <ProjectSettings api={api} run={run} project={meta} home={home} taskCount={todos.length}
+          onClose={() => setSettingsOpen(false)} onMoved={onPathChange} onDeleted={onBack} />
+      )}
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 14, flexWrap: 'wrap' }}>
         <button type="button" className="link" onClick={onBack}>← Все проекты</button>
         <span style={{ fontSize: 20, fontWeight: 600, color: accent }}>{meta?.icon ? `${meta.icon} ` : ''}{name}</span>
         {projectKey !== STANDALONE && <span className="muted">{shortPath(projectKey, home)}</span>}
-        {projectKey !== STANDALONE && todos.length === 0 && (
-          <button type="button" className="link danger" style={{ marginLeft: 'auto' }}
-            onClick={() => void run(async () => {
-              await api.del(`${API}/projects?path=${encodeURIComponent(projectKey)}`)
-              onBack()
-            }, 'Проект удалён')}>Удалить проект</button>
+        {projectKey !== STANDALONE && meta && (
+          <button type="button" className="link" style={{ marginLeft: 'auto' }} onClick={() => setSettingsOpen(true)}>Настройки проекта</button>
         )}
       </div>
       <Progress todos={todos} />
 
-      {meta && (
-        <div className="panel" style={{ display: 'grid', gap: 10 }}>
-          <div className="label">Оформление проекта</div>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-            {PROJECT_COLORS.map((c) => (
-              <button key={c} type="button" aria-label={c} disabled={busy}
-                onClick={() => void run(() => api.patch(`${API}/projects?path=${encodeURIComponent(projectKey)}`, { color: c }), 'Цвет сохранён')}
-                style={{ width: 22, height: 22, borderRadius: 11, background: c, border: meta.color === c ? '2px solid #fff' : '2px solid transparent', cursor: 'pointer' }} />
-            ))}
-            <span style={{ width: 12 }} />
-            {PROJECT_ICONS.map((i) => (
-              <button key={i} type="button" disabled={busy}
-                onClick={() => void run(() => api.patch(`${API}/projects?path=${encodeURIComponent(projectKey)}`, { icon: i }), 'Иконка сохранена')}
-                style={{ fontSize: 18, background: meta.icon === i ? '#262a33' : 'transparent', border: '1px solid ' + (meta.icon === i ? '#3d4350' : 'transparent'), borderRadius: 8, cursor: 'pointer', padding: '2px 5px' }}>{i}</button>
-            ))}
-          </div>
-        </div>
-      )}
 
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
         <Chip label="Все" count={todos.length} on={filter === 'all'} color="#e8e8ea" onClick={() => setFilter('all')} />
