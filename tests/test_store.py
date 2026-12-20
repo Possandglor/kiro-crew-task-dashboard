@@ -230,3 +230,12 @@ def test_mark_seen_sets_seen_at_without_bumping_version(store):
     assert store.mark_seen(None) == 2
     with pytest.raises(StoreError):
         store.mark_seen("missing")
+
+
+def test_trust_is_on_by_default_and_can_be_switched_off(tmp_path):
+    from backend.store import TodoStore
+    store = TodoStore(tmp_path)
+    todo = store.add(title="t")
+    assert todo["trust"] is True
+    off = store.update(todo["id"], todo["version"], trust=False)
+    assert off["trust"] is False

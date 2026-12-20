@@ -146,7 +146,7 @@ class TodoStore:
     def add(self, *, title: str, description: str = "", project: str = "", jira_key: str = "",
             created_by: str = "user", source_session_id: str = "", status: str = "open",
             draft_description: str = "", scheduled_at: float | None = None, worktree: bool = False,
-            after: str = "") -> dict[str, Any]:
+            after: str = "", trust: bool = True) -> dict[str, Any]:
         title = _clip(title, TITLE_MAX, "title")
         if not title:
             raise StoreError("title is required")
@@ -167,6 +167,7 @@ class TodoStore:
             "scheduled_at": scheduled_at,
             "worktree": bool(worktree),
             "after": _clip(after, 200, "after"),
+            "trust": bool(trust),
             "worktree_path": "",
             "worktree_branch": "",
             "worktree_base": "",
@@ -199,7 +200,7 @@ class TodoStore:
     def projects(self) -> list[str]:
         return sorted({t["project"] for t in self._read()["todos"].values() if t["project"]})
 
-    _EDITABLE = {"title", "description", "draft_description", "project", "jira_key", "scheduled_at", "worktree", "after"}
+    _EDITABLE = {"title", "description", "draft_description", "project", "jira_key", "scheduled_at", "worktree", "after", "trust"}
 
     def update(self, todo_id: str, expected_version: int, **fields: Any) -> dict[str, Any]:
         """Change editable fields. Raises VersionConflict if the todo moved on since *expected_version*."""
@@ -231,7 +232,7 @@ class TodoStore:
                                 other["after"] = ""
                 elif key == "jira_key":
                     value = _check_jira(_clip(value, 32, "jira_key"))
-                elif key == "worktree":
+                elif key in ("worktree", "trust"):
                     value = bool(value)
                 elif key == "after":
                     value = _clip(value, 200, "after")

@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import json
+import os
 import re
 import shlex
 from pathlib import Path
+from typing import Any
 
 from . import settings
 
@@ -127,10 +130,133 @@ def _lang(lang: str | None) -> str:
     return lang if lang in _LAUNCH else settings.language()
 
 
+# ---- editable templates ----
+# A template is the whole prompt text with {placeholders}. The built-in default of each (kind, language) is composed
+# from the pieces above; a customised one is kept in <data dir>/prompts.json and wins over the default.
+KINDS = ("launch", "draft")
+PLACEHOLDERS = {
+    "launch": ["cli", "id", "title", "file_title", "project", "project_arg", "jira", "description", "dir", "where", "previous"],
+    "draft": [],
+}
+REQUIRED = {"launch": ["cli", "id"], "draft": []}  # the launch text must keep the commands that close the task
+MAX_TEMPLATE = 20000
+_TOKEN = re.compile(r"\{(\w+)\}")
+_OPTIONAL_LINES = ("{where}", "{previous}")  # a line holding only one of these disappears when its value is empty
+
+
+def _default_launch(lang: str) -> str:
+    m = _LAUNCH[lang]
+    c = {"cli": "{cli}", "id": "{id}"}
+    return "\n".join([
+        m["long"],
+        m["reread"].format(**c),
+        m["note"].format(**c),
+        "",
+        m["task"].format(id="{id}", title="{title}"),
+        m["meta"].format(project="{project}", jira="{jira}"),
+        "{where}",
+        "{previous}",
+        "",
+        m["approved"],
+        "{description}",
+        "",
+        m["ready"],
+        m["done"].format(**c),
+        "",
+        m["notready"],
+        m["waiting"],
+        m["block"].format(**c),
+        m["partial"],
+        m["nodone"],
+        "",
+        m["followup"],
+        m["similar"].format(cli="{cli}", project="{project_arg}"),
+        m["add"].format(**c),
+        "",
+        m["summary"].format(dir="{dir}", title="{file_title}"),
+    ])
+
+
+def _default_draft(lang: str) -> str:
+    d = _DRAFT[lang]
+    return "\n".join([d["role"], d["structure"], d["no_invent"], d["lang"]])
+
+
+DEFAULTS: dict[str, dict[str, str]] = {
+    "launch": {code: _default_launch(code) for code in _LAUNCH},
+    "draft": {code: _default_draft(code) for code in _DRAFT},
+}
+
+
+def _overrides_file() -> Path:
+    return settings.DATA_DIR / "prompts.json"
+
+
+def _overrides() -> dict[str, Any]:
+    try:
+        data = json.loads(_overrides_file().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _custom_text(kind: str, lang: str) -> str | None:
+    kinds = _overrides().get(kind)
+    value = kinds.get(lang) if isinstance(kinds, dict) else None
+    return value if isinstance(value, str) and value.strip() else None
+
+
+def is_custom(kind: str, lang: str) -> bool:
+    return _custom_text(kind, lang) is not None
+
+
+def template(kind: str, lang: str) -> str:
+    """The text in use for this kind and language: the customised one if there is one, else the built-in default."""
+    return _custom_text(kind, lang) or DEFAULTS[kind][lang]
+
+
+def save_template(kind: str, lang: str, text: str) -> None:
+    """Customise one template. An empty text drops the customisation and goes back to the default."""
+    if kind not in KINDS or lang not in DEFAULTS[kind]:
+        raise ValueError("unknown prompt or language")
+    store = _overrides()
+    if not text.strip():
+        if isinstance(store.get(kind), dict):
+            store[kind].pop(lang, None)
+    else:
+        if len(text) > MAX_TEMPLATE:
+            raise ValueError(f"the prompt is longer than {MAX_TEMPLATE} characters")
+        present = set(_TOKEN.findall(text))
+        missing = [name for name in REQUIRED[kind] if name not in present]
+        if missing:
+            raise ValueError("the prompt must keep " + ", ".join("{" + name + "}" for name in missing))
+        if not isinstance(store.get(kind), dict):
+            store[kind] = {}
+        store[kind][lang] = text
+    path = _overrides_file()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(store, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def _render(text: str, values: dict[str, str]) -> str:
+    """Fill {placeholders} in one pass, so a value that contains braces is never filled again."""
+    kept = []
+    for line in text.split("\n"):
+        token = line.strip()
+        if token in _OPTIONAL_LINES and not values.get(token[1:-1]):
+            continue
+        kept.append(line)
+    return _TOKEN.sub(lambda m: values.get(m.group(1), m.group(0)), "\n".join(kept))
+
+
 def draft_prompt(todo: dict, source_summary: str = "", lang: str | None = None) -> str:
-    d = _DRAFT[_lang(lang)]
+    code = _lang(lang)
+    d = _DRAFT[code]
+    head = _render(template("draft", code), {})
     parts = [
-        d["role"], d["structure"], d["no_invent"], d["lang"], "",
+        head, "",
         f"{d['title']}: {todo['title']}",
         f"{d['project']}: {todo.get('project') or d['dash']}",
         f"{d['jira']}: {todo.get('jira_key') or d['dash']}",
@@ -154,37 +280,21 @@ def launch_message(todo: dict, lang: str | None = None, worktree: tuple[str, str
                    previous: dict | None = None) -> str:
     """The first message of a launched session. worktree = (folder, branch) when the task runs in its own worktree;
     previous = the finished task this one follows in a chain (its title and summary)."""
-    m = _LAUNCH[_lang(lang)]
-    cli, tid = CLI, todo["id"]
+    code = _lang(lang)
+    m = _LAUNCH[code]
     project = todo.get("project") or "—"
-    jira = todo.get("jira_key") or "—"
-    where = [m["worktree"].format(path=worktree[0], branch=worktree[1], project=project)] if worktree else []
-    if previous:
-        where += [m["after"].format(title=previous.get("title", "")), previous.get("summary") or "—", ""]
-    return "\n".join([
-        m["long"],
-        m["reread"].format(cli=cli, id=tid),
-        m["note"].format(cli=cli, id=tid),
-        "",
-        m["task"].format(id=tid, title=todo["title"]),
-        m["meta"].format(project=project, jira=jira),
-        *where,
-        "",
-        m["approved"],
-        todo.get("description") or m["nodesc"],
-        "",
-        m["ready"],
-        m["done"].format(cli=cli, id=tid),
-        "",
-        m["notready"],
-        m["waiting"],
-        m["block"].format(cli=cli, id=tid),
-        m["partial"],
-        m["nodone"],
-        "",
-        m["followup"],
-        m["similar"].format(cli=cli, project=shlex.quote(todo.get("project") or "")),
-        m["add"].format(cli=cli, id=tid),
-        "",
-        m["summary"].format(dir=summary_dir(), title=safe_title(todo["title"])),
-    ])
+    values = {
+        "cli": CLI,
+        "id": todo["id"],
+        "title": todo["title"],
+        "file_title": safe_title(todo["title"]),
+        "project": project,
+        "project_arg": shlex.quote(todo.get("project") or ""),
+        "jira": todo.get("jira_key") or "—",
+        "description": todo.get("description") or m["nodesc"],
+        "dir": str(summary_dir()),
+        "where": m["worktree"].format(path=worktree[0], branch=worktree[1], project=project) if worktree else "",
+        "previous": ("\n".join([m["after"].format(title=previous.get("title", "")), previous.get("summary") or "—"])
+                     if previous else ""),
+    }
+    return _render(template("launch", code), values)

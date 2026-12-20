@@ -38,13 +38,20 @@ def language() -> str:
     return lang if lang in LANGUAGES else DEFAULT_LANGUAGE
 
 
+def default_summary_dir() -> Path:
+    return DATA_DIR / "summaries"
+
+
 def summary_dir() -> Path:
     configured = load().get("summary_dir")
-    return Path(configured).expanduser() if isinstance(configured, str) and configured else DATA_DIR / "summaries"
+    return Path(configured).expanduser() if isinstance(configured, str) and configured else default_summary_dir()
 
 
 def save(patch: dict[str, Any]) -> dict[str, Any]:
-    """Merge the given keys into settings.json. Only known keys with valid values are accepted."""
+    """Merge the given keys into settings.json. Only known keys with valid values are accepted.
+
+    An empty summary_dir (or null) removes the key, so the default folder is used again.
+    """
     current = load()
     if "language" in patch:
         if patch["language"] not in LANGUAGES:
@@ -52,9 +59,15 @@ def save(patch: dict[str, Any]) -> dict[str, Any]:
         current["language"] = patch["language"]
     if "summary_dir" in patch:
         value = patch["summary_dir"]
-        if not isinstance(value, str) or not value.strip():
+        if value is None or (isinstance(value, str) and not value.strip()):
+            current.pop("summary_dir", None)
+        elif not isinstance(value, str):
             raise ValueError("summary_dir must be a path")
-        current["summary_dir"] = value.strip()
+        else:
+            path = Path(value.strip()).expanduser()
+            if path.exists() and not path.is_dir():
+                raise ValueError("summary_dir points to a file, not a folder")
+            current["summary_dir"] = value.strip()
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     tmp = FILE.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(current, ensure_ascii=False, indent=2), encoding="utf-8")

@@ -31,7 +31,7 @@ interface Todo {
   launched_session_id: string; scheduled_at: number | null; version: number; notes?: Note[]; live?: Live
   sessions?: { key: string; at: number }[]
   updated_at?: number; seen_at?: number | null
-  worktree?: boolean; after?: string; worktree_path?: string; worktree_branch?: string
+  worktree?: boolean; trust?: boolean; after?: string; worktree_path?: string; worktree_branch?: string
 }
 
 interface WorktreeInfo { path: string; branch?: string; exists?: boolean; dirty?: boolean; ahead?: number }
@@ -220,6 +220,7 @@ export default function TaskDashboardApp() {
   }, [loaded, openKey, projects, setOpenKey])
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [appSettingsOpen, setAppSettingsOpen] = useState(false)
 
   const refresh = useCallback(async () => {
     try {
@@ -272,8 +273,15 @@ export default function TaskDashboardApp() {
         }}>
           {LANGS.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
         </select>
+        <button type="button" className="link" title={tr('Application settings')} aria-label={tr('Application settings')}
+          onClick={() => setAppSettingsOpen(true)} style={{ fontSize: 18, lineHeight: 1 }}>⚙</button>
         </span>
       </div>
+      {appSettingsOpen && (
+        <AppSettings api={api} run={run} home={home} lang={lang}
+          onClose={() => setAppSettingsOpen(false)}
+          onSaved={(next) => { setLang(next); setAppSettingsOpen(false) }} />
+      )}
       {error && <div className="danger">{tr('Could not load data: {error}', { error })}</div>}
       {openKey === null ? (
         <Home todos={todos} projects={projects} home={home} busy={busy} run={run} api={api} onOpen={setOpenKey}
@@ -559,6 +567,192 @@ function Home(props: {
 }
 
 // ---------------------------------------------------------------- project page
+
+type AppConfig = {
+  language: string; summary_dir: string; summary_dir_default: string; summary_dir_is_default: boolean; data_dir: string
+}
+
+// App-wide settings (language, summary folder). Stored by the backend in <data dir>/settings.json.
+function AppSettings(props: {
+  api: Api; run: Run; home: string; lang: Lang
+  onClose: () => void; onSaved: (lang: Lang) => void
+}) {
+  const tr = useT()
+  const { api, run, home, lang, onClose, onSaved } = props
+  const [config, setConfig] = useState<AppConfig | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [pickLang, setPickLang] = useState<Lang>(lang)
+  const [summary, setSummary] = useState('')
+  const [editing, setEditing] = useState<PromptKind | null>(null)
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !editing) onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose, editing])
+
+  useEffect(() => {
+    api.get<AppConfig>(`${API}/settings`)
+      .then((c) => { setConfig(c); setSummary(c.summary_dir_is_default ? '' : c.summary_dir) })
+      .catch((e) => setLoadError(errText(e)))
+  }, [])
+
+  const save = (e: React.FormEvent) => {
+    e.preventDefault()
+    void run(async () => {
+      const saved = await api.put<AppConfig>(`${API}/settings`, { language: pickLang, summary_dir: summary.trim() })
+      setConfig(saved)
+      setSummary(saved.summary_dir_is_default ? '' : saved.summary_dir)
+      onSaved(pickLang)
+    }, tr('Settings saved'))
+  }
+
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 16 }}>
+      <form onClick={(e) => e.stopPropagation()} onSubmit={save} className="panel"
+        style={{ display: 'grid', gap: 14, width: '100%', maxWidth: 560, maxHeight: '85vh', overflowY: 'auto', background: '#161920' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span style={{ fontSize: 16, fontWeight: 600 }}>{tr('Application settings')}</span>
+          <button type="button" className="link" onClick={onClose}>{tr('Close (Esc)')}</button>
+        </div>
+
+        {loadError && <div className="danger">{tr('Could not load data: {error}', { error: loadError })}</div>}
+
+        <div>
+          <div className="label">{tr('Language')}</div>
+          <select value={pickLang} onChange={(e) => setPickLang(e.target.value as Lang)}>
+            {LANGS.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
+          </select>
+          <div className="muted" style={{ marginTop: 4 }}>{tr('Also used for the prompts sent to agent sessions.')}</div>
+        </div>
+
+        <div>
+          <div className="label">{tr('Summary folder')}</div>
+          <input value={summary} onChange={(e) => setSummary(e.target.value)} disabled={!config}
+            placeholder={config?.summary_dir_default ?? ''} style={{ width: '100%', boxSizing: 'border-box' }} />
+          <div className="muted" style={{ marginTop: 4, wordBreak: 'break-all' }}>
+            {tr('Where the end-of-session summary file is written. Empty means the default folder:')} {config && shortPath(config.summary_dir_default, home)}
+          </div>
+          <div style={{ marginTop: 6 }}>
+            <Btn type="button" onClick={() => setSummary('')} disabled={!config}>{tr('Reset to default')}</Btn>
+          </div>
+        </div>
+
+        <div>
+          <div className="label">{tr('Prompts')}</div>
+          <div className="muted" style={{ marginBottom: 4 }}>{tr('Text sent to agent sessions. Each prompt opens in its own editor.')}</div>
+          {PROMPT_KINDS.map((kind) => (
+            <div key={kind} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '6px 0', borderTop: '1px solid #262a33' }}>
+              <span>{tr(PROMPT_LABEL[kind])}</span>
+              <Btn type="button" onClick={() => setEditing(kind)}>{tr('Edit')}</Btn>
+            </div>
+          ))}
+        </div>
+
+        <div>
+          <div className="label">{tr('Data folder')}</div>
+          <div className="muted" style={{ wordBreak: 'break-all' }}>{config ? shortPath(config.data_dir, home) : '…'}</div>
+          <div className="muted" style={{ marginTop: 4 }}>{tr('Read-only. Tasks and this file are stored here; do not share it.')}</div>
+        </div>
+
+        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+          <Btn type="button" onClick={onClose}>{tr('Cancel')}</Btn>
+          <Btn type="submit" primary disabled={!config}>{tr('Save')}</Btn>
+        </div>
+      </form>
+      {editing && <PromptEditor api={api} run={run} kind={editing} lang={lang} onClose={() => setEditing(null)} />}
+    </div>
+  )
+}
+
+type PromptKind = 'launch' | 'draft'
+const PROMPT_KINDS: PromptKind[] = ['launch', 'draft']
+const PROMPT_LABEL: Record<PromptKind, string> = {
+  launch: 'Session start message',
+  draft: 'Description generation prompt',
+}
+type PromptView = {
+  kind: string; lang: string; text: string; default: string; custom: boolean; placeholders: string[]; required: string[]
+}
+
+// One prompt in one language. Opens on top of the settings window; Escape or a click outside closes only this one.
+function PromptEditor(props: { api: Api; run: Run; kind: PromptKind; lang: Lang; onClose: () => void }) {
+  const tr = useT()
+  const { api, run, kind, onClose } = props
+  const [pick, setPick] = useState<Lang>(props.lang)
+  const [view, setView] = useState<PromptView | null>(null)
+  const [text, setText] = useState('')
+  const [loadError, setLoadError] = useState<string | null>(null)
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  useEffect(() => {
+    setView(null)
+    setLoadError(null)
+    api.get<PromptView>(`${API}/prompts/${kind}/${pick}`)
+      .then((v) => { setView(v); setText(v.text) })
+      .catch((e) => setLoadError(errText(e)))
+  }, [kind, pick])
+
+  const store = (body: { text: string }, ok: string) => {
+    void run(async () => {
+      const v = await api.put<PromptView>(`${API}/prompts/${kind}/${pick}`, body)
+      setView(v)
+      setText(v.text)
+    }, ok)
+  }
+
+  const reset = () => {
+    if (!window.confirm(tr('Reset this prompt to the built-in text?'))) return
+    store({ text: '' }, tr('Prompt reset'))
+  }
+
+  const changed = view !== null && text !== view.text
+
+  return (
+    <div onClick={(e) => { e.stopPropagation(); onClose() }}
+      style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1100, padding: 16 }}>
+      <form onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); if (changed) store({ text }, tr('Prompt saved')) }}
+        className="panel" style={{ display: 'grid', gap: 12, width: '100%', maxWidth: 760, maxHeight: '90vh', overflowY: 'auto', background: '#161920' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+          <span style={{ fontSize: 16, fontWeight: 600 }}>{tr(PROMPT_LABEL[kind])}</span>
+          <button type="button" className="link" onClick={onClose}>{tr('Close (Esc)')}</button>
+        </div>
+
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          <span className="muted">{tr('Language')}</span>
+          <select value={pick} onChange={(e) => setPick(e.target.value as Lang)}>
+            {LANGS.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
+          </select>
+          {view && <span className="muted">{view.custom ? tr('Customised') : tr('Built-in default')}</span>}
+        </div>
+
+        {loadError && <div className="danger">{tr('Could not load data: {error}', { error: loadError })}</div>}
+
+        <div className="muted">
+          {tr('Placeholders in {braces} are filled in when the prompt is sent.')}{' '}
+          {view && <>{tr('Placeholders:')} {view.placeholders.map((p) => `{${p}}`).join(' ')}. </>}
+          {view && view.required.length > 0 && <>{tr('Must stay in the text:')} {view.required.map((p) => `{${p}}`).join(' ')}.</>}
+        </div>
+
+        <textarea value={text} onChange={(e) => setText(e.target.value)} disabled={!view} rows={20} spellCheck={false}
+          style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', fontSize: 13, lineHeight: 1.5, resize: 'vertical' }} />
+
+        <div style={{ display: 'flex', gap: 8, justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap' }}>
+          <Btn type="button" onClick={reset} disabled={!view || !view.custom}>{tr('Reset to built-in')}</Btn>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <Btn type="button" onClick={onClose}>{tr('Cancel')}</Btn>
+            <Btn type="submit" primary disabled={!changed}>{tr('Save')}</Btn>
+          </div>
+        </div>
+      </form>
+    </div>
+  )
+}
 
 function ProjectSettings(props: {
   api: Api; run: Run; project: Project; home: string; taskCount: number
@@ -1102,6 +1296,12 @@ function TaskRow(props: {
               </Btn>
               {!t.description && <span className="muted">{tr('approve the description first')}</span>}
             </div>
+            <label style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <input type="checkbox" checked={t.trust !== false} disabled={busy} style={{ width: 'auto', margin: 0, flex: '0 0 auto' }}
+                onChange={(e) => void run(() => api.patch(`${API}/todos/${t.id}`, { version: t.version, trust: e.target.checked }), tr('Saved'))} />
+              <span>{tr('Trust mode: no approval prompts for tools')}</span>
+              <span className="muted">{tr('On by default. Scheduled runs go unattended, so turn it off if you want to approve each tool call.')}</span>
+            </label>
             <label style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
               <input type="checkbox" checked={!!t.worktree} disabled={busy || !t.project} style={{ width: 'auto', margin: 0, flex: '0 0 auto' }}
                 onChange={(e) => void run(() => api.patch(`${API}/todos/${t.id}`, { version: t.version, worktree: e.target.checked }), tr('Saved'))} />

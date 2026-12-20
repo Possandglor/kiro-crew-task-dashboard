@@ -13,7 +13,7 @@ from kiro_crew.apps.route_registry import AppRoute  # host module, always presen
 from aiohttp import web
 
 from .gateway import Gateway, GatewayError
-from . import live, settings, usage, worktree
+from . import live, prompts, settings, usage, worktree
 from .launcher import generate_draft, launch
 from .store import StoreError, TodoStore, VersionConflict
 
@@ -126,8 +126,17 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
         data = await asyncio.to_thread(usage.for_session, key) if key else None
         return _json({"available": data is not None, **(data or {})})
 
+    def settings_view() -> dict[str, Any]:
+        return {
+            "language": settings.language(),
+            "summary_dir": str(settings.summary_dir()),
+            "summary_dir_default": str(settings.default_summary_dir()),
+            "summary_dir_is_default": not settings.load().get("summary_dir"),
+            "data_dir": str(settings.DATA_DIR),
+        }
+
     async def get_settings(request: web.Request, c: Any) -> web.Response:
-        return _json({"language": settings.language(), "summary_dir": str(settings.summary_dir())})
+        return _json(settings_view())
 
     async def put_settings(request: web.Request, c: Any) -> web.Response:
         data = await _body(request)
@@ -135,14 +144,49 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
             saved = await asyncio.to_thread(settings.save, {k: data[k] for k in ("language", "summary_dir") if k in data})
         except ValueError as exc:
             return _err(400, str(exc), "invalid")
-        return _json({"language": settings.language(), "summary_dir": str(settings.summary_dir()), "saved": sorted(saved)})
+        return _json({**settings_view(), "saved": sorted(saved)})
+
+    def prompt_view(kind: str, lang: str) -> dict[str, Any]:
+        return {
+            "kind": kind, "lang": lang,
+            "text": prompts.template(kind, lang),
+            "default": prompts.DEFAULTS[kind][lang],
+            "custom": prompts.is_custom(kind, lang),
+            "placeholders": prompts.PLACEHOLDERS[kind],
+            "required": prompts.REQUIRED[kind],
+        }
+
+    def prompt_args(request: web.Request) -> tuple[str, str]:
+        kind, lang = request.match_info["kind"], request.match_info["lang"]
+        if kind not in prompts.KINDS or lang not in prompts.DEFAULTS[kind]:
+            raise ValueError("unknown prompt or language")
+        return kind, lang
+
+    async def get_prompt(request: web.Request, c: Any) -> web.Response:
+        try:
+            kind, lang = prompt_args(request)
+        except ValueError as exc:
+            return _err(404, str(exc), "not_found")
+        return _json(prompt_view(kind, lang))
+
+    async def put_prompt(request: web.Request, c: Any) -> web.Response:
+        try:
+            kind, lang = prompt_args(request)
+        except ValueError as exc:
+            return _err(404, str(exc), "not_found")
+        data = await _body(request)
+        try:
+            await asyncio.to_thread(prompts.save_template, kind, lang, str(data.get("text") or ""))
+        except ValueError as exc:
+            return _err(400, str(exc), "invalid")
+        return _json(prompt_view(kind, lang))
 
     async def create(request: web.Request, c: Any) -> web.Response:
         data = await _body(request)
         todo = await asyncio.to_thread(
             _store(c).add, title=str(data.get("title") or ""), description=str(data.get("description") or ""),
             project=str(data.get("project") or ""), jira_key=str(data.get("jira_key") or ""),
-            created_by="user", worktree=bool(data.get("worktree")))
+            created_by="user", worktree=bool(data.get("worktree")), trust=bool(data.get("trust", True)))
         return _json(todo, 201)
 
     async def get_one(request: web.Request, c: Any) -> web.Response:
@@ -154,7 +198,7 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
         if not isinstance(expected, int):
             raise StoreError("version is required")
         fields = {k: v for k, v in data.items()
-                  if k in ("title", "description", "draft_description", "project", "jira_key", "worktree", "after")}
+                  if k in ("title", "description", "draft_description", "project", "jira_key", "worktree", "after", "trust")}
         todo = await asyncio.to_thread(_store(c).update, request.match_info["todo_id"], expected, **fields)
         return _json(todo)
 
@@ -353,6 +397,8 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
     routes = [
         AppRoute("GET", "/health", health),
         AppRoute("GET", "/settings", _wrap(ctx, get_settings)),
+        AppRoute("GET", "/prompts/{kind}/{lang}", _wrap(ctx, get_prompt)),
+        AppRoute("PUT", "/prompts/{kind}/{lang}", _wrap(ctx, put_prompt)),
         AppRoute("GET", base + "/{todo_id}/usage", _wrap(ctx, task_usage)),
         AppRoute("GET", base + "/{todo_id}/session", _wrap(ctx, task_session)),
         AppRoute("GET", "/projects/usage", _wrap(ctx, project_usage)),

@@ -137,6 +137,8 @@ async def launch(gw: Gateway, todo: dict[str, Any], project_name: str = "", prev
     if not key:
         raise GatewayError(0, "creating the session returned no key", "no_key")
     await gw.set_project(key, where[0] if where else project)
-    await gw.trust(key)
+    # Trust is on by default: no approval prompts. A task whose "trust" is off waits for approvals in its session.
+    if todo.get("trust", True):
+        await gw.trust(key)
     await gw.send(key, launch_message(todo, worktree=where, previous=previous), f"launch-{todo['id']}-{secrets.token_hex(3)}")
     return key
