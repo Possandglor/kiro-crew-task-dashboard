@@ -30,3 +30,16 @@ def test_approval_and_questions_are_distinct():
     live.apply(rows, [{"key": "k1", "status": "needs_approval"}, {"key": "k2", "status": "needs_input"},
                       {"key": "k3", "status": "needs_choice"}])
     assert [r["live"] for r in rows] == ["approval", "question", "question"]
+
+
+def test_slot_flags_decide_the_state_and_approval_beats_running():
+    # The real slot row has booleans: a turn parked on an approval keeps running=True.
+    rows = [{"id": "a", "status": "running", "launched_session_id": "k1"},
+            {"id": "b", "status": "running", "launched_session_id": "k2"},
+            {"id": "c", "status": "running", "launched_session_id": "k3"},
+            {"id": "d", "status": "running", "launched_session_id": "k4"}]
+    live.apply(rows, [{"key": "k1", "running": True, "pending_approval": False, "needs_input": False},
+                      {"key": "k2", "running": True, "pending_approval": True},
+                      {"key": "k3", "running": False, "needs_input": True},
+                      {"key": "k4", "running": False, "pending_approval": False, "needs_input": False}])
+    assert [r["live"] for r in rows] == ["working", "approval", "question", "idle"]

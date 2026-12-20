@@ -20,10 +20,10 @@ interface SessionTurn { actor: string; prompt: string; reply: string; time: numb
 interface ProjectUsage { credits: number; turns: number; sessions: number }
 type Live = 'working' | 'approval' | 'question' | 'idle' | 'gone'
 const LIVE_LABEL: Record<Live, string> = {
-  working: 'Thinking', approval: 'Waiting for approval', question: 'Agent asked a question', idle: 'Waiting for you',
+  working: 'Thinking', approval: 'Blocked: needs approval', question: 'Agent asked a question', idle: 'Waiting for you',
   gone: 'Session missing',
 }
-const LIVE_COLOR: Record<Live, string> = { working: '#6c9fff', approval: '#b58cff', question: '#e0b84f', idle: '#4fd1c5', gone: '#8b919c' }
+const LIVE_COLOR: Record<Live, string> = { working: '#6c9fff', approval: '#ec6f6f', question: '#e0b84f', idle: '#4fd1c5', gone: '#8b919c' }
 interface Usage { available: boolean; credits?: number; turns?: number; steps?: number; duration_ms?: number; context_tokens?: number }
 interface Todo {
   id: string; title: string; description: string; draft_description: string; project: string
@@ -118,8 +118,8 @@ function isUnseen(t: Todo): boolean {
 }
 
 function needsAttention(t: Todo): boolean {
-  // An approved task with a pending draft (for example a detail added from the chat) waits for the person too.
-  return (!!t.live && t.live !== 'working') || isUnseen(t) || (!!t.description && !!t.draft_description)
+  // Blocked tasks and sessions wait for the person until they act; an approved task with a pending draft waits too.
+  return t.status === 'blocked' || (!!t.live && t.live !== 'working') || isUnseen(t) || (!!t.description && !!t.draft_description)
 }
 
 function liveColor(t: Todo): string {
@@ -149,6 +149,25 @@ function Chip(props: { label: string; on?: boolean; color?: string; disabled?: b
 function Pill({ status }: { status: Status }) {
   const tr = useT()
   return <span className="pill" style={{ color: STATUS_COLOR[status], borderColor: STATUS_COLOR[status] }}>{tr(STATUS_LABEL[status])}</span>
+}
+
+// Two separate facts: the task's own status, and (for a running task) what its session is doing right now.
+function StatusPills({ todo }: { todo: Todo }) {
+  const tr = useT()
+  const color = LIVE_COLOR[todo.live ?? 'idle']
+  return (
+    <span style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+      <span className="pill" style={{ color: STATUS_COLOR[todo.status], borderColor: STATUS_COLOR[todo.status] }}>{tr(STATUS_LABEL[todo.status])}</span>
+      {todo.live && <span className="pill" title={tr('Session state:')} style={{ color, borderColor: color }}>● {tr(LIVE_LABEL[todo.live])}</span>}
+    </span>
+  )
+}
+
+// Last time anything happened to the task: a status/edit, a note, a session launch, or a session working right now.
+function lastActivity(t: Todo): number {
+  if (t.live === 'working') return Date.now() / 1000
+  const sessionAt = Math.max(0, ...(t.sessions ?? []).map((s) => s.at))
+  return Math.max(t.updated_at ?? 0, sessionAt)
 }
 
 function Progress({ todos }: { todos: Todo[] }) {
@@ -411,9 +430,7 @@ function Home(props: {
         const row = (t: Todo) => (
           <button key={t.id} type="button" className="taskline"
             onClick={() => { void run(() => api.post(`${API}/todos/${t.id}/seen`, {})); onOpenTask(t.project, t.id) }}>
-            <span className="pill" style={{ color: liveColor(t), borderColor: liveColor(t) }}>
-              {t.live ? tr(LIVE_LABEL[t.live]) : tr(STATUS_LABEL[t.status])}
-            </span>
+            <StatusPills todo={t} />
             <span className="tl-title">{t.title}</span>
             <span className="muted">{nameOf(t.project)}</span>
           </button>
@@ -677,7 +694,9 @@ function ProjectPage(props: {
   const shown = filter !== 'running' || liveFilter === 'all' ? byStatus
     : liveFilter === 'working' ? byStatus.filter((t) => t.live === 'working')
     : byStatus.filter((t) => !!t.live && t.live !== 'working')
-  const listed = shown.filter((t) => !query.trim() || t.title.toLowerCase().includes(query.trim().toLowerCase()))
+  const listed = shown
+    .filter((t) => !query.trim() || t.title.toLowerCase().includes(query.trim().toLowerCase()))
+    .sort((a, b) => lastActivity(b) - lastActivity(a))
   const selected = listed.find((t) => t.id === selectedId) ?? listed[0] ?? null
 
   const submit = (e: React.FormEvent) => {
@@ -746,15 +765,14 @@ function ProjectPage(props: {
         </form>
           )}
 
+          <span className="muted">{tr('Latest activity first')}</span>
           <div className="tlist">
             {listed.length === 0 && <span className="muted">{todos.length === 0 ? tr('No tasks yet') : tr('No tasks with this status')}</span>}
             {listed.map((t) => (
               <button key={t.id} type="button" className={`tcard${selected?.id === t.id ? ' sel' : ''}`}
                 style={{ '--accent': accent || '#6c9fff' } as React.CSSProperties} onClick={() => setSelectedId(t.id)}>
                 <span className="tc-top">
-                  <span className="pill" style={{ color: liveColor(t), borderColor: liveColor(t) }}>
-                    {t.live ? tr(LIVE_LABEL[t.live]) : tr(STATUS_LABEL[t.status])}
-                  </span>
+                  <StatusPills todo={t} />
                   {t.jira_key && <span className="muted">{t.jira_key}</span>}
                 </span>
                 <span className="tc-title">{t.title}</span>
@@ -890,9 +908,8 @@ function TaskRow(props: {
   return (
     <div className="row">
       {!detail && <div className="rowline">
-        <button type="button" className="pill" onClick={onToggle}
-          style={{ color: liveColor(t), borderColor: liveColor(t), background: 'transparent', cursor: 'pointer' }}>
-          {t.live ? tr(LIVE_LABEL[t.live]) : tr(STATUS_LABEL[t.status])}
+        <button type="button" onClick={onToggle} style={{ background: 'transparent', border: 'none', padding: 0, cursor: 'pointer' }}>
+          <StatusPills todo={t} />
         </button>
         <span className="title" onClick={onToggle} style={{ flexShrink: 0, maxWidth: 360, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</span>
         <span onClick={onToggle} className="muted"

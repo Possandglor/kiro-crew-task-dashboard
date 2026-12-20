@@ -1,24 +1,38 @@
-"""Live state of a running task's session, from KiroCrew's slot status. Shown next to the task; never stored."""
+"""Live state of a running task's session, from KiroCrew's slot list. Shown next to the task; never stored."""
 
 from __future__ import annotations
 
 from typing import Any
 
-LIVE_BY_SESSION_STATUS = {
-    "running": "working",       # the session is thinking or running a tool
-    "needs_approval": "approval",  # waiting for a tool approval
-    "needs_input": "question",  # the agent asked the user something
-    "needs_choice": "question", # the agent offered options
-    "idle": "idle",             # the turn ended, the agent waits for the user
+# KiroCrew's slot rows carry booleans, not one status string: pending_approval (a rule or the person must approve a
+# tool call; the session is blocked), needs_input / has_options (the agent asked something), running (a turn is in flight).
+# A row with none of them is idle. The old string `status` is still read, so a gateway that sends it keeps working.
+LEGACY_BY_SESSION_STATUS = {
+    "running": "working",
+    "needs_approval": "approval",
+    "needs_input": "question",
+    "needs_choice": "question",
+    "idle": "idle",
 }
+
+
+def session_state(slot: dict[str, Any]) -> str:
+    """The state of one slot row. Blocking on approval wins over everything, then questions, then a running turn."""
+    if slot.get("pending_approval") is True:
+        return "approval"
+    if slot.get("needs_input") is True or slot.get("has_options") is True:
+        return "question"
+    if slot.get("running") is True:
+        return "working"
+    return LEGACY_BY_SESSION_STATUS.get(str(slot.get("status") or ""), "idle")
 
 
 def apply(rows: list[dict[str, Any]], slots: list[Any]) -> None:
     """Set `live` on each running task: its state, or "gone" when KiroCrew no longer has the session (deleted by hand).
     Call it only with a slot list that was read successfully; an unreachable gateway leaves the rows as they are."""
-    by_key = {str(s.get("key") or ""): str(s.get("status") or "idle") for s in slots if isinstance(s, dict)}
+    by_key = {str(s.get("key") or ""): s for s in slots if isinstance(s, dict)}
     for r in rows:
         if r.get("status") != "running" or not r.get("launched_session_id"):
             continue
-        seen = by_key.get(r["launched_session_id"])
-        r["live"] = "gone" if seen is None else LIVE_BY_SESSION_STATUS.get(seen, "idle")
+        slot = by_key.get(r["launched_session_id"])
+        r["live"] = "gone" if slot is None else session_state(slot)
