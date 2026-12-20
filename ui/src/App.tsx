@@ -76,6 +76,9 @@ const CSS = `
 .tdb .bar > span { display: block; height: 100%; background: #6fcf97; }
 .tdb .link { background: none; border: none; color: #8a909c; cursor: pointer; font: inherit; font-size: 12.5px; padding: 0; }
 .tdb .link:hover { color: #e8e8ea; }
+.tdb .back-btn { background: #232834; color: #f2f4f8; border: 1px solid #4a5263; border-radius: 8px; padding: 6px 12px; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.tdb .back-btn:hover { background: #2c3342; border-color: #6c9fff; }
+.tdb .pp-head { position: sticky; top: 0; z-index: 5; background: #16181e; padding: 10px 0; }
 .tdb .danger { color: #ec6f6f; }
 .tdb .row { display: grid; gap: 0; background: #161920; border: 1px solid #262a33; border-radius: 10px; }
 .tdb .row:hover { border-color: #3d4350; }
@@ -93,7 +96,7 @@ const CSS = `
 .tdb .tl-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tdb .pp-layout { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 20px; align-items: start; }
 @media (max-width: 900px) { .tdb .pp-layout { grid-template-columns: minmax(0, 1fr); } }
-.tdb .pp-side { display: grid; gap: 14px; min-width: 0; position: sticky; top: 12px; }
+.tdb .pp-side { display: grid; gap: 14px; min-width: 0; position: sticky; top: 72px; }
 .tdb .pp-main { min-width: 0; }
 .tdb .tlist { display: grid; gap: 8px; max-height: 60vh; overflow-y: auto; padding-right: 2px; }
 .tdb .tcard { text-align: left; display: grid; gap: 6px; padding: 10px 12px; background: #161920; border: 1px solid #262a33; border-radius: 10px; color: inherit; cursor: pointer; font: inherit; min-width: 0; }
@@ -692,8 +695,8 @@ function ProjectPage(props: {
         <ProjectSettings api={api} run={run} project={meta} home={home} taskCount={todos.length}
           onClose={() => setSettingsOpen(false)} onMoved={onPathChange} onDeleted={onBack} />
       )}
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 14, flexWrap: 'wrap' }}>
-        <button type="button" className="link" onClick={onBack}>{tr('← All projects')}</button>
+      <div className="pp-head" style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+        <button type="button" className="back-btn" onClick={onBack}>{tr('← All projects')}</button>
         <span style={{ fontSize: 20, fontWeight: 600, color: accent }}>{meta?.icon ? `${meta.icon} ` : ''}{name}</span>
         {projectKey !== STANDALONE && <span className="muted">{shortPath(projectKey, home)}</span>}
         {projectKey !== STANDALONE && spend && spend.sessions > 0 && (
