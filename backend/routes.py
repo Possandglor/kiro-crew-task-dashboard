@@ -15,6 +15,7 @@ from aiohttp import web
 from .gateway import Gateway, GatewayError
 from . import live, prompts, settings, summaries, usage, worktree
 from .slots_cache import SlotsCache
+from .facts.service import FactsService, is_stale
 from .launcher import generate_draft, launch
 from .store import StoreError, TodoStore, VersionConflict
 
@@ -72,6 +73,16 @@ async def _attach_live(rows: list[dict[str, Any]], c: Any) -> None:
         return
     if slots is not None:
         live.apply(rows, slots)
+
+
+_facts_service: FactsService | None = None
+
+
+def _facts(c: Any) -> FactsService:
+    global _facts_service
+    if _facts_service is None:
+        _facts_service = FactsService(c.data_dir)
+    return _facts_service
 
 
 def _store(ctx: Any) -> TodoStore:
@@ -139,6 +150,17 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
         key = todo.get("launched_session_id") or ""
         data = await asyncio.to_thread(usage.for_session, key) if key else None
         return _json({"available": data is not None, **(data or {})})
+
+    async def task_facts(request: web.Request, c: Any) -> web.Response:
+        """Git, merge request and Jira facts for debugging. Answers from the cache at once; a network refresh
+        runs in the background when something is stale or refresh=true is given."""
+        todo = await asyncio.to_thread(_store(c).get, request.match_info["todo_id"])
+        service = _facts(c)
+        facts = await asyncio.to_thread(service.view, todo)
+        stale = is_stale(facts)
+        if stale or request.query.get("refresh") == "true":
+            service.refresh_in_background(todo)
+        return _json({**facts, "stale": stale, "refreshing": service.is_running(str(todo.get("id") or ""))})
 
     def settings_view() -> dict[str, Any]:
         return {
@@ -429,6 +451,7 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
         AppRoute("PUT", "/prompts/{kind}/{lang}", _wrap(ctx, put_prompt)),
         AppRoute("GET", base + "/{todo_id}/usage", _wrap(ctx, task_usage)),
         AppRoute("GET", base + "/{todo_id}/session", _wrap(ctx, task_session)),
+        AppRoute("GET", base + "/{todo_id}/facts", _wrap(ctx, task_facts)),
         AppRoute("GET", "/projects/usage", _wrap(ctx, project_usage)),
         AppRoute("GET", "/summaries", _wrap(ctx, summary_files)),
         AppRoute("GET", "/file", _wrap(ctx, markdown_file)),
