@@ -14,6 +14,7 @@ from aiohttp import web
 
 from .gateway import Gateway, GatewayError
 from . import live, prompts, settings, summaries, usage, worktree
+from .slots_cache import SlotsCache
 from .launcher import generate_draft, launch
 from .store import StoreError, TodoStore, VersionConflict
 
@@ -46,18 +47,31 @@ async def _project_name(ctx: Any, project: str) -> str:
     return ""
 
 
+_slots_cache: SlotsCache | None = None
+
+
+def _slots(c: Any) -> SlotsCache:
+    """One cache per process: the list must not wait for KiroCrew's slot list on every poll."""
+    global _slots_cache
+    if _slots_cache is None:
+        _slots_cache = SlotsCache(lambda: _gateway(c).slots())
+    return _slots_cache
+
+
 async def _attach_live(rows: list[dict[str, Any]], c: Any) -> None:
-    """Add `live` to running tasks whose session KiroCrew knows. A busy or unreachable gateway leaves the list as it is."""
+    """Add `live` to running tasks whose session KiroCrew knows. A slow, busy or unreachable gateway leaves the list
+    as it is, and the list does not wait for it longer than SlotsCache's wait."""
     if not any(r.get("status") == "running" and r.get("launched_session_id") for r in rows):
         return
     try:
-        slots = await _gateway(c).slots()
+        slots = await _slots(c).get()
     except Exception as exc:  # the list must still load
         logger = getattr(c, "logger", None)
         if logger:
             logger.info("task-dashboard: live session state unavailable: %s", exc)
         return
-    live.apply(rows, slots)
+    if slots is not None:
+        live.apply(rows, slots)
 
 
 def _store(ctx: Any) -> TodoStore:
