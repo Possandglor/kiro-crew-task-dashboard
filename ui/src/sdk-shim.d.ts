@@ -14,7 +14,10 @@ declare module '@kirocrew/app-sdk' {
   export function useNotify(): (message: string, opts?: { type?: 'success' | 'error' | 'info' }) => void
   export function useAppInfo(): { name: string; active?: boolean; enabled?: boolean }
   export function useNavBadge(): (count: number) => void
-  export const ChatEmbed: ComponentType<{ slotKey: string; frameless?: boolean; startAtBottom?: boolean }>
+  export const ChatEmbed: ComponentType<{
+    slotKey: string; frameless?: boolean; startAtBottom?: boolean
+    onFileOpen?: (path: string, opts?: { line?: number; endLine?: number }) => void
+  }>
 }
 
 declare module '@kirocrew/app-sdk/ui' {

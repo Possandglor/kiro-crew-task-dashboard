@@ -13,7 +13,7 @@ from kiro_crew.apps.route_registry import AppRoute  # host module, always presen
 from aiohttp import web
 
 from .gateway import Gateway, GatewayError
-from . import live, prompts, settings, usage, worktree
+from . import live, prompts, settings, summaries, usage, worktree
 from .launcher import generate_draft, launch
 from .store import StoreError, TodoStore, VersionConflict
 
@@ -394,6 +394,20 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
                                         draft_description="")
         return _json(saved)
 
+    async def summary_files(request: web.Request, c: Any) -> web.Response:
+        folder = settings.summary_dir()
+        rows = await asyncio.to_thread(summaries.list_files, folder)
+        return _json({"dir": str(folder), "files": rows})
+
+    async def markdown_file(request: web.Request, c: Any) -> web.Response:
+        try:
+            data = await asyncio.to_thread(summaries.read_markdown, request.query.get("path", ""))
+        except ValueError as exc:
+            return _err(400, str(exc), "invalid")
+        except FileNotFoundError:
+            return _err(404, "no such file", "not_found")
+        return _json(data)
+
     routes = [
         AppRoute("GET", "/health", health),
         AppRoute("GET", "/settings", _wrap(ctx, get_settings)),
@@ -402,6 +416,8 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
         AppRoute("GET", base + "/{todo_id}/usage", _wrap(ctx, task_usage)),
         AppRoute("GET", base + "/{todo_id}/session", _wrap(ctx, task_session)),
         AppRoute("GET", "/projects/usage", _wrap(ctx, project_usage)),
+        AppRoute("GET", "/summaries", _wrap(ctx, summary_files)),
+        AppRoute("GET", "/file", _wrap(ctx, markdown_file)),
         AppRoute("PUT", "/settings", _wrap(ctx, put_settings)),
         AppRoute("GET", base, _wrap(ctx, list_todos)),
         AppRoute("POST", base, _wrap(ctx, create)),

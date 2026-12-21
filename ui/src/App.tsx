@@ -1,6 +1,6 @@
 import { ChatEmbed, useAppApi, useAppInfo, useNavBadge, useNavigate, useNotify } from '@kirocrew/app-sdk'
 import { Btn, EmptyState, MarkdownRenderer } from '@kirocrew/app-sdk/ui'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { LANGS, LangContext, translate, useT, type Lang, type T } from './i18n'
 
 const API = '/api/apps/task-dashboard'
@@ -44,6 +44,23 @@ type Run = (fn: () => Promise<unknown>, ok?: string) => Promise<void>
 type Api = ReturnType<typeof useAppApi>
 
 const LAST_KEY = 'tdb.lastProject'
+const PANEL_KEY = 'tdb.summaryPanel'
+// A Markdown file named by a chat's file link opens in the side panel through this.
+const OpenFileContext = createContext<(path: string) => void>(() => {})
+
+// Publishes the element's height as a CSS variable on the app root, so sticky bars below it can stack under it.
+function useStickyHeight(ref: { current: HTMLElement | null }, prop: string) {
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const host = el.closest('.tdb') as HTMLElement | null
+    const apply = () => host?.style.setProperty(prop, `${el.offsetHeight}px`)
+    apply()
+    const ro = new ResizeObserver(apply)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [ref, prop])
+}
 const CSS = `
 .tdb-credit { text-align: center; font-size: 11px; opacity: .4; padding-top: 8px; user-select: none; }
 .tdb { color: #e8e8ea; font-size: 14px; max-width: 100%; overflow-wrap: anywhere; }
@@ -78,7 +95,9 @@ const CSS = `
 .tdb .link:hover { color: #e8e8ea; }
 .tdb .back-btn { background: #232834; color: #f2f4f8; border: 1px solid #4a5263; border-radius: 8px; padding: 6px 12px; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .tdb .back-btn:hover { background: #2c3342; border-color: #6c9fff; }
-.tdb .pp-head { position: sticky; top: 0; z-index: 5; background: #16181e; padding: 10px 0; }
+.tdb .pp-head { position: sticky; top: var(--tdb-top-h, 0px); z-index: 5; background: #16181e; padding: 10px 0; }
+.tdb .detail-head { position: sticky; top: calc(var(--tdb-top-h, 0px) + var(--pp-head-h, 0px)); z-index: 4; background: #161920; }
+.tdb .tdb-top { position: sticky; top: 0; z-index: 6; background: #16181e; margin: 0 -24px; padding: 10px 24px; }
 .tdb .danger { color: #ec6f6f; }
 .tdb .row { display: grid; gap: 0; background: #161920; border: 1px solid #262a33; border-radius: 10px; }
 .tdb .row:hover { border-color: #3d4350; }
@@ -96,7 +115,7 @@ const CSS = `
 .tdb .tl-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tdb .pp-layout { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 20px; align-items: start; }
 @media (max-width: 900px) { .tdb .pp-layout { grid-template-columns: minmax(0, 1fr); } }
-.tdb .pp-side { display: grid; gap: 14px; min-width: 0; position: sticky; top: 72px; }
+.tdb .pp-side { display: grid; gap: 14px; min-width: 0; position: sticky; top: calc(var(--tdb-top-h, 0px) + var(--pp-head-h, 0px) + 12px); }
 .tdb .pp-main { min-width: 0; }
 .tdb .tlist { display: grid; gap: 8px; max-height: 60vh; overflow-y: auto; padding-right: 2px; }
 .tdb .tcard { text-align: left; display: grid; gap: 6px; padding: 10px 12px; background: #161920; border: 1px solid #262a33; border-radius: 10px; color: inherit; cursor: pointer; font: inherit; min-width: 0; }
@@ -221,6 +240,22 @@ export default function TaskDashboardApp() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [appSettingsOpen, setAppSettingsOpen] = useState(false)
+  const [panelOpen, setPanelOpen] = useState<boolean>(() => {
+    try { return localStorage.getItem(PANEL_KEY) === '1' } catch { return false }
+  })
+  const [filePath, setFilePath] = useState<string | null>(null)
+  const topRef = useRef<HTMLDivElement>(null)
+  useStickyHeight(topRef, '--tdb-top-h')
+  const openFile = useCallback((path: string) => {
+    setFilePath(path)
+    setPanelOpen(true)
+    try { localStorage.setItem(PANEL_KEY, '1') } catch { /* no storage */ }
+  }, [])
+  const togglePanel = () => {
+    const next = !panelOpen
+    setPanelOpen(next)
+    try { localStorage.setItem(PANEL_KEY, next ? '1' : '0') } catch { /* no storage */ }
+  }
 
   const refresh = useCallback(async () => {
     try {
@@ -260,9 +295,10 @@ export default function TaskDashboardApp() {
 
   return (
     <LangContext.Provider value={{ lang, t: tr }}>
+    <OpenFileContext.Provider value={openFile}>
     <div className="tdb" style={{ padding: '4px 24px 24px', display: 'grid', gap: 16, width: '100%', boxSizing: 'border-box' }}>
       <style>{CSS}</style>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+      <div ref={topRef} className="tdb-top" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
         <span style={{ fontSize: 22, fontWeight: 650, letterSpacing: '-0.01em' }}>Task Dashboard</span>
         <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <span className="muted">{tr('Language')}</span>
@@ -273,6 +309,9 @@ export default function TaskDashboardApp() {
         }}>
           {LANGS.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
         </select>
+        <button type="button" className="link" onClick={togglePanel} aria-pressed={panelOpen}
+          title={tr(panelOpen ? 'Hide summary files' : 'Show summary files')}
+          aria-label={tr(panelOpen ? 'Hide summary files' : 'Show summary files')} style={{ fontSize: 16, lineHeight: 1 }}>📄</button>
         <button type="button" className="link" title={tr('Application settings')} aria-label={tr('Application settings')}
           onClick={() => setAppSettingsOpen(true)} style={{ fontSize: 18, lineHeight: 1 }}>⚙</button>
         </span>
@@ -282,6 +321,8 @@ export default function TaskDashboardApp() {
           onClose={() => setAppSettingsOpen(false)}
           onSaved={(next) => { setLang(next); setAppSettingsOpen(false) }} />
       )}
+      <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start', minWidth: 0 }}>
+      <div style={{ flex: 1, minWidth: 0, display: 'grid', gap: 16 }}>
       {error && <div className="danger">{tr('Could not load data: {error}', { error })}</div>}
       {openKey === null ? (
         <Home todos={todos} projects={projects} home={home} busy={busy} run={run} api={api} onOpen={setOpenKey}
@@ -302,8 +343,104 @@ export default function TaskDashboardApp() {
           initialTaskId={pending && pending.key === openKey ? pending.id : null}
         />
       )}
+      </div>
+      {panelOpen && <SummaryPanel api={api} onClose={togglePanel} filePath={filePath} onFilePath={setFilePath} />}
+      </div>
     </div>
+    </OpenFileContext.Provider>
     </LangContext.Provider>
+  )
+}
+
+// ---------------------------------------------------------------- right side panel: Markdown files
+
+interface SummaryFile { name: string; size: number; modified: number }
+interface SummaryList { dir: string; files: SummaryFile[] }
+interface MarkdownFile { name: string; path: string; size: number; truncated: boolean; content: string }
+
+// Shows one Markdown file (picked from the summary list or named by a chat's file link) or the summary list.
+// It only reads; the summary folder is set in settings.
+function SummaryPanel(props: { api: Api; onClose: () => void; filePath: string | null; onFilePath: (path: string | null) => void }) {
+  const { api, onClose, filePath, onFilePath } = props
+  const tr = useT()
+  const [list, setList] = useState<SummaryList | null>(null)
+  const [doc, setDoc] = useState<MarkdownFile | null>(null)
+  const [listError, setListError] = useState('')
+  const [fileError, setFileError] = useState('')
+
+  const loadList = useCallback(async () => {
+    try {
+      setList(await api.get<SummaryList>(`${API}/summaries`))
+      setListError('')
+    } catch (e) {
+      setListError(errText(e))
+    }
+  }, [api])
+
+  useEffect(() => {
+    void loadList()
+    const t = setInterval(() => void loadList(), 10000)
+    return () => clearInterval(t)
+  }, [loadList])
+
+  useEffect(() => {
+    setDoc(null)
+    setFileError('')
+    if (filePath === null) return
+    let alive = true
+    api.get<MarkdownFile>(`${API}/file?path=${encodeURIComponent(filePath)}`)
+      .then((d) => { if (alive) setDoc(d) })
+      .catch((e) => { if (alive) setFileError(errText(e)) })
+    return () => { alive = false }
+  }, [api, filePath])
+
+  const when = (sec: number) => new Date(sec * 1000).toLocaleString()
+
+  return (
+    <aside aria-label={tr('Summary files')} style={{
+      width: 380, maxWidth: '45%', flex: '0 0 auto', position: 'sticky', top: 'calc(var(--tdb-top-h, 56px) + 8px)', maxHeight: 'calc(100vh - var(--tdb-top-h, 56px) - 16px)',
+      display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0, boxSizing: 'border-box',
+      border: '1px solid #2a2e37', borderRadius: 10, padding: 12, background: '#1b1e25',
+    }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+        <span style={{ fontWeight: 600 }}>{tr('Summary files')}</span>
+        <button type="button" className="link" onClick={onClose} title={tr('Hide summary files')}
+          aria-label={tr('Hide summary files')} style={{ fontSize: 18, lineHeight: 1 }}>×</button>
+      </div>
+      {listError && <div className="danger">{listError}</div>}
+      {filePath !== null ? (
+        <>
+          <div>
+            <button type="button" className="link" onClick={() => onFilePath(null)}>← {tr('Back to the list')}</button>
+          </div>
+          {fileError && <div className="danger">{tr('Could not open the file: {error}', { error: fileError })}</div>}
+          {doc && <div className="muted" style={{ fontSize: 11, overflowWrap: 'anywhere' }}>{doc.path}</div>}
+          {doc && doc.truncated && <div className="muted">{tr('Only the first part is shown: the file is larger than 512 KB.')}</div>}
+          {doc && (
+            <div style={{ overflowY: 'auto', minHeight: 0, lineHeight: 1.55, overflowWrap: 'anywhere' }}>
+              <MarkdownRenderer content={doc.content} />
+            </div>
+          )}
+        </>
+      ) : list && list.files.length === 0 ? (
+        <div className="muted">{tr('No summary files yet. They appear here when a session finishes.')}</div>
+      ) : (
+        <ul style={{ listStyle: 'none', margin: 0, padding: 0, overflowY: 'auto', minHeight: 0, display: 'grid', gap: 4 }}>
+          {(list?.files ?? []).map((f) => (
+            <li key={f.name}>
+              <button type="button" className="link" onClick={() => onFilePath(`${list?.dir ?? ''}/${f.name}`)} style={{
+                display: 'block', width: '100%', textAlign: 'left', padding: '6px 8px', borderRadius: 6,
+                color: '#e8e8ea', overflowWrap: 'anywhere',
+              }}>
+                <div>{f.name}</div>
+                <div className="muted">{when(f.modified)}</div>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {list && filePath === null && <div className="muted" style={{ fontSize: 11, overflowWrap: 'anywhere' }}>{tr('Folder: {dir}', { dir: list.dir })}</div>}
+    </aside>
   )
 }
 
@@ -872,6 +1009,8 @@ function ProjectPage(props: {
   const [text, setText] = useState('')
   const [jira, setJira] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(initialTaskId ?? null)
+  const headRef = useRef<HTMLDivElement>(null)
+  useStickyHeight(headRef, '--pp-head-h')
   useEffect(() => {
     if (projectKey === STANDALONE) return
     let alive = true
@@ -908,7 +1047,7 @@ function ProjectPage(props: {
         <ProjectSettings api={api} run={run} project={meta} home={home} taskCount={todos.length}
           onClose={() => setSettingsOpen(false)} onMoved={onPathChange} onDeleted={onBack} />
       )}
-      <div className="pp-head" style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+      <div ref={headRef} className="pp-head" style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
         <button type="button" className="back-btn" onClick={onBack}>{tr('← All projects')}</button>
         <span style={{ fontSize: 20, fontWeight: 600, color: accent }}>{meta?.icon ? `${meta.icon} ` : ''}{name}</span>
         {projectKey !== STANDALONE && <span className="muted">{shortPath(projectKey, home)}</span>}
@@ -1013,6 +1152,7 @@ function TaskRow(props: {
   const [note, setNote] = useState('')
   const [when, setWhen] = useState('')
   const [moving, setMoving] = useState(false)
+  const openFile = useContext(OpenFileContext)
 
   useEffect(() => { setDraft(t.draft_description || t.description) }, [t.draft_description, t.description])
   useEffect(() => {
@@ -1245,7 +1385,7 @@ function TaskRow(props: {
               )}
               {detail && (
                 <div style={{ height: 420, display: 'flex', flexDirection: 'column', border: '1px solid #262a33', borderRadius: 8, overflow: 'hidden' }}>
-                  <ChatEmbed slotKey={t.launched_session_id} frameless startAtBottom />
+                  <ChatEmbed slotKey={t.launched_session_id} frameless startAtBottom onFileOpen={(path) => openFile(path)} />
                 </div>
               )}
               {(t.sessions ?? []).length > 1 && (
