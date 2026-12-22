@@ -16,6 +16,7 @@ from .gateway import Gateway, GatewayError
 from . import live, prompts, settings, summaries, usage, verification, worktree
 from .slots_cache import SlotsCache
 from .facts.service import FactsService, is_stale, shared
+from .plans.routes import plan_routes
 from .verifier import criteria_list, split_criteria
 from .launcher import generate_draft, launch
 from .store import StoreError, TodoStore, VersionConflict
@@ -515,5 +516,6 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
         AppRoute("PATCH", "/projects", _wrap(ctx, update_project_route)),
         AppRoute("PUT", "/projects/order", _wrap(ctx, reorder_projects)),
     ]
+    routes += plan_routes(ctx)  # the "План" tab: /plan/*
     ctx.logger.info("task-dashboard: %d routes registered", len(routes))
     return routes

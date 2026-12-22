@@ -120,10 +120,11 @@ class Gateway:
     async def slots(self) -> list[dict[str, Any]]:
         return rows(await self.request("GET", "/api/chat/slots"), "slots")
 
-    async def create_slot(self, *, name: str, title: str, folder_id: str) -> dict[str, Any]:
+    async def create_slot(self, *, name: str, title: str, folder_id: str, memory_mode: str = "persistent") -> dict[str, Any]:
         # No model and no agent: the Kiro Crew defaults ("auto" model, default agent).
+        # memory_mode "temporary": no memory reads or writes, and the session can be deleted after its answer.
         data = await self.request("POST", "/api/chat/slots",
-                                  body={"name": name, "title": title, "folder_id": folder_id})
+                                  body={"name": name, "title": title, "folder_id": folder_id, "memory_mode": memory_mode})
         return data if isinstance(data, dict) else {}
 
     async def set_project(self, key: str, project: str) -> None:
@@ -135,6 +136,10 @@ class Gateway:
     async def send(self, key: str, message: str, send_id: str) -> None:
         await self.request("POST", "/api/chat", params={"ws": 1},
                            body={"slot": key, "message": message, "meta": {"sendId": send_id}})
+
+    async def stop(self, key: str) -> None:
+        """Stop the turn that is running in the session (the same as the Stop button in the chat)."""
+        await self.request("POST", f"/api/chat/slots/{q(key)}/stop", body={})
 
     async def messages(self, key: str, limit: int = 200) -> list[dict[str, Any]]:
         data = await self.request("GET", f"/api/chat/slots/{q(key)}", params={"limit": limit})

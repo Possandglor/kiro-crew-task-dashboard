@@ -30,7 +30,7 @@ class _Gw:
 
 
 def _stub(monkeypatch, reply=None, error=None):
-    async def fake_ask(gw, todo, project_name, prompt, timeout, **kw):
+    async def fake_ask(gw, **kw):
         if error is not None:
             raise error
         return reply
@@ -103,9 +103,9 @@ def test_closed_while_checking_keeps_the_person_outcome(store, monkeypatch, tmp_
     todo = _todo_with_criteria(store)
     verification.request_done(store, todo["id"], todo["version"])
 
-    async def ask_then_force(gw, t, project_name, prompt, timeout, **kw):
-        cur = store.get(t["id"])
-        verification.force_done(store, t["id"], cur["version"], "проверено вручную")
+    async def ask_then_force(gw, **kw):
+        cur = store.get(todo["id"])
+        verification.force_done(store, todo["id"], cur["version"], "проверено вручную")
         return _verdicts((1, "fail"), (2, "fail"), (3, "fail"))
     monkeypatch.setattr(verification, "ask_session", ask_then_force)
     from backend import facts

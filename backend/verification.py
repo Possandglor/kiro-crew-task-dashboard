@@ -111,7 +111,9 @@ async def run(data_dir: Any, make_gateway: Callable[[], Gateway], todo_id: str) 
     project_name = names.get(todo.get("project") or "", "")
 
     async def ask(prompt: str) -> str:
-        return await ask_session(gw, todo, project_name, prompt, VERIFY_TIMEOUT_S)
+        return await ask_session(gw, project=todo.get("project") or "", title=f"Перевірка: {todo['title']}",
+                                 message=prompt, timeout=VERIFY_TIMEOUT_S, project_name=project_name,
+                                 by_name=not todo.get("project"))
 
     verdict = await verify(criteria, facts_now, context, launch=ask)
     status, reason = decide(verdict)
