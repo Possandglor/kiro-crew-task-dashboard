@@ -25,6 +25,7 @@ ACTIVITY_ATTR = "_Trackingactivity_"
 MAX_ROWS = 300
 _WEEK_RE = re.compile(r"(\d{4})-W(\d{2})")
 _KEY_RE = re.compile(r"[A-Z][A-Z0-9]+-\d+")
+_UUID_RE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 _write_lock = threading.Lock()  # one write at a time: a double click must not log the same rows twice
 
 
@@ -206,12 +207,22 @@ def draft(data_dir: Path | str, monday: date) -> dict[str, Any]:
     logged, error = read_logged(monday)
     result = build_week(todos, monday, settings.routine(), logged, activity=settings.routine_activity())
     result["in_progress"] = in_progress(todos, monday)
+    result["monday"] = monday.isoformat()
     if error:
         result["warnings"].insert(0, {"code": "jt_read_failed", "error": error})
     return result
 
 
 # -- jt: writes ----------------------------------------------------------------------------------
+
+def activities() -> tuple[list[str], str]:
+    """Tempo activity names for the activity select (`jt activities`, one per line). UUID-only lines are dropped."""
+    ok, out = _run(["jt", "activities"])
+    if not ok:
+        return [], out
+    names = (line.strip() for line in out.splitlines())
+    return list(dict.fromkeys(n for n in names if n and not _UUID_RE.fullmatch(n))), ""
+
 
 def clean_rows(raw: Any, monday: date) -> list[dict[str, Any]]:
     """Validate the rows the page sends back: a workday of this week, a Jira key, 1..480 minutes, an activity."""
@@ -256,28 +267,29 @@ def _jt_reported_error(out: str) -> bool:
     return isinstance(payload, dict) and payload.get("ok") is False
 
 
-def write_week(monday: date, rows: list[dict[str, Any]]) -> tuple[int, dict[str, Any]]:
+def write_week(monday: date, rows: list[dict[str, Any]]) -> dict[str, Any]:
     """Dry-run every row, then write them one by one. Stops at the first failure and says which rows were written.
 
-    Returns (HTTP status, answer). Runs in a worker thread (blocking subprocess calls).
+    The answer always has "ok": a stop is an answer with ok false and a code (the page shows it), not an HTTP error.
+    Runs in a worker thread (blocking subprocess calls).
     """
     with _write_lock:
         logged, error = read_logged(monday)
         if error:
-            return 502, {"ok": False, "code": "jt_read_failed", "error": error, "written": []}
+            return {"ok": False, "code": "jt_read_failed", "error": error, "written": []}
         already = [r for r in rows if any(w["key"] == r["key"] and w["date"] == r["date"] for w in logged)]
         if already:
-            return 409, {"ok": False, "code": "already_logged", "rows": already, "written": []}
+            return {"ok": False, "code": "already_logged", "rows": already, "written": []}
         for row in rows:
             ok, out = _run(_argv(row, dry=True))
             if not ok:
-                return 502, {"ok": False, "code": "dry_run_failed", "failed": row, "error": out, "written": []}
+                return {"ok": False, "code": "dry_run_failed", "failed": row, "error": out, "written": []}
         written: list[dict[str, Any]] = []
         for row in rows:
             ok, out = _run(_argv(row, dry=False))
             if ok and _jt_reported_error(out):
                 ok, out = False, "jt reported an error"
             if not ok:
-                return 502, {"ok": False, "code": "write_failed", "failed": row, "error": out, "written": written}
+                return {"ok": False, "code": "write_failed", "failed": row, "error": out, "written": written}
             written.append(row)
-    return 200, {"ok": True, "written": written}
+    return {"ok": True, "written": written}

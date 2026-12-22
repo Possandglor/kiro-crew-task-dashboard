@@ -554,13 +554,17 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
             rows = timesheet.clean_rows(data.get("rows"), monday)
         except timesheet.WeekError as exc:
             return _err(400, str(exc), "invalid")
-        status, answer = await asyncio.to_thread(timesheet.write_week, monday, rows)
-        return _json(answer, status)
+        return _json(await asyncio.to_thread(timesheet.write_week, monday, rows))
+
+    async def week_activities(request: web.Request, c: Any) -> web.Response:
+        names, error = await asyncio.to_thread(timesheet.activities)
+        return _json({"activities": names, "error": error})
 
     routes = [
         AppRoute("GET", "/health", health),
         AppRoute("GET", "/timesheet/week-draft", _wrap(ctx, week_draft)),
         AppRoute("POST", "/timesheet/week-draft/write", _wrap(ctx, week_draft_write)),
+        AppRoute("GET", "/timesheet/activities", _wrap(ctx, week_activities)),
         AppRoute("GET", "/settings", _wrap(ctx, get_settings)),
         AppRoute("GET", "/prompts/{kind}/{lang}", _wrap(ctx, get_prompt)),
         AppRoute("PUT", "/prompts/{kind}/{lang}", _wrap(ctx, put_prompt)),

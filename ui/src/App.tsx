@@ -3,6 +3,7 @@ import { Btn, EmptyState, MarkdownRenderer } from '@kirocrew/app-sdk/ui'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { LANGS, LangContext, translate, useT, type Lang, type T } from './i18n'
 import { PlanView } from './plan/PlanView'
+import { TimeDraft } from './time/TimeDraft'
 
 const API = '/api/apps/task-dashboard'
 const STANDALONE = '' // tasks without a project folder ("Точечные задачи")
@@ -397,7 +398,7 @@ export default function TaskDashboardApp() {
     try { return localStorage.getItem(LAST_KEY) } catch { return null }
   })
   const [loaded, setLoaded] = useState(false)
-  const [tab, setTab] = useState<'tasks' | 'plan'>('tasks')
+  const [tab, setTab] = useState<'tasks' | 'plan' | 'time'>('tasks')
   const [gateway, setGateway] = useState<string>('ok')
   const [pending, setPending] = useState<{ key: string; id: string } | null>(null)
   const setOpenKey = useCallback((k: string | null) => {
@@ -478,6 +479,8 @@ export default function TaskDashboardApp() {
             onClick={() => setTab('tasks')}>{tr('Tasks')}</button>
           <button type="button" className={`chip${tab === 'plan' ? ' on' : ''}`} aria-pressed={tab === 'plan'}
             onClick={() => setTab('plan')}>{tr('Plan')}</button>
+          <button type="button" className={`chip${tab === 'time' ? ' on' : ''}`} aria-pressed={tab === 'time'}
+            onClick={() => setTab('time')}>{tr('Time')}</button>
         </span>
         <span className="muted">{tr('Language')}</span>
         <select value={lang} onChange={(e) => {
@@ -499,7 +502,7 @@ export default function TaskDashboardApp() {
           onClose={() => setAppSettingsOpen(false)}
           onSaved={(next) => { setLang(next); setAppSettingsOpen(false) }} />
       )}
-      {tab === 'plan' ? <PlanView /> : (
+      {tab === 'plan' ? <PlanView /> : tab === 'time' ? <TimeDraft /> : (
       <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start', minWidth: 0 }}>
       <div style={{ flex: 1, minWidth: 0, display: 'grid', gap: 16 }}>
       {error && <div className="danger">{tr('Could not load data: {error}', { error })}</div>}
