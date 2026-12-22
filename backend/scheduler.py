@@ -57,11 +57,13 @@ def due_now(todos: list[dict[str, Any]], by_id: dict[str, dict[str, Any]], now: 
 
 class Scheduler:
     def __init__(self, ctx: Any, *, now: Callable[[], float] = time.time, interval: float = INTERVAL_S,
-                 make_gateway: Callable[[Any], Gateway] | None = None) -> None:
+                 make_gateway: Callable[[Any], Gateway] | None = None, delivery: Any = None) -> None:
         self.ctx = ctx
         self.now = now
         self.interval = interval
         self._make_gateway = make_gateway or self._default_gateway
+        # The delivery snapshot service (facts.service.FactsService). None: no daily refresh.
+        self.delivery = delivery
         self._task: asyncio.Task | None = None
 
     @staticmethod
@@ -98,6 +100,10 @@ class Scheduler:
         store = TodoStore(self.ctx.data_dir)
         due_at = self.now()
         todos = await asyncio.to_thread(store.list)
+        if self.delivery is not None and self.delivery.snapshot_due(due_at):
+            # Once a day the delivery snapshot is refreshed in the background, so the task list has fresh badges.
+            projects = [p["path"] for p in await asyncio.to_thread(store.project_index)]
+            self.delivery.refresh_snapshot_in_background(todos, projects)
         by_id = {t["id"]: t for t in todos}
         due = due_now(todos, by_id, due_at)
         launched: list[str] = []

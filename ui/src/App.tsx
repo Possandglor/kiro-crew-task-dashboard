@@ -32,18 +32,32 @@ interface Todo {
   sessions?: { key: string; at: number }[]
   updated_at?: number; seen_at?: number | null
   worktree?: boolean; trust?: boolean; after?: string; worktree_path?: string; worktree_branch?: string
+  delivery?: Delivery | null
 }
 
 interface WorktreeInfo { path: string; branch?: string; exists?: boolean; dirty?: boolean; ahead?: number }
 interface Project { path: string; name: string; color: string; icon: string }
 const PROJECT_COLORS = ['#6c9fff', '#6fcf97', '#e0b84f', '#ec6f6f', '#b58cff', '#4fd1c5', '#f08c5a', '#8b919c']
 const PROJECT_ICONS = ['📁', '🚀', '🛠', '📊', '🧪', '📦', '🎯', '🌐', '🔒', '📚', '⚙️', '💡']
-interface ListResponse { todos: Todo[]; projects: Project[]; home: string; language?: Lang }
+type Stage = 'no_branch' | 'dirty' | 'unpushed' | 'pushed_no_mr' | 'mr_open' | 'in_develop' | 'in_main'
+interface Delivery { stage: Stage; warnings: string[]; key: string; jira_status: string | null; collected_at: number }
+interface DeliveryState { updated_at: number | null; running: boolean; projects: Record<string, { not_repo: boolean }> }
+interface BranchFacts {
+  branch: string; dirty: boolean; unpushed: number | null; pushed: boolean; in_develop: boolean; in_main: boolean
+  mr: { state: string; url: string; target: string; error: string }
+}
+interface FactsView {
+  key: string; repos: { name: string; path: string; branches: BranchFacts[] }[]; not_repo: boolean
+  jira: { status: string | null; error: string } | null; delivery: { stage: Stage; warnings: string[] }
+  stale: boolean; refreshing: boolean; errors: string[]
+}
+interface ListResponse { todos: Todo[]; projects: Project[]; home: string; language?: Lang; delivery: DeliveryState }
 interface DirListing { path: string; home: string; parent: string | null; dirs: string[] }
 type Run = (fn: () => Promise<unknown>, ok?: string) => Promise<void>
 type Api = ReturnType<typeof useAppApi>
 
 const LAST_KEY = 'tdb.lastProject'
+const FILTER_NOT_DELIVERED = 'not_delivered'
 const PANEL_KEY = 'tdb.summaryPanel'
 // A Markdown file named by a chat's file link opens in the side panel through this.
 const OpenFileContext = createContext<(path: string) => void>(() => {})
@@ -215,6 +229,124 @@ function Dots({ todos }: { todos: Todo[] }) {
   )
 }
 
+// ---------------------------------------------------------------- delivery (is the task's code in develop / main?)
+const STAGE_COLOR: Record<Stage, string> = {
+  no_branch: '#8b919c', dirty: '#ec6f6f', unpushed: '#e0b84f', pushed_no_mr: '#e0b84f', mr_open: '#6c9fff', in_develop: '#6fcf97', in_main: '#4fd1c5',
+}
+const STAGE_LABEL: Record<Stage, string> = {
+  no_branch: 'No branch', dirty: 'Not committed', unpushed: 'Not pushed', pushed_no_mr: 'Pushed, no MR',
+  mr_open: 'MR open', in_develop: 'Delivered', in_main: 'In release',
+}
+const STAGE_HINT: Record<Stage, string> = {
+  no_branch: 'No branch with this Jira key was found in the project folder.',
+  dirty: 'The branch has uncommitted changes.',
+  unpushed: 'Some commits are not on origin yet.',
+  pushed_no_mr: 'Pushed to origin, no merge request yet.',
+  mr_open: 'The merge request is open and not merged yet.',
+  in_develop: 'Merged into develop: ready for the release.',
+  in_main: 'Merged into main: in the current release.',
+}
+const WARN_LABEL: Record<string, string> = {
+  dirty: 'Uncommitted changes',
+  unpushed: 'Commits not on origin',
+  jira_done_not_delivered: 'Jira says Done, but the code is not in develop',
+  not_a_repo: 'The project folder is not a git repository',
+}
+const JIRA_DONE = ['готово', 'done', 'closed', 'resolved', 'выполнено', 'закрито', 'закрыто']
+
+function jiraDone(d: Delivery): boolean {
+  return !!d.jira_status && JIRA_DONE.includes(d.jira_status.trim().toLowerCase())
+}
+
+// Done (in the task or in Jira) but its code is not in develop yet. Cancelled tasks, folders that are not repos, and
+// tasks with no branch and no Jira key have nothing to check, so they are left out.
+function notDelivered(t: Todo): boolean {
+  const d = t.delivery
+  if (!d || t.status === 'cancelled' || d.warnings.includes('not_a_repo')) return false
+  if (d.stage === 'in_develop' || d.stage === 'in_main') return false
+  if (d.stage === 'no_branch' && !d.key) return false
+  return t.status === 'done' || jiraDone(d)
+}
+
+const MR_STATES = ['open', 'merged', 'closed', 'unknown']
+
+function DeliveryBadge(props: { todo: Todo; api: Api; interactive?: boolean }) {
+  const tr = useT()
+  const [open, setOpen] = useState(false)
+  const { todo, api, interactive } = props
+  const d = todo.delivery
+  if (!d || (d.stage === 'no_branch' && !d.key && todo.status !== 'done')) return null
+  const color = STAGE_COLOR[d.stage]
+  const hint = [tr(STAGE_HINT[d.stage]), ...d.warnings.map((w) => tr(WARN_LABEL[w] ?? w))].join('\n')
+  const label = `⎇ ${tr(STAGE_LABEL[d.stage])}${d.warnings.length ? ' ⚠' : ''}`
+  if (!interactive) return <span className="pill" title={hint} style={{ color, borderColor: color }}>{label}</span>
+  return (
+    <span style={{ display: 'inline-flex', flexDirection: 'column', gap: 6, alignItems: 'flex-start' }}>
+      <button type="button" className="pill" title={hint} aria-expanded={open} onClick={() => setOpen((v) => !v)}
+        style={{ color, borderColor: color, background: 'transparent', cursor: 'pointer' }}>{label}</button>
+      {open && <DeliveryDetails todoId={todo.id} api={api} />}
+    </span>
+  )
+}
+
+// Branches, merge requests and Jira status of one task, read on demand (the cached facts, refreshed in the background).
+function DeliveryDetails(props: { todoId: string; api: Api }) {
+  const tr = useT()
+  const { todoId, api } = props
+  const [view, setView] = useState<FactsView | null>(null)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    let alive = true
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const load = () => {
+      api.get<FactsView>(`${API}/todos/${todoId}/delivery`)
+        .then((v) => {
+          if (!alive) return
+          setView(v); setError('')
+          if (v.refreshing) timer = setTimeout(load, 3000)
+        })
+        .catch((e) => { if (alive) setError(errText(e)) })
+    }
+    load()
+    return () => { alive = false; if (timer) clearTimeout(timer) }
+  }, [api, todoId])
+  if (error) return <span className="danger">{error}</span>
+  if (!view) return <span className="muted">{tr('Checking…')}</span>
+  const rows = view.repos.flatMap((r) => r.branches.map((b) => ({ repo: r.name, b })))
+  return (
+    <div className="panel" style={{ display: 'grid', gap: 8, fontSize: 13, minWidth: 280 }}>
+      {rows.length === 0 && (
+        <span className="muted">{view.not_repo ? tr('The project folder is not a git repository.') : tr('No branch with this Jira key was found.')}</span>
+      )}
+      {rows.map(({ repo, b }) => {
+        const notes = [
+          b.dirty ? tr('uncommitted changes') : '',
+          b.unpushed ? tr('{n} commits not on origin', { n: b.unpushed }) : '',
+          b.in_main ? tr('in main') : b.in_develop ? tr('in develop') : '',
+        ].filter(Boolean).join(' · ')
+        return (
+          <div key={`${repo}:${b.branch}`} style={{ display: 'grid', gap: 2 }}>
+            <span>⎇ <b>{b.branch}</b> <span className="muted">{repo}</span></span>
+            {notes && <span className="muted">{notes}</span>}
+            {b.mr.state !== 'none' && (
+              <span>
+                {tr('Merge request')}: {tr(MR_STATES.includes(b.mr.state) ? b.mr.state : 'unknown')}
+                {b.mr.target ? ` → ${b.mr.target}` : ''}{' '}
+                {b.mr.url && <a href={b.mr.url} target="_blank" rel="noreferrer">{tr('Open link')}</a>}
+                {b.mr.error && <span className="muted"> · {b.mr.error}</span>}
+              </span>
+            )}
+          </div>
+        )
+      })}
+      {view.jira && (
+        <span className="muted">Jira: {view.jira.status ?? tr('unknown')}{view.jira.error ? ` · ${view.jira.error}` : ''}</span>
+      )}
+      {view.stale && <span className="muted">{tr('Data is older than its check interval; it is being refreshed.')}</span>}
+    </div>
+  )
+}
+
 export default function TaskDashboardApp() {
   const [lang, setLang] = useState<Lang>('en')
   const tr: T = (key, vars) => translate(lang, key, vars)
@@ -224,6 +356,8 @@ export default function TaskDashboardApp() {
   const [todos, setTodos] = useState<Todo[]>([])
   const [projects, setProjects] = useState<Project[]>([])
   const [home, setHome] = useState('')
+  const [delivery, setDelivery] = useState<DeliveryState>({ updated_at: null, running: false, projects: {} })
+  const [openFilter, setOpenFilter] = useState<string | null>(null)
   const [openKey, setOpenKeyState] = useState<string | null>(() => {
     try { return localStorage.getItem(LAST_KEY) } catch { return null }
   })
@@ -260,7 +394,7 @@ export default function TaskDashboardApp() {
   const refresh = useCallback(async () => {
     try {
       const data = await api.get<ListResponse>(`${API}/todos`)
-      setTodos(data.todos); setProjects(data.projects); setHome(data.home); setError(null); setLoaded(true)
+      setTodos(data.todos); setProjects(data.projects); setHome(data.home); setDelivery(data.delivery); setError(null); setLoaded(true)
       if (data.language) setLang(data.language)
     } catch (e) {
       setError(errText(e))
@@ -325,8 +459,9 @@ export default function TaskDashboardApp() {
       <div style={{ flex: 1, minWidth: 0, display: 'grid', gap: 16 }}>
       {error && <div className="danger">{tr('Could not load data: {error}', { error })}</div>}
       {openKey === null ? (
-        <Home todos={todos} projects={projects} home={home} busy={busy} run={run} api={api} onOpen={setOpenKey}
-          onOpenTask={(key, id) => { setPending({ key, id }); setOpenKey(key) }} />
+        <Home todos={todos} projects={projects} home={home} busy={busy} run={run} api={api} delivery={delivery}
+          onOpen={(key, filter) => { setOpenFilter(filter ?? null); setOpenKey(key) }}
+          onOpenTask={(key, id) => { setPending({ key, id }); setOpenFilter(null); setOpenKey(key) }} />
       ) : (
         <ProjectPage
           key={openKey}
@@ -339,8 +474,10 @@ export default function TaskDashboardApp() {
           onPathChange={setOpenKey}
           api={api}
           navigate={navigate}
-          onBack={() => { setPending(null); setOpenKey(null) }}
+          onBack={() => { setPending(null); setOpenFilter(null); setOpenKey(null) }}
           initialTaskId={pending && pending.key === openKey ? pending.id : null}
+          initialFilter={openFilter}
+          notRepo={!!delivery.projects[openKey]?.not_repo}
         />
       )}
       </div>
@@ -498,10 +635,11 @@ function DirPicker(props: { api: Api; onPick: (path: string) => void; initial: s
 // ---------------------------------------------------------------- home
 
 function Home(props: {
-  todos: Todo[]; projects: Project[]; home: string; busy: boolean; run: Run; api: Api; onOpen: (key: string) => void; onOpenTask: (key: string, id: string) => void
+  todos: Todo[]; projects: Project[]; home: string; busy: boolean; run: Run; api: Api; delivery: DeliveryState
+  onOpen: (key: string, filter?: string) => void; onOpenTask: (key: string, id: string) => void
 }) {
   const tr = useT()
-  const { todos, projects, home, busy, run, api, onOpen, onOpenTask } = props
+  const { todos, projects, home, busy, run, api, delivery, onOpen, onOpenTask } = props
   const [dragKey, setDragKey] = useState<string | null>(null)
   const [overKey, setOverKey] = useState<string | null>(null)
   const [recentOpen, setRecentOpen] = useState(false)
@@ -674,6 +812,15 @@ function Home(props: {
       )}
 
       {cards.length === 0 && <EmptyState title={tr('No projects yet')} />}
+      <div className="muted" style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+        <span>{tr('Delivery check')}: {delivery.updated_at
+          ? tr('updated {time}', { time: new Date(delivery.updated_at * 1000).toLocaleString() })
+          : tr('not checked yet')}</span>
+        <button type="button" className="link" disabled={busy || delivery.running}
+          onClick={() => void run(() => api.post(`${API}/delivery/refresh`, {}))}>
+          {delivery.running ? tr('Refreshing…') : tr('Refresh')}
+        </button>
+      </div>
       {projects.length > 1 && <div className="muted">{tr('Drag a project card onto another to change the order.')}</div>}
       <div style={{ display: 'grid', gap: 14, gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))' }}>
         {visibleCards.map((c) => {
@@ -695,6 +842,19 @@ function Home(props: {
             </div>
             <Progress todos={c.todos} />
             <Dots todos={c.todos} />
+            {c.key !== STANDALONE && delivery.projects[c.key]?.not_repo && (
+              <span className="muted">⚠ {tr('Not a git repository: delivery is not checked.')}</span>
+            )}
+            {(() => {
+              const n = c.todos.filter(notDelivered).length
+              return n > 0 ? (
+                <button type="button" className="chip" style={{ justifySelf: 'start', color: STAGE_COLOR.unpushed }}
+                  onClick={(e) => { e.stopPropagation(); onOpen(c.key, FILTER_NOT_DELIVERED) }}
+                  onKeyDown={(e) => e.stopPropagation()}>
+                  {tr('Done, not delivered: {n}', { n })}
+                </button>
+              ) : null
+            })()}
           </div>
           )
         })}
@@ -994,15 +1154,16 @@ function ProjectSettings(props: {
 function ProjectPage(props: {
   projectKey: string; todos: Todo[]; projects: Project[]; home: string; busy: boolean
   run: Run; api: Api; navigate: (to: string) => void; onBack: () => void; onPathChange: (key: string) => void
-  initialTaskId?: string | null
+  initialTaskId?: string | null; initialFilter?: string | null; notRepo?: boolean
 }) {
   const tr = useT()
-  const { projectKey, todos, projects, home, busy, run, api, navigate, onBack, onPathChange, initialTaskId } = props
+  const { projectKey, todos, projects, home, busy, run, api, navigate, onBack, onPathChange, initialTaskId, initialFilter, notRepo } = props
   const meta = projects.find((p) => p.path === projectKey)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const name = projectKey === STANDALONE ? tr('Standalone tasks') : (meta?.name ?? projectKey)
   const accent = meta?.color || undefined
-  const [filter, setFilter] = useState<Status | 'all'>('all')
+  const [filter, setFilter] = useState<Status | 'all' | typeof FILTER_NOT_DELIVERED>(
+    initialFilter === FILTER_NOT_DELIVERED ? FILTER_NOT_DELIVERED : 'all')
   const [liveFilter, setLiveFilter] = useState<'all' | 'working' | 'attention'>('all')
   const [showForm, setShowForm] = useState(false)
   const [title, setTitle] = useState('')
@@ -1023,7 +1184,9 @@ function ProjectPage(props: {
   const [spend, setSpend] = useState<ProjectUsage | null>(null)
   const [query, setQuery] = useState('')
 
-  const byStatus = filter === 'all' ? todos : todos.filter((t) => t.status === filter)
+  const byStatus = filter === 'all' ? todos
+    : filter === FILTER_NOT_DELIVERED ? todos.filter(notDelivered)
+    : todos.filter((t) => t.status === filter)
   const shown = filter !== 'running' || liveFilter === 'all' ? byStatus
     : liveFilter === 'working' ? byStatus.filter((t) => t.live === 'working')
     : byStatus.filter((t) => !!t.live && t.live !== 'working')
@@ -1051,6 +1214,7 @@ function ProjectPage(props: {
         <button type="button" className="back-btn" onClick={onBack}>{tr('← All projects')}</button>
         <span style={{ fontSize: 20, fontWeight: 600, color: accent }}>{meta?.icon ? `${meta.icon} ` : ''}{name}</span>
         {projectKey !== STANDALONE && <span className="muted">{shortPath(projectKey, home)}</span>}
+        {notRepo && <span className="muted">⚠ {tr('Not a git repository: delivery is not checked.')}</span>}
         {projectKey !== STANDALONE && spend && spend.sessions > 0 && (
           <span className="muted">{tr('Spent: {credits} credits in {sessions} sessions', { credits: spend.credits.toFixed(2), sessions: spend.sessions })}</span>
         )}
@@ -1068,6 +1232,8 @@ function ProjectPage(props: {
               <Chip key={s} label={tr(STATUS_LABEL[s])} count={todos.filter((t) => t.status === s).length}
                 on={filter === s} color={STATUS_COLOR[s]} onClick={() => { setFilter(s); setLiveFilter('all') }} />
             ))}
+            <Chip label={tr('Not delivered')} count={todos.filter(notDelivered).length} color={STAGE_COLOR.unpushed}
+              on={filter === FILTER_NOT_DELIVERED} onClick={() => { setFilter(FILTER_NOT_DELIVERED); setLiveFilter('all') }} />
           </div>
           {filter === 'running' && (
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -1245,6 +1411,7 @@ function TaskRow(props: {
         <button type="button" onClick={onToggle} style={{ background: 'transparent', border: 'none', padding: 0, cursor: 'pointer' }}>
           <StatusPills todo={t} />
         </button>
+        <DeliveryBadge todo={t} api={api} />
         <span className="title" onClick={onToggle} style={{ flexShrink: 0, maxWidth: 360, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</span>
         <span onClick={onToggle} className="muted"
           style={{ flex: '1 1 0%', width: 0, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: 'pointer' }}>
@@ -1266,6 +1433,7 @@ function TaskRow(props: {
         <div className="detail-head">
           <span>{t.title}</span>
           {t.jira_key && <span className="muted">{t.jira_key}</span>}
+          <DeliveryBadge todo={t} api={api} interactive />
           {t.launched_session_id && (
             <button type="button" className="sessbtn" style={{ marginLeft: 'auto' }}
               onClick={() => navigate(`/chat?sid=${encodeURIComponent(t.launched_session_id)}`)}>{tr('Open session →')}</button>

@@ -93,10 +93,11 @@ def _stage(branches: list[dict[str, Any]]) -> str:
             reached = STAGES.index("in_develop")
         elif mr.get("state") == "open":
             reached = STAGES.index("mr_open")
+        elif b.get("unpushed"):
+            # Commits that are not on origin yet count as not pushed, even if an older part of the branch is.
+            reached = STAGES.index("unpushed")
         elif b.get("pushed"):
             reached = STAGES.index("pushed_no_mr")
-        elif b.get("unpushed"):
-            reached = STAGES.index("unpushed")
         else:
             reached = STAGES.index("dirty") if b.get("dirty") else STAGES.index("unpushed")
         best = max(best, reached)
@@ -110,7 +111,11 @@ def delivery_summary(facts: dict[str, Any]) -> dict[str, Any]:
     warnings: list[str] = []
     if any(b.get("dirty") for b in branches):
         warnings.append("dirty")
-    if any((b.get("unpushed") or 0) > 0 for b in branches):
+    # A branch with no upstream (never pushed) or with commits ahead of origin: its work is not on origin.
+    # Branches already in develop or main are delivered, whatever origin holds.
+    if any(not (b.get("in_develop") or b.get("in_main"))
+           and ((not b.get("pushed") and b.get("own_commits", True)) or (b.get("unpushed") or 0) > 0)
+           for b in branches):
         warnings.append("unpushed")
     jira = facts.get("jira") or {}
     status = str(jira.get("status") or "").strip().lower()

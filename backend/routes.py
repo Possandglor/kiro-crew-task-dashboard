@@ -15,7 +15,7 @@ from aiohttp import web
 from .gateway import Gateway, GatewayError
 from . import live, prompts, settings, summaries, usage, worktree
 from .slots_cache import SlotsCache
-from .facts.service import FactsService, is_stale
+from .facts.service import FactsService, is_stale, shared
 from .launcher import generate_draft, launch
 from .store import StoreError, TodoStore, VersionConflict
 
@@ -75,14 +75,8 @@ async def _attach_live(rows: list[dict[str, Any]], c: Any) -> None:
         live.apply(rows, slots)
 
 
-_facts_service: FactsService | None = None
-
-
 def _facts(c: Any) -> FactsService:
-    global _facts_service
-    if _facts_service is None:
-        _facts_service = FactsService(c.data_dir)
-    return _facts_service
+    return shared(c.data_dir)
 
 
 def _store(ctx: Any) -> TodoStore:
@@ -122,8 +116,13 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
         rows = await asyncio.to_thread(_store(c).list, project=request.query.get("project"),
                                        status=request.query.get("status"))
         await _attach_live(rows, c)
+        snapshot = await asyncio.to_thread(_facts(c).read_snapshot)
+        for row in rows:
+            row["delivery"] = snapshot["todos"].get(row["id"])
         return _json({"todos": rows, "projects": await asyncio.to_thread(_store(c).project_index),
-                      "home": str(Path.home()), "language": settings.language()})
+                      "home": str(Path.home()), "language": settings.language(),
+                      "delivery": {"updated_at": snapshot["updated_at"], "running": _facts(c).snapshot_running(),
+                                   "projects": snapshot["projects"]}})
 
     async def project_usage(request: web.Request, c: Any) -> web.Response:
         path = str(request.query.get("path") or "")
@@ -150,6 +149,14 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
         key = todo.get("launched_session_id") or ""
         data = await asyncio.to_thread(usage.for_session, key) if key else None
         return _json({"available": data is not None, **(data or {})})
+
+    async def delivery_refresh(request: web.Request, c: Any) -> web.Response:
+        """Start a background refresh of the delivery snapshot for every project task. Returns at once."""
+        store = _store(c)
+        todos = await asyncio.to_thread(store.list)
+        projects = [p["path"] for p in await asyncio.to_thread(store.project_index)]
+        started = _facts(c).refresh_snapshot_in_background(todos, projects)
+        return _json({"started": started, "running": _facts(c).snapshot_running()}, 202 if started else 200)
 
     async def task_facts(request: web.Request, c: Any) -> web.Response:
         """Git, merge request and Jira facts for debugging. Answers from the cache at once; a network refresh
@@ -452,6 +459,8 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
         AppRoute("GET", base + "/{todo_id}/usage", _wrap(ctx, task_usage)),
         AppRoute("GET", base + "/{todo_id}/session", _wrap(ctx, task_session)),
         AppRoute("GET", base + "/{todo_id}/facts", _wrap(ctx, task_facts)),
+        AppRoute("GET", base + "/{todo_id}/delivery", _wrap(ctx, task_facts)),
+        AppRoute("POST", "/delivery/refresh", _wrap(ctx, delivery_refresh)),
         AppRoute("GET", "/projects/usage", _wrap(ctx, project_usage)),
         AppRoute("GET", "/summaries", _wrap(ctx, summary_files)),
         AppRoute("GET", "/file", _wrap(ctx, markdown_file)),
