@@ -33,7 +33,8 @@ from ..gateway import Gateway, GatewayError
 from ..launcher import ask_session
 from ..verifier import decide, verify
 from . import credits as credits_mod
-from . import graph, prompts, settings
+from ..settings import language as app_language
+from . import graph, prompts, settings, texts
 from .store import PlanStore, StoreError
 
 log = logging.getLogger(__name__)
@@ -44,7 +45,6 @@ MESSAGES_FALLBACK = 200
 CREDITS_TICK_S = 10.0   # live credits while a step or the planner runs
 USAGE_FLUSH_S = 1.5     # the journal is written a moment after the answer
 RESULT_MAX = 8000
-NOTE_APPROVAL = "ждёт подтверждения в сессии Kiro: ответьте в чате этой сессии"
 FOLDER_PREFIX = "План · "
 APPROVAL_NOTIFY_S = 300.0  # a session waiting for approval longer than this notifies once
 VERIFY_TIMEOUT_S = 300.0   # the reviewer of a step's check
@@ -85,8 +85,7 @@ def over_limit(plan: dict[str, Any]) -> bool:
 
 
 def limit_text(plan: dict[str, Any]) -> str:
-    return (f"лимит кредитов: потрачено {round(spent(plan), 2)} из {plan.get('max_credits')}; "
-            "поднимите лимит и продолжите")
+    return texts.text("limit_reached", app_language(), spent=round(spent(plan), 2), limit=plan.get("max_credits"))
 
 
 _FENCE = re.compile(r"```[a-zA-Z]*\s*(.*?)```", re.S)
@@ -491,7 +490,8 @@ class Engine:
                 error = limit_text(current)
             finished = self.store.mutate(pid, lambda p: p.update(status=final, error=error))
             self._write_report(finished)
-            notify.send(f"План: {STATUS_RU.get(final, final)}", finished["title"])
+            lang = app_language()
+            notify.send(texts.text("notify_plan", lang, status=texts.status(final, lang)), finished["title"])
         except asyncio.CancelledError:
             for t in inflight:
                 t.cancel()
@@ -545,10 +545,10 @@ class Engine:
                     await self.gw.send(key, text, send_id)
                     answer = await wait_reply(
                         self.gw, key, send_id, cfg["step_timeout_s"], row_of=self._slot_row,
-                        on_state=lambda st: self._set_step(pid, sid, note=NOTE_APPROVAL if st == "approval" else ""),
+                        on_state=lambda st: self._set_step(pid, sid, note=texts.text("note_approval", app_language()) if st == "approval" else ""),
                         on_long_approval=lambda n=attempt: notify.once(
-                            f"{pid}:{sid}:approval:{n}", "План: шаг ждёт подтверждения",
-                            f"{plan['title']} · №{sid} {step['title']}: ответьте в чате сессии"))
+                            f"{pid}:{sid}:approval:{n}", texts.text("notify_approval", app_language()),
+                            texts.text("notify_approval_body", app_language(), plan=plan["title"], sid=sid, step=step["title"])))
                     if step.get("check"):
                         await self._check_step(plan, step, answer)
                     self._set_step(pid, sid, status=graph.DONE, result=answer[:RESULT_MAX], error="", note="")
@@ -558,7 +558,7 @@ class Engine:
                     error = str(exc) or getattr(exc, "code", "") or "gateway error"
             if not ok:
                 self._set_step(pid, sid, status=graph.FAILED, error=error[:2000], note="")
-                notify.once(f"{pid}:{sid}:failed", "План: шаг не выполнен",
+                notify.once(f"{pid}:{sid}:failed", texts.text("notify_failed", app_language()),
                             f"{plan['title']} · №{sid} {step['title']}: {error[:150]}")
         finally:
             ticker.cancel()

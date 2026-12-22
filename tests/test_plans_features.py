@@ -99,6 +99,7 @@ async def test_failed_check_is_retried_with_the_reason(tmp_path):
 
 @pytest.mark.asyncio
 async def test_credit_limit_stops_the_next_step(tmp_path, monkeypatch):
+    monkeypatch.setattr("backend.plans.engine.app_language", lambda: "en")  # the app language is not the test input
     data = tmp_path / "data"
     _settings(data, max_parallel=1, retries=0)
     monkeypatch.setattr(eng.credits_mod, "credits_for_slots", lambda keys, home=None: 2.0)
@@ -114,7 +115,7 @@ async def test_credit_limit_stops_the_next_step(tmp_path, monkeypatch):
     saved = engine.store.get(plan["id"])
     assert len(gw.started) == 1  # step a ran; its 2.0 credits are over the 1.0 limit, so b never starts
     assert saved["status"] == "interrupted"
-    assert "лимит кредитов" in saved["error"]
+    assert "credit limit" in saved["error"]
     assert saved["steps"][1]["status"] == "pending"
 
 
