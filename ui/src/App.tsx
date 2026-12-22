@@ -263,7 +263,7 @@ function VerdictView(props: { verdict: Verdict }) {
   if (v.mode === 'manual') return <span className="muted">{tr('Closed by hand')}</span>
   return (
     <div style={{ display: 'grid', gap: 4, fontSize: 13 }}>
-      <span className="muted">{tr('Last check')}: {new Date(v.at * 1000).toLocaleString()} · {tr(v.status === 'done' ? 'Passed' : 'Not passed')}</span>
+      <span className="muted">{tr(v.mode === 'human' ? 'Confirmed by you' : 'Last check')}: {new Date(v.at * 1000).toLocaleString()} · {tr(v.status === 'done' ? 'Passed' : 'Not passed')}</span>
       {v.error && <span className="danger">{v.error}</span>}
       {v.items.map((i) => (
         <div key={i.id} style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 8 }}>
@@ -1707,6 +1707,28 @@ function TaskRow(props: {
               </>
             )}
             {t.verdict && <VerdictView verdict={t.verdict} />}
+            {t.status === 'blocked' && t.verdict?.mode === 'verifier' && (
+              // The reviewer checks what it can; what it could not check waits here for the person, one click.
+              <div style={{ display: 'grid', gap: 8, padding: 10, border: '1px solid #e0b84f', borderRadius: 8 }}>
+                <div className="label">{tr('Your check')}</div>
+                {t.verdict.items.some((i) => i.verdict === 'fail') ? (
+                  <>
+                    <span className="danger">{tr('A criterion is not done: fix it, then check again.')}</span>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      <Btn primary onClick={() => void run(() => api.post(`${API}/todos/${t.id}/recheck`, { version: t.version }), tr('Check started'))} disabled={busy}>{tr('Check again')}</Btn>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <span className="muted">{tr('The reviewer could not check these. Check them yourself, then confirm or check again.')}</span>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      <Btn primary onClick={() => void run(() => api.post(`${API}/todos/${t.id}/confirm`, { version: t.version }), tr('Closed after your confirmation'))} disabled={busy}>{tr('Confirm: the criteria are done')}</Btn>
+                      <Btn onClick={() => void run(() => api.post(`${API}/todos/${t.id}/recheck`, { version: t.version }), tr('Check started'))} disabled={busy}>{tr('Check again')}</Btn>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
           </div>
 
           {(!t.description || redraft || !!t.draft_description) ? (

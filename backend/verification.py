@@ -16,7 +16,7 @@ from typing import Any, Callable
 from . import facts
 from .facts.service import shared
 from .gateway import Gateway
-from .launcher import ask_session
+from .launcher import ask_session, effective_trust
 from .store import StoreError, TodoStore, VersionConflict
 from .verifier import NO_CRITERIA, criteria_list, decide, record, verify
 
@@ -47,6 +47,26 @@ def force_done(store: TodoStore, todo_id: str, expected_version: int, reason: st
     verdict = {"at": time.time(), "result": "forced", "status": "done", "reason": reason, "error": "", "items": [],
                "mode": "forced"}
     return store.force_done(todo_id, expected_version, reason, verdict)
+
+
+def confirm(store: TodoStore, todo_id: str, expected_version: int) -> dict[str, Any]:
+    """The person confirms the criteria the reviewer could not check. Allowed only for a blocked task whose check
+    found nothing failed (an unknown criterion); a failed criterion must be fixed, then checked again."""
+    todo = store.get(todo_id)
+    if todo["status"] != "blocked" or (todo.get("verdict") or {}).get("mode") != "verifier":
+        raise StoreError("there is no check result to confirm: the task is not blocked by the check")
+    items = list((todo.get("verdict") or {}).get("items") or [])
+    if any(i.get("verdict") == "fail" for i in items):
+        raise StoreError("the check found a criterion not done: fix it and check again, or close by force")
+    open_items = [i for i in items if i.get("verdict") != "pass"]
+    if not open_items:
+        raise StoreError("nothing to confirm")
+    confirmed = [dict(i, verdict="pass", evidence="Підтверджено людиною. " + str(i.get("evidence") or "")) if i.get("verdict") != "pass"
+                 else i for i in items]
+    verdict = {"at": time.time(), "result": "human", "status": "done", "reason": "", "error": "", "items": confirmed,
+               "mode": "human"}
+    note = "Підтверджено людиною: " + "; ".join(str(i.get("text") or "") for i in open_items)
+    return store.close_by_hand(todo_id, expected_version, verdict, note=note)
 
 
 def manual_done(store: TodoStore, todo_id: str, expected_version: int) -> dict[str, Any]:
@@ -110,7 +130,9 @@ async def run(data_dir: Any, make_gateway: Callable[[], Gateway], todo_id: str) 
     if not criteria:
         await _block(data_dir, todo_id, NO_CRITERIA)
         return
-    names = {p["path"]: p["name"] for p in await asyncio.to_thread(store.project_index)}
+    index = await asyncio.to_thread(store.project_index)
+    names = {p["path"]: p["name"] for p in index}
+    playbook = next((p.get("playbook") for p in index if p["path"] == todo.get("project")), None)
     gw = make_gateway()
     cache = shared(data_dir).cache
     facts_now = await asyncio.to_thread(facts.todo_facts, todo, cache=cache, network=True)
@@ -120,7 +142,8 @@ async def run(data_dir: Any, make_gateway: Callable[[], Gateway], todo_id: str) 
     async def ask(prompt: str) -> str:
         return await ask_session(gw, project=todo.get("project") or "", title=f"Перевірка: {todo['title']}",
                                  message=prompt, timeout=VERIFY_TIMEOUT_S, project_name=project_name,
-                                 by_name=not todo.get("project"), all_replies=True)
+                                 by_name=not todo.get("project"), all_replies=True,
+                                 trust=effective_trust(todo, playbook))
 
     verdict = await verify(criteria, facts_now, context, launch=ask)
     status, reason = decide(verdict)

@@ -14,6 +14,14 @@ export type T = (key: string, vars?: Vars) => string
 
 const TABLES: Record<'uk' | 'ru', Record<string, string>> = {
   uk: {
+    'Your check': 'Ваша перевірка',
+    'A criterion is not done: fix it, then check again.': 'Один із критеріїв не виконано: виправте і перевірте ще раз.',
+    'The reviewer could not check these. Check them yourself, then confirm or check again.': 'Ревізор не зміг перевірити ці критерії. Перевірте їх самі, далі підтвердіть або перевірте ще раз.',
+    'Confirm: the criteria are done': 'Підтвердити: критерії виконано',
+    'Check again': 'Перевірити ще раз',
+    'Check started': 'Перевірку запущено',
+    'Closed after your confirmation': 'Закрито після вашого підтвердження',
+    'Confirmed by you': 'Підтверджено вами',
     'Closed by hand': 'Закрито вручну',
     'Plan': 'План',
     'Stalled: no new output': 'Зависла: немає нового виводу',
@@ -265,6 +273,14 @@ const TABLES: Record<'uk' | 'ru', Record<string, string>> = {
     'Show cancelled': 'Показати скасовані',
   },
   ru: {
+    'Your check': 'Ваша проверка',
+    'A criterion is not done: fix it, then check again.': 'Один из критериев не выполнен: исправьте и проверьте ещё раз.',
+    'The reviewer could not check these. Check them yourself, then confirm or check again.': 'Ревизор не смог проверить эти критерии. Проверьте их сами, затем подтвердите или проверьте ещё раз.',
+    'Confirm: the criteria are done': 'Подтвердить: критерии выполнены',
+    'Check again': 'Проверить ещё раз',
+    'Check started': 'Проверка запущена',
+    'Closed after your confirmation': 'Закрыто после вашего подтверждения',
+    'Confirmed by you': 'Подтверждено вами',
     'Closed by hand': 'Закрыто вручную',
     'Plan': 'План',
     'Stalled: no new output': 'Зависла: нет нового вывода',

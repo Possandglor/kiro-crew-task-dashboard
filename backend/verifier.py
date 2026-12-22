@@ -197,7 +197,8 @@ def decide(verdict: Verdict) -> tuple[str, str]:
         return "blocked", "Не виконано: " + "; ".join(f"{i['id']}. {i['text']}" for i in failed)
     unknown = [i for i in verdict.items if i["verdict"] == "unknown"]
     if unknown:
-        return "blocked", "Потрібна перевірка людиною: " + "; ".join(f"{i['id']}. {i['text']}" for i in unknown)
+        return "blocked", ("Потрібна перевірка людиною: " + "; ".join(f"{i['id']}. {i['text']}" for i in unknown)
+                           + ". Перевірте самі і натисніть «Підтвердити» в картці задачі, розділ критеріїв.")
     return "done", ""
 
 

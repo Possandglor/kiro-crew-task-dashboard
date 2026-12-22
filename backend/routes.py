@@ -419,6 +419,25 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
         await _gateway(c).stop(str(key))
         return _json({"stopped": True})
 
+    async def confirm_route(request: web.Request, c: Any) -> web.Response:
+        """The person confirms the criteria the reviewer could not check (see verification.confirm)."""
+        data = await _body(request)
+        expected = data.get("version")
+        if not isinstance(expected, int):
+            raise StoreError("version is required")
+        saved = await asyncio.to_thread(verification.confirm, _store(c), request.match_info["todo_id"], expected)
+        return _json(saved)
+
+    async def recheck_route(request: web.Request, c: Any) -> web.Response:
+        """Check the task again, e.g. after a fix. Goes back to verifying and the reviewer runs once more."""
+        data = await _body(request)
+        expected = data.get("version")
+        if not isinstance(expected, int):
+            raise StoreError("version is required")
+        saved = await asyncio.to_thread(verification.request_done, _store(c), request.match_info["todo_id"], expected)
+        verification.schedule(c.data_dir, lambda: _gateway(c), saved["id"])
+        return _json(saved)
+
     async def add_note_route(request: web.Request, c: Any) -> web.Response:
         data = await _body(request)
         saved = await asyncio.to_thread(_store(c).add_note, request.match_info["todo_id"], str(data.get("text") or ""))
@@ -571,6 +590,8 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
         AppRoute("POST", base + "/{todo_id}/schedule", _wrap(ctx, schedule)),
         AppRoute("POST", base + "/{todo_id}/status", _wrap(ctx, set_status_route)),
         AppRoute("POST", base + "/{todo_id}/force-done", _wrap(ctx, force_done_route)),
+        AppRoute("POST", base + "/{todo_id}/confirm", _wrap(ctx, confirm_route)),
+        AppRoute("POST", base + "/{todo_id}/recheck", _wrap(ctx, recheck_route)),
         AppRoute("POST", base + "/{todo_id}/stop", _wrap(ctx, stop_route)),
         AppRoute("POST", base + "/{todo_id}/reply", _wrap(ctx, reply_route)),
         AppRoute("GET", base + "/{todo_id}/worktree", _wrap(ctx, worktree_get)),

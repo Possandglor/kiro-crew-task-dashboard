@@ -477,9 +477,10 @@ class TodoStore:
             raise StoreError("a reason is required to close a task without the check")
         return self._close(todo_id, expected_version, verdict, f"Закрито примусово без перевірки: {reason}")
 
-    def close_by_hand(self, todo_id: str, expected_version: int, verdict: dict[str, Any]) -> dict[str, Any]:
+    def close_by_hand(self, todo_id: str, expected_version: int, verdict: dict[str, Any],
+                       note: str = "Закрито вручну") -> dict[str, Any]:
         """The person closes the task in the app: no check, no reason needed. Kept as a note and in the verdict."""
-        return self._close(todo_id, expected_version, verdict, "Закрито вручну")
+        return self._close(todo_id, expected_version, verdict, note)
 
     def _close(self, todo_id: str, expected_version: int, verdict: dict[str, Any], note: str) -> dict[str, Any]:
         with self._locked():
