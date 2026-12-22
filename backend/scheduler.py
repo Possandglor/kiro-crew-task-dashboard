@@ -15,11 +15,13 @@ import time
 from typing import Any, Callable
 
 from .gateway import Gateway, GatewayError
-from . import verification
+from . import notify, settings, verification, watchdog
 from .launcher import launch
 from .store import StoreError, TodoStore
 
 INTERVAL_S = 30.0
+WATCH_EVERY_S = 60.0  # the session watchdog polls once a minute, whatever the tick interval
+POLL_TIMEOUT_S = watchdog.POLL_TIMEOUT_S
 
 
 _SCHEDULE_FAILED = {
@@ -66,6 +68,7 @@ class Scheduler:
         # The delivery snapshot service (facts.service.FactsService). None: no daily refresh.
         self.delivery = delivery
         self._task: asyncio.Task | None = None
+        self._watch_at = float("-inf")  # when the session watchdog last polled
 
     @staticmethod
     def _default_gateway(ctx: Any) -> Gateway:
@@ -96,11 +99,54 @@ class Scheduler:
                 self.ctx.logger.info("task-dashboard: scheduler tick failed: %s", type(exc).__name__)
             await asyncio.sleep(self.interval)
 
+    async def _watch_sessions(self, todos: list[dict[str, Any]], now: float) -> None:
+        """Poll the running sessions once a minute (watchdog.py). Reads from the gateway only: a state change
+        notifies once, and nothing is stopped or restarted here."""
+        if now - self._watch_at < WATCH_EVERY_S:
+            return
+        self._watch_at = now
+        watch = watchdog.shared(self.ctx.data_dir)
+        watch.stall_s = settings.watch_minutes("stall_minutes") * 60.0
+        watch.approval_s = settings.watch_minutes("approval_minutes") * 60.0
+        gw = self._make_gateway(self.ctx)
+        try:
+            slots = await asyncio.wait_for(gw.slots(), POLL_TIMEOUT_S)
+        except Exception:  # noqa: BLE001 - a failed poll is counted, never raised: the tick must go on
+            events = watch.gateway_failed()
+        else:
+            watch.gateway_ok()
+            events = watch.observe(slots, await self._activity(gw, slots), now)
+        if not events:
+            return
+        titles = {str(t["launched_session_id"]): str(t.get("title") or "")
+                  for t in todos if t.get("launched_session_id")}
+        lang = settings.language()
+        for ev in events:
+            minutes = (watch.stall_s if ev.state == watchdog.STALLED else watch.approval_s) // 60
+            title, body = watchdog.alert_text(ev, task=titles.get(ev.key, ""), minutes=int(minutes), lang=lang)
+            notify.send(title, body)
+            self.ctx.logger.info("task-dashboard: session watch: %s", ev.state)
+
+    @staticmethod
+    async def _activity(gw: Gateway, slots: list[Any]) -> dict[str, str]:
+        """The fingerprint of each running session's newest messages. A session whose read fails keeps its last state."""
+        out: dict[str, str] = {}
+        for slot in slots:
+            if not isinstance(slot, dict) or slot.get("running") is not True or not slot.get("key"):
+                continue
+            try:
+                msgs = await asyncio.wait_for(gw.messages(str(slot["key"])), POLL_TIMEOUT_S)
+            except Exception:  # noqa: BLE001 - one unreadable session must not stop the others
+                continue
+            out[str(slot["key"])] = watchdog.fingerprint(msgs, slot.get("queue_depth"))
+        return out
+
     async def tick(self) -> list[str]:
         """Launch every due todo once. Returns the ids launched in this tick."""
         store = TodoStore(self.ctx.data_dir)
         due_at = self.now()
         todos = await asyncio.to_thread(store.list)
+        await self._watch_sessions(todos, due_at)
         if self.delivery is not None and self.delivery.snapshot_due(due_at):
             # Once a day the delivery snapshot is refreshed in the background, so the task list has fresh badges.
             projects = [p["path"] for p in await asyncio.to_thread(store.project_index)]

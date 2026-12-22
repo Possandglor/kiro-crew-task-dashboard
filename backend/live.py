@@ -27,12 +27,16 @@ def session_state(slot: dict[str, Any]) -> str:
     return LEGACY_BY_SESSION_STATUS.get(str(slot.get("status") or ""), "idle")
 
 
-def apply(rows: list[dict[str, Any]], slots: list[Any]) -> None:
+def apply(rows: list[dict[str, Any]], slots: list[Any], stalled: frozenset[str] = frozenset()) -> None:
     """Set `live` on each running task: its state, or "gone" when KiroCrew no longer has the session (deleted by hand).
+    `stalled` holds the session keys the watchdog found without new output: those show "stalled" while a turn runs.
     Call it only with a slot list that was read successfully; an unreachable gateway leaves the rows as they are."""
     by_key = {str(s.get("key") or ""): s for s in slots if isinstance(s, dict)}
     for r in rows:
         if r.get("status") != "running" or not r.get("launched_session_id"):
             continue
         slot = by_key.get(r["launched_session_id"])
-        r["live"] = "gone" if slot is None else session_state(slot)
+        state = "gone" if slot is None else session_state(slot)
+        if state == "working" and r["launched_session_id"] in stalled:
+            state = "stalled"
+        r["live"] = state

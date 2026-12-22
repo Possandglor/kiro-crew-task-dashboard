@@ -2,6 +2,8 @@
 
 language    -- "en" (default), "uk" or "ru": the UI language and the language of the prompts sent to sessions.
 summary_dir -- where a session writes its end-of-session summary file. Default: <data dir>/summaries.
+stall_minutes    -- a running session with no new output for this long is "stalled" (default 15, 1..720).
+approval_minutes -- a tool call waiting for approval for this long is "waiting approval" (default 5, 1..240).
 """
 
 from __future__ import annotations
@@ -47,6 +49,16 @@ def summary_dir() -> Path:
     return Path(configured).expanduser() if isinstance(configured, str) and configured else default_summary_dir()
 
 
+WATCH_LIMITS = {"stall_minutes": (15, 1, 720), "approval_minutes": (5, 1, 240)}
+
+
+def watch_minutes(name: str) -> int:
+    """A watchdog threshold in minutes, or its default when the value in settings.json is missing or out of range."""
+    default, low, high = WATCH_LIMITS[name]
+    value = load().get(name)
+    return value if isinstance(value, int) and not isinstance(value, bool) and low <= value <= high else default
+
+
 def save(patch: dict[str, Any]) -> dict[str, Any]:
     """Merge the given keys into settings.json. Only known keys with valid values are accepted.
 
@@ -68,6 +80,12 @@ def save(patch: dict[str, Any]) -> dict[str, Any]:
             if path.exists() and not path.is_dir():
                 raise ValueError("summary_dir points to a file, not a folder")
             current["summary_dir"] = value.strip()
+    for name, (_, low, high) in WATCH_LIMITS.items():
+        if name in patch:
+            value = patch[name]
+            if not isinstance(value, int) or isinstance(value, bool) or not low <= value <= high:
+                raise ValueError(f"{name} must be a whole number from {low} to {high}")
+            current[name] = value
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     tmp = FILE.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(current, ensure_ascii=False, indent=2), encoding="utf-8")

@@ -13,7 +13,7 @@ from kiro_crew.apps.route_registry import AppRoute  # host module, always presen
 from aiohttp import web
 
 from .gateway import Gateway, GatewayError
-from . import live, prompts, settings, summaries, usage, verification, worktree
+from . import live, prompts, settings, summaries, usage, verification, watchdog, worktree
 from .slots_cache import SlotsCache
 from .facts.service import FactsService, is_stale, shared
 from .plans.routes import plan_routes
@@ -74,7 +74,7 @@ async def _attach_live(rows: list[dict[str, Any]], c: Any) -> None:
             logger.info("task-dashboard: live session state unavailable: %s", exc)
         return
     if slots is not None:
-        live.apply(rows, slots)
+        live.apply(rows, slots, watchdog.shared(c.data_dir).stalled())
 
 
 def _facts(c: Any) -> FactsService:
@@ -123,6 +123,7 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
             row["delivery"] = snapshot["todos"].get(row["id"])
         return _json({"todos": rows, "projects": await asyncio.to_thread(_store(c).project_index),
                       "home": str(Path.home()), "language": settings.language(),
+                      "gateway": watchdog.shared(c.data_dir).gateway,
                       "delivery": {"updated_at": snapshot["updated_at"], "running": _facts(c).snapshot_running(),
                                    "projects": snapshot["projects"]}})
 
@@ -370,6 +371,16 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
                                         str(data.get("reason") or ""))
         return _json(saved)
 
+    async def stop_route(request: web.Request, c: Any) -> web.Response:
+        """Stop the turn that runs in the task's session (the Stop button of the chat). The task keeps its status:
+        the person decides what to do next. Only the person calls this: the watchdog never stops a session."""
+        todo = await asyncio.to_thread(_store(c).get, request.match_info["todo_id"])
+        key = todo.get("launched_session_id")
+        if todo.get("status") != "running" or not key:
+            raise StoreError("the task has no running session to stop")
+        await _gateway(c).stop(str(key))
+        return _json({"stopped": True})
+
     async def add_note_route(request: web.Request, c: Any) -> web.Response:
         data = await _body(request)
         saved = await asyncio.to_thread(_store(c).add_note, request.match_info["todo_id"], str(data.get("text") or ""))
@@ -503,6 +514,7 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
         AppRoute("POST", base + "/{todo_id}/schedule", _wrap(ctx, schedule)),
         AppRoute("POST", base + "/{todo_id}/status", _wrap(ctx, set_status_route)),
         AppRoute("POST", base + "/{todo_id}/force-done", _wrap(ctx, force_done_route)),
+        AppRoute("POST", base + "/{todo_id}/stop", _wrap(ctx, stop_route)),
         AppRoute("POST", base + "/{todo_id}/reply", _wrap(ctx, reply_route)),
         AppRoute("GET", base + "/{todo_id}/worktree", _wrap(ctx, worktree_get)),
         AppRoute("POST", base + "/{todo_id}/worktree/merge-request", _wrap(ctx, worktree_mr)),
