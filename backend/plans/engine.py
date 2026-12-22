@@ -418,7 +418,7 @@ class Engine:
                 "sources": sources,
             })
             project = plan["project"] or str(Path.home())
-            key = await self._open_session(project, f"flow-plan-{secrets.token_hex(3)}", f"План: {plan['title']}",
+            key = await self._open_session(project, f"flow-plan-{secrets.token_hex(3)}", texts.text("session_plan", app_language(), title=plan["title"]),
                                            "temporary" if cfg["temporary_sessions"] else "persistent",
                                            trust=bool(cfg["planner_trust"]))
             keys.append(key)
@@ -508,7 +508,7 @@ class Engine:
         step = next(s for s in plan["steps"] if s["id"] == sid)
         by_id = {s["id"]: s for s in plan["steps"]}
         deps_text = "\n".join(
-            f"### {d}. {by_id[d]['title']}\n{(by_id[d]['result'] or '(нет результата)')[:3000]}"
+            f"### {d}. {by_id[d]['title']}\n{(by_id[d]['result'] or texts.text('no_result', app_language()))[:3000]}"
             for d in step["depends_on"]
         ) or "(нет зависимостей)"
         template = prompts.get(self.data_dir, prompts.STEP)
@@ -526,7 +526,7 @@ class Engine:
                 try:
                     key = await self._open_session(
                         plan["project"] or str(Path.home()), f"flow-{sid}-{secrets.token_hex(3)}",
-                        f"Шаг {sid}: {step['title']}", "temporary" if cfg["temporary_sessions"] else "persistent",
+                        texts.text("session_step", app_language(), sid=sid, title=step["title"]), "temporary" if cfg["temporary_sessions"] else "persistent",
                         trust=bool(step.get("trust", True)))
                     keys.append(key)
                     self._track(pid, key)
@@ -575,7 +575,7 @@ class Engine:
         gw = self.gw
 
         async def ask(prompt: str) -> str:
-            return await ask_session(gw, project=plan["project"] or "", title=f"Проверка: {step['title']}",
+            return await ask_session(gw, project=plan["project"] or "", title=texts.text("session_check", app_language(), title=step["title"]),
                                      message=prompt, timeout=VERIFY_TIMEOUT_S, name_prefix="check")
 
         context = {"title": f"№{step['id']} {step['title']}", "description": step["description"],
@@ -663,7 +663,7 @@ class Engine:
             raise StoreError("the plan has no steps yet")
         project = plan["project"] or str(Path.home())
         key = await self._open_session(project, f"flow-analysis-{secrets.token_hex(3)}",
-                                       f"Анализ: {plan['title']}", "persistent")
+                                       texts.text("session_analysis", app_language(), title=plan["title"]), "persistent")
         checks = "\n".join(
             f"- №{s['id']} {s['title']}: {s.get('check') or 'критерий не задан'} (статус: {STATUS_RU.get(s['status'], s['status'])})"
             for s in plan["steps"])
