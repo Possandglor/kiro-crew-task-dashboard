@@ -158,6 +158,12 @@ const CSS = `
 .tdb .card.glow .bar > span { background: linear-gradient(90deg, var(--c), color-mix(in srgb, var(--c) 55%, #ffffff)); }
 `
 
+// A cancelled task that has not changed for 14 days is hidden in a project's task list until "Show cancelled" is on.
+const CANCELLED_HIDE_S = 14 * 24 * 3600
+function hiddenCancelled(t: Todo, nowSec: number): boolean {
+  return t.status === 'cancelled' && (t.updated_at ?? 0) < nowSec - CANCELLED_HIDE_S
+}
+
 function isUnseen(t: Todo): boolean {
   return (t.status === 'done' || t.status === 'blocked') && (!t.seen_at || (t.updated_at ?? 0) > t.seen_at)
 }
@@ -1301,10 +1307,14 @@ function ProjectPage(props: {
   }, [api, projectKey])
   const [spend, setSpend] = useState<ProjectUsage | null>(null)
   const [query, setQuery] = useState('')
+  const [showCancelled, setShowCancelled] = useState(false)
+  const nowSec = Date.now() / 1000
+  const staleCancelled = todos.filter((t) => hiddenCancelled(t, nowSec)).length
+  const pool = showCancelled ? todos : todos.filter((t) => !hiddenCancelled(t, nowSec))
 
-  const byStatus = filter === 'all' ? todos
-    : filter === FILTER_NOT_DELIVERED ? todos.filter(notDelivered)
-    : todos.filter((t) => t.status === filter)
+  const byStatus = filter === 'all' ? pool
+    : filter === FILTER_NOT_DELIVERED ? pool.filter(notDelivered)
+    : pool.filter((t) => t.status === filter)
   const shown = filter !== 'running' || liveFilter === 'all' ? byStatus
     : liveFilter === 'working' ? byStatus.filter((t) => t.live === 'working')
     : byStatus.filter((t) => !!t.live && t.live !== 'working')
@@ -1345,13 +1355,17 @@ function ProjectPage(props: {
           <Progress todos={todos} />
           <input className="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tr('Search tasks…')} />
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-            <Chip label={tr('All')} count={todos.length} on={filter === 'all'} color="#e8e8ea" onClick={() => { setFilter('all'); setLiveFilter('all') }} />
+            <Chip label={tr('All')} count={pool.length} on={filter === 'all'} color="#e8e8ea" onClick={() => { setFilter('all'); setLiveFilter('all') }} />
             {STATUSES.map((s) => (
-              <Chip key={s} label={tr(STATUS_LABEL[s])} count={todos.filter((t) => t.status === s).length}
+              <Chip key={s} label={tr(STATUS_LABEL[s])} count={pool.filter((t) => t.status === s).length}
                 on={filter === s} color={STATUS_COLOR[s]} onClick={() => { setFilter(s); setLiveFilter('all') }} />
             ))}
-            <Chip label={tr('Not delivered')} count={todos.filter(notDelivered).length} color={STAGE_COLOR.unpushed}
+            <Chip label={tr('Not delivered')} count={pool.filter(notDelivered).length} color={STAGE_COLOR.unpushed}
               on={filter === FILTER_NOT_DELIVERED} onClick={() => { setFilter(FILTER_NOT_DELIVERED); setLiveFilter('all') }} />
+            {(staleCancelled > 0 || showCancelled) && (
+              <Chip label={tr('Show cancelled')} count={staleCancelled} color={STATUS_COLOR.cancelled} on={showCancelled}
+                onClick={() => setShowCancelled(!showCancelled)} />
+            )}
           </div>
           {filter === 'running' && (
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>

@@ -289,6 +289,7 @@ const TABLES: Record<'uk' | 'ru', Record<string, string>> = {
     '{date}: more than 8 h planned ({total})': '{date}: понад 8 год ({total})',
     'Could not read the logged time from Tempo, so duplicates are not checked: {error}': 'Не вдалося прочитати записаний час з Tempo, тому дублі не перевіряються: {error}',
     'Loading…': 'Завантаження…',
+    'Show cancelled': 'Показати скасовані',
   },
   ru: {
     'Plan': 'План',
@@ -565,6 +566,7 @@ const TABLES: Record<'uk' | 'ru', Record<string, string>> = {
     '{date}: more than 8 h planned ({total})': '{date}: больше 8 ч ({total})',
     'Could not read the logged time from Tempo, so duplicates are not checked: {error}': 'Не удалось прочитать записанное время из Tempo, поэтому дубликаты не проверяются: {error}',
     'Loading…': 'Загрузка…',
+    'Show cancelled': 'Показать отменённые',
   },
 }
 
