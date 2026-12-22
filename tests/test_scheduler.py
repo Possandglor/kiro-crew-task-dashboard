@@ -33,7 +33,7 @@ def ctx(tmp_path, monkeypatch):
 
 
 def make(ctx, now, monkeypatch, fail=False):
-    async def fake_launch(gw, todo, project_name="", previous=None, record=None):
+    async def fake_launch(gw, todo, project_name="", previous=None, record=None, playbook=None):
         if fail:
             raise GatewayError(502, "gateway unreachable", "unreachable")
         return "slot-" + todo["id"]

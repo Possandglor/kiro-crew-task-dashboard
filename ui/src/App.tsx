@@ -32,7 +32,7 @@ interface Todo {
   launched_session_id: string; scheduled_at: number | null; version: number; notes?: Note[]; live?: Live
   sessions?: { key: string; at: number }[]
   updated_at?: number; seen_at?: number | null
-  worktree?: boolean; trust?: boolean; after?: string; worktree_path?: string; worktree_branch?: string
+  worktree?: boolean; trust?: boolean | null; after?: string; worktree_path?: string; worktree_branch?: string
   delivery?: Delivery | null
   acceptance?: string[]; draft_acceptance?: string[]; verdict?: Verdict | null
 }
@@ -40,7 +40,13 @@ interface VerdictItem { id: number; text: string; verdict: 'pass' | 'fail' | 'un
 interface Verdict { at: number; result: string; status: string; reason: string; error: string; items: VerdictItem[]; mode: string }
 
 interface WorktreeInfo { path: string; branch?: string; exists?: boolean; dirty?: boolean; ahead?: number }
-interface Project { path: string; name: string; color: string; icon: string }
+interface Playbook { standards: string[]; output_template: string; default_trust: boolean | null; mcp_allowed: string[] }
+interface Project { path: string; name: string; color: string; icon: string; playbook?: Playbook | null }
+interface Warning { code: string; path?: string }
+interface PathCheck { vault: string; vault_ok: boolean; paths: { path: string; exists: boolean }[] }
+type TrustMode = 'task' | 'on' | 'off'
+const PLAYBOOK_MAX = 4000
+const linesOf = (text: string) => text.split('\n').map((x) => x.trim()).filter(Boolean)
 const PROJECT_COLORS = ['#6c9fff', '#6fcf97', '#e0b84f', '#ec6f6f', '#b58cff', '#4fd1c5', '#f08c5a', '#8b919c']
 const PROJECT_ICONS = ['📁', '🚀', '🛠', '📊', '🧪', '📦', '🎯', '🌐', '🔒', '📚', '⚙️', '💡']
 type Stage = 'no_branch' | 'dirty' | 'unpushed' | 'pushed_no_mr' | 'mr_open' | 'in_develop' | 'in_main'
@@ -1103,6 +1109,24 @@ function ProjectSettings(props: {
   const [icon, setIcon] = useState(project.icon)
   const [path, setPath] = useState(project.path)
   const [picking, setPicking] = useState(false)
+  const pb = project.playbook
+  const [standards, setStandards] = useState((pb?.standards ?? []).join('\n'))
+  const [fmt, setFmt] = useState(pb?.output_template ?? '')
+  const [trustMode, setTrustMode] = useState<TrustMode>(pb?.default_trust == null ? 'task' : pb.default_trust ? 'on' : 'off')
+  const [mcp, setMcp] = useState((pb?.mcp_allowed ?? []).join('\n'))
+  const [check, setCheck] = useState<PathCheck | null>(null)
+  const [warnings, setWarnings] = useState<Warning[]>([])
+  const standardList = linesOf(standards)
+  const mcpList = linesOf(mcp)
+  const tooLong = fmt.length + standardList.reduce((n, p) => n + p.length + 3, 0) > PLAYBOOK_MAX
+  const playbookBody = () => {
+    const fmtTrim = fmt.trim()
+    if (!standardList.length && !fmtTrim && trustMode === 'task' && !mcpList.length) return null
+    return { standards: standardList, output_template: fmt, default_trust: trustMode === 'task' ? null : trustMode === 'on', mcp_allowed: mcpList }
+  }
+  const warningText = (w: Warning) => w.code === 'missing_path' ? tr('Not found in the vault: {path}', { path: w.path ?? '' })
+    : w.code === 'no_vault' ? tr('The vault folder does not exist: {path}', { path: w.path ?? '' })
+    : tr('The format and the standards are longer than the first message allows: the format goes to a file, and the message refers to it.')
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
@@ -1113,14 +1137,20 @@ function ProjectSettings(props: {
   const save = (e: React.FormEvent) => {
     e.preventDefault()
     if (!name.trim()) return
-    const body: Record<string, string> = { name: name.trim(), color, icon }
+    const body: Record<string, unknown> = { name: name.trim(), color, icon, playbook: playbookBody() }
     const moved = path !== project.path
     if (moved) body.path = path
     void run(async () => {
-      await api.patch(`${API}/projects?path=${encodeURIComponent(project.path)}`, body)
-      onClose()
+      const res = await api.patch<{ warnings?: Warning[] }>(`${API}/projects?path=${encodeURIComponent(project.path)}`, body)
+      const left = res?.warnings ?? []
       if (moved) onMoved(path)
+      if (left.length) setWarnings(left)  // saved; the warnings stay on screen until the dialog is closed
+      else onClose()
     }, tr('Settings saved'))
+  }
+
+  const checkPaths = () => {
+    void run(async () => { setCheck(await api.post<PathCheck>(`${API}/projects/playbook/check`, { standards: standardList })) })
   }
 
   const remove = () => {
@@ -1176,6 +1206,50 @@ function ProjectSettings(props: {
           )}
           {path !== project.path && (
             <div className="muted" style={{ marginTop: 6 }}>{tr('Project tasks will move to the new folder. Sessions already running stay in the old one.')}</div>
+          )}
+        </div>
+
+        <div style={{ display: 'grid', gap: 10, borderTop: '1px solid #262a33', paddingTop: 12 }}>
+          <div style={{ fontSize: 14, fontWeight: 600 }}>{tr('Playbook')}</div>
+          <div className="muted">{tr('Standards and the response format go into the first message of each new session. Running sessions are not changed.')}</div>
+          <div>
+            <div className="label">{tr('Standards: note paths in the Obsidian vault, one per line')}</div>
+            <textarea rows={4} value={standards} onChange={(e) => { setStandards(e.target.value); setCheck(null) }} />
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 6 }}>
+              <Btn onClick={checkPaths}>{tr('Check paths')}</Btn>
+              {check && <span className="muted">{check.vault_ok ? tr('Vault: {path}', { path: check.vault }) : tr('The vault folder does not exist: {path}', { path: check.vault })}</span>}
+            </div>
+            {check?.paths.map((row) => (
+              <div key={row.path} className="muted" style={{ color: row.exists ? undefined : '#e0b84f' }}>
+                {row.path} - {row.exists ? tr('Found') : tr('Not found')}
+              </div>
+            ))}
+          </div>
+          <div>
+            <div className="label">{tr('Response format')}</div>
+            <textarea rows={6} maxLength={PLAYBOOK_MAX} value={fmt} onChange={(e) => setFmt(e.target.value)} />
+            <div className="muted">{tr('{count} of {max} characters', { count: fmt.length, max: PLAYBOOK_MAX })}</div>
+            {tooLong && <div style={{ color: '#e0b84f' }}>{tr('The format and the standards are longer than the first message allows: the format goes to a file, and the message refers to it.')}</div>}
+          </div>
+          <div>
+            <div className="label">{tr('Default trust for the tasks')}</div>
+            <select value={trustMode} onChange={(e) => setTrustMode(e.target.value as TrustMode)}>
+              <option value="task">{tr('Each task decides')}</option>
+              <option value="on">{tr('On')}</option>
+              <option value="off">{tr('Off')}</option>
+            </select>
+            <div className="muted">{tr('Used when a task has no trust setting of its own.')}</div>
+          </div>
+          <div>
+            <div className="label">{tr('MCP servers the project needs, one per line')}</div>
+            <textarea rows={2} value={mcp} onChange={(e) => setMcp(e.target.value)} />
+            <div className="muted">{tr('Allow them in KiroCrew at the first launch.')}</div>
+          </div>
+          {warnings.length > 0 && (
+            <div style={{ display: 'grid', gap: 4, color: '#e0b84f' }}>
+              <div>{tr('Saved. Check the warnings below.')}</div>
+              {warnings.map((w, i) => <div key={i}>{warningText(w)}</div>)}
+            </div>
           )}
         </div>
 
@@ -1714,7 +1788,7 @@ function TaskRow(props: {
               {!t.description && <span className="muted">{tr('approve the description first')}</span>}
             </div>
             <label style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-              <input type="checkbox" checked={t.trust !== false} disabled={busy} style={{ width: 'auto', margin: 0, flex: '0 0 auto' }}
+              <input type="checkbox" checked={(t.trust ?? projectMeta?.playbook?.default_trust ?? true) !== false} disabled={busy} style={{ width: 'auto', margin: 0, flex: '0 0 auto' }}
                 onChange={(e) => void run(() => api.patch(`${API}/todos/${t.id}`, { version: t.version, trust: e.target.checked }), tr('Saved'))} />
               <span>{tr('Trust mode: no approval prompts for tools')}</span>
               <span className="muted">{tr('On by default. Scheduled runs go unattended, so turn it off if you want to approve each tool call.')}</span>

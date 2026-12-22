@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -68,6 +69,9 @@ _LAUNCH = {
         "summary": ("Then write the session summary as a plain file, without confirmation and without MCP: "
                     "{dir}/<date YYYY-MM-DD> - {title}.md (create the folder if it does not exist). "
                     "Contents: title, status, summary, link to the task."),
+        "standards": "Standards:",
+        "format": "Response format:",
+        "format_file": "Response format is in the file: {path}",
     },
     "uk": {
         "long": "Це довга робоча сесія. Контекст може загубитися, тому:",
@@ -95,6 +99,9 @@ _LAUNCH = {
         "summary": ("Потім запиши підсумок сесії звичайним файлом, без підтвердження і без MCP: "
                     "{dir}/<дата YYYY-MM-DD> - {title}.md (створи папку, якщо її немає). "
                     "Зміст: заголовок, статус, підсумок, посилання на завдання."),
+        "standards": "Стандарти:",
+        "format": "Формат відповіді:",
+        "format_file": "Формат відповіді у файлі: {path}",
     },
     "ru": {
         "long": "Это длинная рабочая сессия. Контекст может потеряться, поэтому:",
@@ -122,6 +129,9 @@ _LAUNCH = {
         "summary": ("Затем запиши саммари сессии файлом, без подтверждения и без MCP: "
                     "{dir}/<дата YYYY-MM-DD> - {title}.md (создай папку, если её нет). "
                     "Содержимое: заголовок, статус, итог, ссылка на задачу."),
+        "standards": "Стандарты:",
+        "format": "Формат ответа:",
+        "format_file": "Формат ответа в файле: {path}",
     },
 }
 
@@ -135,13 +145,14 @@ def _lang(lang: str | None) -> str:
 # from the pieces above; a customised one is kept in <data dir>/prompts.json and wins over the default.
 KINDS = ("launch", "draft")
 PLACEHOLDERS = {
-    "launch": ["cli", "id", "title", "file_title", "project", "project_arg", "jira", "description", "dir", "where", "previous"],
+    "launch": ["cli", "id", "title", "file_title", "project", "project_arg", "jira", "description", "playbook", "dir", "where",
+               "previous"],
     "draft": [],
 }
 REQUIRED = {"launch": ["cli", "id"], "draft": []}  # the launch text must keep the commands that close the task
 MAX_TEMPLATE = 20000
 _TOKEN = re.compile(r"\{(\w+)\}")
-_OPTIONAL_LINES = ("{where}", "{previous}")  # a line holding only one of these disappears when its value is empty
+_OPTIONAL_LINES = ("{where}", "{previous}", "{playbook}")  # a line holding only one of these disappears when its value is empty
 
 
 def _default_launch(lang: str) -> str:
@@ -159,6 +170,7 @@ def _default_launch(lang: str) -> str:
         "",
         m["approved"],
         "{description}",
+        "{playbook}",
         "",
         m["ready"],
         m["done"].format(**c),
@@ -289,13 +301,47 @@ def safe_title(title: str) -> str:
     return re.sub(r"\s+", " ", cleaned)[:80].strip() or "task"
 
 
+PLAYBOOK_MAX = 4000  # the whole playbook block; a longer output format is kept in a file and referred to
+
+
+def playbook_file(project: str) -> Path:
+    """Where a project's output format is written when it is too long to put in the first message."""
+    return settings.DATA_DIR / "playbooks" / (hashlib.sha1(project.encode("utf-8")).hexdigest()[:12] + ".md")
+
+
+def _playbook_text(playbook: dict, project: str, lang: str | None, inline: bool) -> str:
+    m = _LAUNCH[_lang(lang)]
+    standards = [str(p).strip() for p in playbook.get("standards") or [] if str(p).strip()]
+    fmt = str(playbook.get("output_template") or "").strip()
+    parts = []
+    if standards:
+        parts.append("\n".join([m["standards"], *(f"- {p}" for p in standards)]))
+    if fmt:
+        parts.append("\n".join([m["format"], fmt]) if inline else m["format_file"].format(path=playbook_file(project)))
+    return "\n\n".join(parts)
+
+
+def playbook_too_long(playbook: dict | None, lang: str | None = None) -> bool:
+    """True when the block with the output format inline is longer than PLAYBOOK_MAX (the format then goes to a file)."""
+    return bool(playbook) and len(_playbook_text(playbook or {}, "", lang, True)) > PLAYBOOK_MAX
+
+
+def playbook_block(playbook: dict | None, project: str, lang: str | None = None) -> str:
+    """The standards and output-format block of the first message; "" when there is nothing to add."""
+    if not playbook:
+        return ""
+    return _playbook_text(playbook, project, lang, inline=not playbook_too_long(playbook, lang))
+
+
 def launch_message(todo: dict, lang: str | None = None, worktree: tuple[str, str] | None = None,
-                   previous: dict | None = None) -> str:
+                   previous: dict | None = None, playbook: dict | None = None) -> str:
     """The first message of a launched session. worktree = (folder, branch) when the task runs in its own worktree;
-    previous = the finished task this one follows in a chain (its title and summary)."""
+    previous = the finished task this one follows in a chain (its title and summary); playbook = the project's
+    standards and output format (see playbook_block)."""
     code = _lang(lang)
     m = _LAUNCH[code]
     project = todo.get("project") or "—"
+    block = playbook_block(playbook, todo.get("project") or "", code)
     values = {
         "cli": CLI,
         "id": todo["id"],
@@ -309,5 +355,9 @@ def launch_message(todo: dict, lang: str | None = None, worktree: tuple[str, str
         "where": m["worktree"].format(path=worktree[0], branch=worktree[1], project=project) if worktree else "",
         "previous": ("\n".join([m["after"].format(title=previous.get("title", "")), previous.get("summary") or "—"])
                      if previous else ""),
+        "playbook": block,
     }
-    return _render(template("launch", code), values)
+    text = template("launch", code)
+    if block and "{playbook}" not in text:  # a customised template without the slot gets the block at its end
+        text += "\n\n{playbook}"
+    return _render(text, values)

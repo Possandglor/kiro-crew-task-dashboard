@@ -169,7 +169,9 @@ class Scheduler:
                 names = {p["path"]: p["name"] for p in await asyncio.to_thread(store.project_index)}
                 previous = by_id.get(todo.get("after") or "")
                 made: dict = {}
-                key = await launch(gw, todo, names.get(todo["project"], ""), previous=previous, record=made)
+                playbook = await asyncio.to_thread(store.playbook, todo["project"])
+                key = await launch(gw, todo, names.get(todo["project"], ""), previous=previous, record=made,
+                                   playbook=playbook)
                 await asyncio.to_thread(store.mark_launched, todo["id"], todo["version"], key)
                 if made:
                     await asyncio.to_thread(store.set_worktree, todo["id"], made["worktree_path"],

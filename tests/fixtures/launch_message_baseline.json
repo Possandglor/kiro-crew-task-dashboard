@@ -1,0 +1,184 @@
+{
+  "cli": "/CLI/todo.py",
+  "summaries": "/SUMMARIES",
+  "todo": {
+    "id": "td_9",
+    "title": "Fix login",
+    "description": "## Goal\nFix it",
+    "project": "/work/demo-project",
+    "jira_key": "DEMO-1"
+  },
+  "cases": [
+    {
+      "lang": "en",
+      "project": "/work/demo-project",
+      "worktree": null,
+      "previous": null,
+      "text": "This is a long working session. Context can get lost, so:\n  1) At the start, re-read the task: python3 /CLI/todo.py show td_9\n  2) After each significant step, write a note: python3 /CLI/todo.py note td_9 --text \"<what was done>\"\n\nTask td_9: Fix login\nProject: /work/demo-project   Jira: DEMO-1\n\nTask description (approved by the user):\n## Goal\nFix it\n\nThe task is ready only when every item of “Definition of done” in the description is met and no open question blocks the result (or the user has said the questions are closed). Then run:\n  python3 /CLI/todo.py done td_9 --summary \"<what was done, 1-2 sentences>\"\n\nNot ready:\n- waiting for an answer or data from a person: call block and list the questions in the reason:\n  python3 /CLI/todo.py block td_9 --reason \"Waiting for the user: <questions as a list>\"\n- part of the work is done and the rest is in progress: leave the status as it is and write a progress note.\nDo not mark the task done while open questions remain: they belong in the block reason or in a note.\n\nIf during the work a separate piece of work appeared that is not part of this task (for example, a separate check for an open question), do not expand this task: create a new one in the same project.\n  1) python3 /CLI/todo.py similar --title \"<title>\" --project /work/demo-project\n  2) if nothing similar: python3 /CLI/todo.py add --title \"<title>\" --text \"<what needs doing; follow-up of td_9>\" --project \"<same project path>\"\n\nThen write the session summary as a plain file, without confirmation and without MCP: /SUMMARIES/<date YYYY-MM-DD> - Fix login.md (create the folder if it does not exist). Contents: title, status, summary, link to the task."
+    },
+    {
+      "lang": "en",
+      "project": "/work/demo-project",
+      "worktree": null,
+      "previous": {
+        "title": "Prev task",
+        "summary": "Done: step one."
+      },
+      "text": "This is a long working session. Context can get lost, so:\n  1) At the start, re-read the task: python3 /CLI/todo.py show td_9\n  2) After each significant step, write a note: python3 /CLI/todo.py note td_9 --text \"<what was done>\"\n\nTask td_9: Fix login\nProject: /work/demo-project   Jira: DEMO-1\nThe task before this one in the chain, \"Prev task\", is done. Its summary:\nDone: step one.\n\nTask description (approved by the user):\n## Goal\nFix it\n\nThe task is ready only when every item of “Definition of done” in the description is met and no open question blocks the result (or the user has said the questions are closed). Then run:\n  python3 /CLI/todo.py done td_9 --summary \"<what was done, 1-2 sentences>\"\n\nNot ready:\n- waiting for an answer or data from a person: call block and list the questions in the reason:\n  python3 /CLI/todo.py block td_9 --reason \"Waiting for the user: <questions as a list>\"\n- part of the work is done and the rest is in progress: leave the status as it is and write a progress note.\nDo not mark the task done while open questions remain: they belong in the block reason or in a note.\n\nIf during the work a separate piece of work appeared that is not part of this task (for example, a separate check for an open question), do not expand this task: create a new one in the same project.\n  1) python3 /CLI/todo.py similar --title \"<title>\" --project /work/demo-project\n  2) if nothing similar: python3 /CLI/todo.py add --title \"<title>\" --text \"<what needs doing; follow-up of td_9>\" --project \"<same project path>\"\n\nThen write the session summary as a plain file, without confirmation and without MCP: /SUMMARIES/<date YYYY-MM-DD> - Fix login.md (create the folder if it does not exist). Contents: title, status, summary, link to the task."
+    },
+    {
+      "lang": "en",
+      "project": "/work/demo-project",
+      "worktree": [
+        "/work/demo-project-wt/td_9",
+        "task/td_9"
+      ],
+      "previous": null,
+      "text": "This is a long working session. Context can get lost, so:\n  1) At the start, re-read the task: python3 /CLI/todo.py show td_9\n  2) After each significant step, write a note: python3 /CLI/todo.py note td_9 --text \"<what was done>\"\n\nTask td_9: Fix login\nProject: /work/demo-project   Jira: DEMO-1\nThis task works in its own git worktree: /work/demo-project-wt/td_9, branch task/td_9. Make every change and commit there, on this branch only. Do not switch branches in the main folder /work/demo-project.\n\nTask description (approved by the user):\n## Goal\nFix it\n\nThe task is ready only when every item of “Definition of done” in the description is met and no open question blocks the result (or the user has said the questions are closed). Then run:\n  python3 /CLI/todo.py done td_9 --summary \"<what was done, 1-2 sentences>\"\n\nNot ready:\n- waiting for an answer or data from a person: call block and list the questions in the reason:\n  python3 /CLI/todo.py block td_9 --reason \"Waiting for the user: <questions as a list>\"\n- part of the work is done and the rest is in progress: leave the status as it is and write a progress note.\nDo not mark the task done while open questions remain: they belong in the block reason or in a note.\n\nIf during the work a separate piece of work appeared that is not part of this task (for example, a separate check for an open question), do not expand this task: create a new one in the same project.\n  1) python3 /CLI/todo.py similar --title \"<title>\" --project /work/demo-project\n  2) if nothing similar: python3 /CLI/todo.py add --title \"<title>\" --text \"<what needs doing; follow-up of td_9>\" --project \"<same project path>\"\n\nThen write the session summary as a plain file, without confirmation and without MCP: /SUMMARIES/<date YYYY-MM-DD> - Fix login.md (create the folder if it does not exist). Contents: title, status, summary, link to the task."
+    },
+    {
+      "lang": "en",
+      "project": "/work/demo-project",
+      "worktree": [
+        "/work/demo-project-wt/td_9",
+        "task/td_9"
+      ],
+      "previous": {
+        "title": "Prev task",
+        "summary": "Done: step one."
+      },
+      "text": "This is a long working session. Context can get lost, so:\n  1) At the start, re-read the task: python3 /CLI/todo.py show td_9\n  2) After each significant step, write a note: python3 /CLI/todo.py note td_9 --text \"<what was done>\"\n\nTask td_9: Fix login\nProject: /work/demo-project   Jira: DEMO-1\nThis task works in its own git worktree: /work/demo-project-wt/td_9, branch task/td_9. Make every change and commit there, on this branch only. Do not switch branches in the main folder /work/demo-project.\nThe task before this one in the chain, \"Prev task\", is done. Its summary:\nDone: step one.\n\nTask description (approved by the user):\n## Goal\nFix it\n\nThe task is ready only when every item of “Definition of done” in the description is met and no open question blocks the result (or the user has said the questions are closed). Then run:\n  python3 /CLI/todo.py done td_9 --summary \"<what was done, 1-2 sentences>\"\n\nNot ready:\n- waiting for an answer or data from a person: call block and list the questions in the reason:\n  python3 /CLI/todo.py block td_9 --reason \"Waiting for the user: <questions as a list>\"\n- part of the work is done and the rest is in progress: leave the status as it is and write a progress note.\nDo not mark the task done while open questions remain: they belong in the block reason or in a note.\n\nIf during the work a separate piece of work appeared that is not part of this task (for example, a separate check for an open question), do not expand this task: create a new one in the same project.\n  1) python3 /CLI/todo.py similar --title \"<title>\" --project /work/demo-project\n  2) if nothing similar: python3 /CLI/todo.py add --title \"<title>\" --text \"<what needs doing; follow-up of td_9>\" --project \"<same project path>\"\n\nThen write the session summary as a plain file, without confirmation and without MCP: /SUMMARIES/<date YYYY-MM-DD> - Fix login.md (create the folder if it does not exist). Contents: title, status, summary, link to the task."
+    },
+    {
+      "lang": "en",
+      "project": "",
+      "worktree": null,
+      "previous": null,
+      "text": "This is a long working session. Context can get lost, so:\n  1) At the start, re-read the task: python3 /CLI/todo.py show td_9\n  2) After each significant step, write a note: python3 /CLI/todo.py note td_9 --text \"<what was done>\"\n\nTask td_9: Fix login\nProject: —   Jira: DEMO-1\n\nTask description (approved by the user):\n## Goal\nFix it\n\nThe task is ready only when every item of “Definition of done” in the description is met and no open question blocks the result (or the user has said the questions are closed). Then run:\n  python3 /CLI/todo.py done td_9 --summary \"<what was done, 1-2 sentences>\"\n\nNot ready:\n- waiting for an answer or data from a person: call block and list the questions in the reason:\n  python3 /CLI/todo.py block td_9 --reason \"Waiting for the user: <questions as a list>\"\n- part of the work is done and the rest is in progress: leave the status as it is and write a progress note.\nDo not mark the task done while open questions remain: they belong in the block reason or in a note.\n\nIf during the work a separate piece of work appeared that is not part of this task (for example, a separate check for an open question), do not expand this task: create a new one in the same project.\n  1) python3 /CLI/todo.py similar --title \"<title>\" --project ''\n  2) if nothing similar: python3 /CLI/todo.py add --title \"<title>\" --text \"<what needs doing; follow-up of td_9>\" --project \"<same project path>\"\n\nThen write the session summary as a plain file, without confirmation and without MCP: /SUMMARIES/<date YYYY-MM-DD> - Fix login.md (create the folder if it does not exist). Contents: title, status, summary, link to the task."
+    },
+    {
+      "lang": "en",
+      "project": "",
+      "worktree": null,
+      "previous": {
+        "title": "Prev task",
+        "summary": "Done: step one."
+      },
+      "text": "This is a long working session. Context can get lost, so:\n  1) At the start, re-read the task: python3 /CLI/todo.py show td_9\n  2) After each significant step, write a note: python3 /CLI/todo.py note td_9 --text \"<what was done>\"\n\nTask td_9: Fix login\nProject: —   Jira: DEMO-1\nThe task before this one in the chain, \"Prev task\", is done. Its summary:\nDone: step one.\n\nTask description (approved by the user):\n## Goal\nFix it\n\nThe task is ready only when every item of “Definition of done” in the description is met and no open question blocks the result (or the user has said the questions are closed). Then run:\n  python3 /CLI/todo.py done td_9 --summary \"<what was done, 1-2 sentences>\"\n\nNot ready:\n- waiting for an answer or data from a person: call block and list the questions in the reason:\n  python3 /CLI/todo.py block td_9 --reason \"Waiting for the user: <questions as a list>\"\n- part of the work is done and the rest is in progress: leave the status as it is and write a progress note.\nDo not mark the task done while open questions remain: they belong in the block reason or in a note.\n\nIf during the work a separate piece of work appeared that is not part of this task (for example, a separate check for an open question), do not expand this task: create a new one in the same project.\n  1) python3 /CLI/todo.py similar --title \"<title>\" --project ''\n  2) if nothing similar: python3 /CLI/todo.py add --title \"<title>\" --text \"<what needs doing; follow-up of td_9>\" --project \"<same project path>\"\n\nThen write the session summary as a plain file, without confirmation and without MCP: /SUMMARIES/<date YYYY-MM-DD> - Fix login.md (create the folder if it does not exist). Contents: title, status, summary, link to the task."
+    },
+    {
+      "lang": "uk",
+      "project": "/work/demo-project",
+      "worktree": null,
+      "previous": null,
+      "text": "Це довга робоча сесія. Контекст може загубитися, тому:\n  1) На початку перечитай завдання: python3 /CLI/todo.py show td_9\n  2) Після кожного значущого етапу записуй нотатку: python3 /CLI/todo.py note td_9 --text \"<що зроблено>\"\n\nЗавдання td_9: Fix login\nПроєкт: /work/demo-project   Jira: DEMO-1\n\nОпис завдання (затверджений користувачем):\n## Goal\nFix it\n\nЗавдання готове лише тоді, коли виконано всі пункти «Критерію готовності» в описі і жодне відкрите питання не блокує результат (або користувач написав, що питання закриті). Тоді виконай:\n  python3 /CLI/todo.py done td_9 --summary \"<що зроблено, 1-2 речення>\"\n\nНе готово:\n- чекаєш відповіді або даних від людини: виклич block і перелічи питання в причині:\n  python3 /CLI/todo.py block td_9 --reason \"Чекаємо від користувача: <питання списком>\"\n- частина роботи зроблена, решта в процесі: статус не змінюй, запиши нотатку з прогресом.\nНе став done, поки лишаються відкриті питання: їм місце в причині блокування або в нотатці.\n\nЯкщо під час роботи з'явилася окрема робота, якої немає в цьому завданні (наприклад, окрема перевірка відкритого питання), не розширюй це завдання: створи нове в тому самому проєкті.\n  1) python3 /CLI/todo.py similar --title \"<заголовок>\" --project /work/demo-project\n  2) якщо схожого немає: python3 /CLI/todo.py add --title \"<заголовок>\" --text \"<що зробити; продовження td_9>\" --project \"<той самий шлях проєкту>\"\n\nПотім запиши підсумок сесії звичайним файлом, без підтвердження і без MCP: /SUMMARIES/<дата YYYY-MM-DD> - Fix login.md (створи папку, якщо її немає). Зміст: заголовок, статус, підсумок, посилання на завдання."
+    },
+    {
+      "lang": "uk",
+      "project": "/work/demo-project",
+      "worktree": null,
+      "previous": {
+        "title": "Prev task",
+        "summary": "Done: step one."
+      },
+      "text": "Це довга робоча сесія. Контекст може загубитися, тому:\n  1) На початку перечитай завдання: python3 /CLI/todo.py show td_9\n  2) Після кожного значущого етапу записуй нотатку: python3 /CLI/todo.py note td_9 --text \"<що зроблено>\"\n\nЗавдання td_9: Fix login\nПроєкт: /work/demo-project   Jira: DEMO-1\nПопереднє завдання ланцюжка, \"Prev task\", виконано. Його підсумок:\nDone: step one.\n\nОпис завдання (затверджений користувачем):\n## Goal\nFix it\n\nЗавдання готове лише тоді, коли виконано всі пункти «Критерію готовності» в описі і жодне відкрите питання не блокує результат (або користувач написав, що питання закриті). Тоді виконай:\n  python3 /CLI/todo.py done td_9 --summary \"<що зроблено, 1-2 речення>\"\n\nНе готово:\n- чекаєш відповіді або даних від людини: виклич block і перелічи питання в причині:\n  python3 /CLI/todo.py block td_9 --reason \"Чекаємо від користувача: <питання списком>\"\n- частина роботи зроблена, решта в процесі: статус не змінюй, запиши нотатку з прогресом.\nНе став done, поки лишаються відкриті питання: їм місце в причині блокування або в нотатці.\n\nЯкщо під час роботи з'явилася окрема робота, якої немає в цьому завданні (наприклад, окрема перевірка відкритого питання), не розширюй це завдання: створи нове в тому самому проєкті.\n  1) python3 /CLI/todo.py similar --title \"<заголовок>\" --project /work/demo-project\n  2) якщо схожого немає: python3 /CLI/todo.py add --title \"<заголовок>\" --text \"<що зробити; продовження td_9>\" --project \"<той самий шлях проєкту>\"\n\nПотім запиши підсумок сесії звичайним файлом, без підтвердження і без MCP: /SUMMARIES/<дата YYYY-MM-DD> - Fix login.md (створи папку, якщо її немає). Зміст: заголовок, статус, підсумок, посилання на завдання."
+    },
+    {
+      "lang": "uk",
+      "project": "/work/demo-project",
+      "worktree": [
+        "/work/demo-project-wt/td_9",
+        "task/td_9"
+      ],
+      "previous": null,
+      "text": "Це довга робоча сесія. Контекст може загубитися, тому:\n  1) На початку перечитай завдання: python3 /CLI/todo.py show td_9\n  2) Після кожного значущого етапу записуй нотатку: python3 /CLI/todo.py note td_9 --text \"<що зроблено>\"\n\nЗавдання td_9: Fix login\nПроєкт: /work/demo-project   Jira: DEMO-1\nЦе завдання працює у власному git worktree: /work/demo-project-wt/td_9, гілка task/td_9. Усі зміни і коміти роби там, лише в цій гілці. Не перемикай гілки в основній папці /work/demo-project.\n\nОпис завдання (затверджений користувачем):\n## Goal\nFix it\n\nЗавдання готове лише тоді, коли виконано всі пункти «Критерію готовності» в описі і жодне відкрите питання не блокує результат (або користувач написав, що питання закриті). Тоді виконай:\n  python3 /CLI/todo.py done td_9 --summary \"<що зроблено, 1-2 речення>\"\n\nНе готово:\n- чекаєш відповіді або даних від людини: виклич block і перелічи питання в причині:\n  python3 /CLI/todo.py block td_9 --reason \"Чекаємо від користувача: <питання списком>\"\n- частина роботи зроблена, решта в процесі: статус не змінюй, запиши нотатку з прогресом.\nНе став done, поки лишаються відкриті питання: їм місце в причині блокування або в нотатці.\n\nЯкщо під час роботи з'явилася окрема робота, якої немає в цьому завданні (наприклад, окрема перевірка відкритого питання), не розширюй це завдання: створи нове в тому самому проєкті.\n  1) python3 /CLI/todo.py similar --title \"<заголовок>\" --project /work/demo-project\n  2) якщо схожого немає: python3 /CLI/todo.py add --title \"<заголовок>\" --text \"<що зробити; продовження td_9>\" --project \"<той самий шлях проєкту>\"\n\nПотім запиши підсумок сесії звичайним файлом, без підтвердження і без MCP: /SUMMARIES/<дата YYYY-MM-DD> - Fix login.md (створи папку, якщо її немає). Зміст: заголовок, статус, підсумок, посилання на завдання."
+    },
+    {
+      "lang": "uk",
+      "project": "/work/demo-project",
+      "worktree": [
+        "/work/demo-project-wt/td_9",
+        "task/td_9"
+      ],
+      "previous": {
+        "title": "Prev task",
+        "summary": "Done: step one."
+      },
+      "text": "Це довга робоча сесія. Контекст може загубитися, тому:\n  1) На початку перечитай завдання: python3 /CLI/todo.py show td_9\n  2) Після кожного значущого етапу записуй нотатку: python3 /CLI/todo.py note td_9 --text \"<що зроблено>\"\n\nЗавдання td_9: Fix login\nПроєкт: /work/demo-project   Jira: DEMO-1\nЦе завдання працює у власному git worktree: /work/demo-project-wt/td_9, гілка task/td_9. Усі зміни і коміти роби там, лише в цій гілці. Не перемикай гілки в основній папці /work/demo-project.\nПопереднє завдання ланцюжка, \"Prev task\", виконано. Його підсумок:\nDone: step one.\n\nОпис завдання (затверджений користувачем):\n## Goal\nFix it\n\nЗавдання готове лише тоді, коли виконано всі пункти «Критерію готовності» в описі і жодне відкрите питання не блокує результат (або користувач написав, що питання закриті). Тоді виконай:\n  python3 /CLI/todo.py done td_9 --summary \"<що зроблено, 1-2 речення>\"\n\nНе готово:\n- чекаєш відповіді або даних від людини: виклич block і перелічи питання в причині:\n  python3 /CLI/todo.py block td_9 --reason \"Чекаємо від користувача: <питання списком>\"\n- частина роботи зроблена, решта в процесі: статус не змінюй, запиши нотатку з прогресом.\nНе став done, поки лишаються відкриті питання: їм місце в причині блокування або в нотатці.\n\nЯкщо під час роботи з'явилася окрема робота, якої немає в цьому завданні (наприклад, окрема перевірка відкритого питання), не розширюй це завдання: створи нове в тому самому проєкті.\n  1) python3 /CLI/todo.py similar --title \"<заголовок>\" --project /work/demo-project\n  2) якщо схожого немає: python3 /CLI/todo.py add --title \"<заголовок>\" --text \"<що зробити; продовження td_9>\" --project \"<той самий шлях проєкту>\"\n\nПотім запиши підсумок сесії звичайним файлом, без підтвердження і без MCP: /SUMMARIES/<дата YYYY-MM-DD> - Fix login.md (створи папку, якщо її немає). Зміст: заголовок, статус, підсумок, посилання на завдання."
+    },
+    {
+      "lang": "uk",
+      "project": "",
+      "worktree": null,
+      "previous": null,
+      "text": "Це довга робоча сесія. Контекст може загубитися, тому:\n  1) На початку перечитай завдання: python3 /CLI/todo.py show td_9\n  2) Після кожного значущого етапу записуй нотатку: python3 /CLI/todo.py note td_9 --text \"<що зроблено>\"\n\nЗавдання td_9: Fix login\nПроєкт: —   Jira: DEMO-1\n\nОпис завдання (затверджений користувачем):\n## Goal\nFix it\n\nЗавдання готове лише тоді, коли виконано всі пункти «Критерію готовності» в описі і жодне відкрите питання не блокує результат (або користувач написав, що питання закриті). Тоді виконай:\n  python3 /CLI/todo.py done td_9 --summary \"<що зроблено, 1-2 речення>\"\n\nНе готово:\n- чекаєш відповіді або даних від людини: виклич block і перелічи питання в причині:\n  python3 /CLI/todo.py block td_9 --reason \"Чекаємо від користувача: <питання списком>\"\n- частина роботи зроблена, решта в процесі: статус не змінюй, запиши нотатку з прогресом.\nНе став done, поки лишаються відкриті питання: їм місце в причині блокування або в нотатці.\n\nЯкщо під час роботи з'явилася окрема робота, якої немає в цьому завданні (наприклад, окрема перевірка відкритого питання), не розширюй це завдання: створи нове в тому самому проєкті.\n  1) python3 /CLI/todo.py similar --title \"<заголовок>\" --project ''\n  2) якщо схожого немає: python3 /CLI/todo.py add --title \"<заголовок>\" --text \"<що зробити; продовження td_9>\" --project \"<той самий шлях проєкту>\"\n\nПотім запиши підсумок сесії звичайним файлом, без підтвердження і без MCP: /SUMMARIES/<дата YYYY-MM-DD> - Fix login.md (створи папку, якщо її немає). Зміст: заголовок, статус, підсумок, посилання на завдання."
+    },
+    {
+      "lang": "uk",
+      "project": "",
+      "worktree": null,
+      "previous": {
+        "title": "Prev task",
+        "summary": "Done: step one."
+      },
+      "text": "Це довга робоча сесія. Контекст може загубитися, тому:\n  1) На початку перечитай завдання: python3 /CLI/todo.py show td_9\n  2) Після кожного значущого етапу записуй нотатку: python3 /CLI/todo.py note td_9 --text \"<що зроблено>\"\n\nЗавдання td_9: Fix login\nПроєкт: —   Jira: DEMO-1\nПопереднє завдання ланцюжка, \"Prev task\", виконано. Його підсумок:\nDone: step one.\n\nОпис завдання (затверджений користувачем):\n## Goal\nFix it\n\nЗавдання готове лише тоді, коли виконано всі пункти «Критерію готовності» в описі і жодне відкрите питання не блокує результат (або користувач написав, що питання закриті). Тоді виконай:\n  python3 /CLI/todo.py done td_9 --summary \"<що зроблено, 1-2 речення>\"\n\nНе готово:\n- чекаєш відповіді або даних від людини: виклич block і перелічи питання в причині:\n  python3 /CLI/todo.py block td_9 --reason \"Чекаємо від користувача: <питання списком>\"\n- частина роботи зроблена, решта в процесі: статус не змінюй, запиши нотатку з прогресом.\nНе став done, поки лишаються відкриті питання: їм місце в причині блокування або в нотатці.\n\nЯкщо під час роботи з'явилася окрема робота, якої немає в цьому завданні (наприклад, окрема перевірка відкритого питання), не розширюй це завдання: створи нове в тому самому проєкті.\n  1) python3 /CLI/todo.py similar --title \"<заголовок>\" --project ''\n  2) якщо схожого немає: python3 /CLI/todo.py add --title \"<заголовок>\" --text \"<що зробити; продовження td_9>\" --project \"<той самий шлях проєкту>\"\n\nПотім запиши підсумок сесії звичайним файлом, без підтвердження і без MCP: /SUMMARIES/<дата YYYY-MM-DD> - Fix login.md (створи папку, якщо її немає). Зміст: заголовок, статус, підсумок, посилання на завдання."
+    },
+    {
+      "lang": "ru",
+      "project": "/work/demo-project",
+      "worktree": null,
+      "previous": null,
+      "text": "Это длинная рабочая сессия. Контекст может потеряться, поэтому:\n  1) В начале перечитай задачу: python3 /CLI/todo.py show td_9\n  2) После каждого значимого этапа записывай заметку: python3 /CLI/todo.py note td_9 --text \"<что сделано>\"\n\nТудушка td_9: Fix login\nПроект: /work/demo-project   Jira: DEMO-1\n\nОписание задачи (утверждено пользователем):\n## Goal\nFix it\n\nЗадача готова только тогда, когда выполнены все пункты «Критерия готовности» в описании и никакой открытый вопрос не блокирует результат (или пользователь написал, что вопросы закрыты). Тогда выполни:\n  python3 /CLI/todo.py done td_9 --summary \"<что сделано, 1-2 предложения>\"\n\nГотовностью не считается:\n- ожидание ответа или данных от человека: вызови block и перечисли вопросы в причине:\n  python3 /CLI/todo.py block td_9 --reason \"Ждём от пользователя: <вопросы списком>\"\n- часть работы сделана, остальное в процессе: оставь статус как есть и запиши заметку с прогрессом.\nНе закрывай задачу done, если в итоге остаются открытые вопросы: они должны быть в блокере или в заметке.\n\nЕсли по ходу выяснилась самостоятельная работа, которая не входит в эту задачу (например, отдельная проверка по открытому вопросу), не расширяй эту задачу: создай новую в том же проекте.\n  1) python3 /CLI/todo.py similar --title \"<заголовок>\" --project /work/demo-project\n  2) если похожего нет: python3 /CLI/todo.py add --title \"<заголовок>\" --text \"<что нужно сделать; продолжение td_9>\" --project \"<тот же путь проекта>\"\n\nЗатем запиши саммари сессии файлом, без подтверждения и без MCP: /SUMMARIES/<дата YYYY-MM-DD> - Fix login.md (создай папку, если её нет). Содержимое: заголовок, статус, итог, ссылка на задачу."
+    },
+    {
+      "lang": "ru",
+      "project": "/work/demo-project",
+      "worktree": null,
+      "previous": {
+        "title": "Prev task",
+        "summary": "Done: step one."
+      },
+      "text": "Это длинная рабочая сессия. Контекст может потеряться, поэтому:\n  1) В начале перечитай задачу: python3 /CLI/todo.py show td_9\n  2) После каждого значимого этапа записывай заметку: python3 /CLI/todo.py note td_9 --text \"<что сделано>\"\n\nТудушка td_9: Fix login\nПроект: /work/demo-project   Jira: DEMO-1\nПредыдущая задача цепочки, \"Prev task\", выполнена. Её итог:\nDone: step one.\n\nОписание задачи (утверждено пользователем):\n## Goal\nFix it\n\nЗадача готова только тогда, когда выполнены все пункты «Критерия готовности» в описании и никакой открытый вопрос не блокирует результат (или пользователь написал, что вопросы закрыты). Тогда выполни:\n  python3 /CLI/todo.py done td_9 --summary \"<что сделано, 1-2 предложения>\"\n\nГотовностью не считается:\n- ожидание ответа или данных от человека: вызови block и перечисли вопросы в причине:\n  python3 /CLI/todo.py block td_9 --reason \"Ждём от пользователя: <вопросы списком>\"\n- часть работы сделана, остальное в процессе: оставь статус как есть и запиши заметку с прогрессом.\nНе закрывай задачу done, если в итоге остаются открытые вопросы: они должны быть в блокере или в заметке.\n\nЕсли по ходу выяснилась самостоятельная работа, которая не входит в эту задачу (например, отдельная проверка по открытому вопросу), не расширяй эту задачу: создай новую в том же проекте.\n  1) python3 /CLI/todo.py similar --title \"<заголовок>\" --project /work/demo-project\n  2) если похожего нет: python3 /CLI/todo.py add --title \"<заголовок>\" --text \"<что нужно сделать; продолжение td_9>\" --project \"<тот же путь проекта>\"\n\nЗатем запиши саммари сессии файлом, без подтверждения и без MCP: /SUMMARIES/<дата YYYY-MM-DD> - Fix login.md (создай папку, если её нет). Содержимое: заголовок, статус, итог, ссылка на задачу."
+    },
+    {
+      "lang": "ru",
+      "project": "/work/demo-project",
+      "worktree": [
+        "/work/demo-project-wt/td_9",
+        "task/td_9"
+      ],
+      "previous": null,
+      "text": "Это длинная рабочая сессия. Контекст может потеряться, поэтому:\n  1) В начале перечитай задачу: python3 /CLI/todo.py show td_9\n  2) После каждого значимого этапа записывай заметку: python3 /CLI/todo.py note td_9 --text \"<что сделано>\"\n\nТудушка td_9: Fix login\nПроект: /work/demo-project   Jira: DEMO-1\nЭта задача работает в своём git worktree: /work/demo-project-wt/td_9, ветка task/td_9. Все изменения и коммиты делай там, только в этой ветке. Не переключай ветки в основной папке /work/demo-project.\n\nОписание задачи (утверждено пользователем):\n## Goal\nFix it\n\nЗадача готова только тогда, когда выполнены все пункты «Критерия готовности» в описании и никакой открытый вопрос не блокирует результат (или пользователь написал, что вопросы закрыты). Тогда выполни:\n  python3 /CLI/todo.py done td_9 --summary \"<что сделано, 1-2 предложения>\"\n\nГотовностью не считается:\n- ожидание ответа или данных от человека: вызови block и перечисли вопросы в причине:\n  python3 /CLI/todo.py block td_9 --reason \"Ждём от пользователя: <вопросы списком>\"\n- часть работы сделана, остальное в процессе: оставь статус как есть и запиши заметку с прогрессом.\nНе закрывай задачу done, если в итоге остаются открытые вопросы: они должны быть в блокере или в заметке.\n\nЕсли по ходу выяснилась самостоятельная работа, которая не входит в эту задачу (например, отдельная проверка по открытому вопросу), не расширяй эту задачу: создай новую в том же проекте.\n  1) python3 /CLI/todo.py similar --title \"<заголовок>\" --project /work/demo-project\n  2) если похожего нет: python3 /CLI/todo.py add --title \"<заголовок>\" --text \"<что нужно сделать; продолжение td_9>\" --project \"<тот же путь проекта>\"\n\nЗатем запиши саммари сессии файлом, без подтверждения и без MCP: /SUMMARIES/<дата YYYY-MM-DD> - Fix login.md (создай папку, если её нет). Содержимое: заголовок, статус, итог, ссылка на задачу."
+    },
+    {
+      "lang": "ru",
+      "project": "/work/demo-project",
+      "worktree": [
+        "/work/demo-project-wt/td_9",
+        "task/td_9"
+      ],
+      "previous": {
+        "title": "Prev task",
+        "summary": "Done: step one."
+      },
+      "text": "Это длинная рабочая сессия. Контекст может потеряться, поэтому:\n  1) В начале перечитай задачу: python3 /CLI/todo.py show td_9\n  2) После каждого значимого этапа записывай заметку: python3 /CLI/todo.py note td_9 --text \"<что сделано>\"\n\nТудушка td_9: Fix login\nПроект: /work/demo-project   Jira: DEMO-1\nЭта задача работает в своём git worktree: /work/demo-project-wt/td_9, ветка task/td_9. Все изменения и коммиты делай там, только в этой ветке. Не переключай ветки в основной папке /work/demo-project.\nПредыдущая задача цепочки, \"Prev task\", выполнена. Её итог:\nDone: step one.\n\nОписание задачи (утверждено пользователем):\n## Goal\nFix it\n\nЗадача готова только тогда, когда выполнены все пункты «Критерия готовности» в описании и никакой открытый вопрос не блокирует результат (или пользователь написал, что вопросы закрыты). Тогда выполни:\n  python3 /CLI/todo.py done td_9 --summary \"<что сделано, 1-2 предложения>\"\n\nГотовностью не считается:\n- ожидание ответа или данных от человека: вызови block и перечисли вопросы в причине:\n  python3 /CLI/todo.py block td_9 --reason \"Ждём от пользователя: <вопросы списком>\"\n- часть работы сделана, остальное в процессе: оставь статус как есть и запиши заметку с прогрессом.\nНе закрывай задачу done, если в итоге остаются открытые вопросы: они должны быть в блокере или в заметке.\n\nЕсли по ходу выяснилась самостоятельная работа, которая не входит в эту задачу (например, отдельная проверка по открытому вопросу), не расширяй эту задачу: создай новую в том же проекте.\n  1) python3 /CLI/todo.py similar --title \"<заголовок>\" --project /work/demo-project\n  2) если похожего нет: python3 /CLI/todo.py add --title \"<заголовок>\" --text \"<что нужно сделать; продолжение td_9>\" --project \"<тот же путь проекта>\"\n\nЗатем запиши саммари сессии файлом, без подтверждения и без MCP: /SUMMARIES/<дата YYYY-MM-DD> - Fix login.md (создай папку, если её нет). Содержимое: заголовок, статус, итог, ссылка на задачу."
+    },
+    {
+      "lang": "ru",
+      "project": "",
+      "worktree": null,
+      "previous": null,
+      "text": "Это длинная рабочая сессия. Контекст может потеряться, поэтому:\n  1) В начале перечитай задачу: python3 /CLI/todo.py show td_9\n  2) После каждого значимого этапа записывай заметку: python3 /CLI/todo.py note td_9 --text \"<что сделано>\"\n\nТудушка td_9: Fix login\nПроект: —   Jira: DEMO-1\n\nОписание задачи (утверждено пользователем):\n## Goal\nFix it\n\nЗадача готова только тогда, когда выполнены все пункты «Критерия готовности» в описании и никакой открытый вопрос не блокирует результат (или пользователь написал, что вопросы закрыты). Тогда выполни:\n  python3 /CLI/todo.py done td_9 --summary \"<что сделано, 1-2 предложения>\"\n\nГотовностью не считается:\n- ожидание ответа или данных от человека: вызови block и перечисли вопросы в причине:\n  python3 /CLI/todo.py block td_9 --reason \"Ждём от пользователя: <вопросы списком>\"\n- часть работы сделана, остальное в процессе: оставь статус как есть и запиши заметку с прогрессом.\nНе закрывай задачу done, если в итоге остаются открытые вопросы: они должны быть в блокере или в заметке.\n\nЕсли по ходу выяснилась самостоятельная работа, которая не входит в эту задачу (например, отдельная проверка по открытому вопросу), не расширяй эту задачу: создай новую в том же проекте.\n  1) python3 /CLI/todo.py similar --title \"<заголовок>\" --project ''\n  2) если похожего нет: python3 /CLI/todo.py add --title \"<заголовок>\" --text \"<что нужно сделать; продолжение td_9>\" --project \"<тот же путь проекта>\"\n\nЗатем запиши саммари сессии файлом, без подтверждения и без MCP: /SUMMARIES/<дата YYYY-MM-DD> - Fix login.md (создай папку, если её нет). Содержимое: заголовок, статус, итог, ссылка на задачу."
+    },
+    {
+      "lang": "ru",
+      "project": "",
+      "worktree": null,
+      "previous": {
+        "title": "Prev task",
+        "summary": "Done: step one."
+      },
+      "text": "Это длинная рабочая сессия. Контекст может потеряться, поэтому:\n  1) В начале перечитай задачу: python3 /CLI/todo.py show td_9\n  2) После каждого значимого этапа записывай заметку: python3 /CLI/todo.py note td_9 --text \"<что сделано>\"\n\nТудушка td_9: Fix login\nПроект: —   Jira: DEMO-1\nПредыдущая задача цепочки, \"Prev task\", выполнена. Её итог:\nDone: step one.\n\nОписание задачи (утверждено пользователем):\n## Goal\nFix it\n\nЗадача готова только тогда, когда выполнены все пункты «Критерия готовности» в описании и никакой открытый вопрос не блокирует результат (или пользователь написал, что вопросы закрыты). Тогда выполни:\n  python3 /CLI/todo.py done td_9 --summary \"<что сделано, 1-2 предложения>\"\n\nГотовностью не считается:\n- ожидание ответа или данных от человека: вызови block и перечисли вопросы в причине:\n  python3 /CLI/todo.py block td_9 --reason \"Ждём от пользователя: <вопросы списком>\"\n- часть работы сделана, остальное в процессе: оставь статус как есть и запиши заметку с прогрессом.\nНе закрывай задачу done, если в итоге остаются открытые вопросы: они должны быть в блокере или в заметке.\n\nЕсли по ходу выяснилась самостоятельная работа, которая не входит в эту задачу (например, отдельная проверка по открытому вопросу), не расширяй эту задачу: создай новую в том же проекте.\n  1) python3 /CLI/todo.py similar --title \"<заголовок>\" --project ''\n  2) если похожего нет: python3 /CLI/todo.py add --title \"<заголовок>\" --text \"<что нужно сделать; продолжение td_9>\" --project \"<тот же путь проекта>\"\n\nЗатем запиши саммари сессии файлом, без подтверждения и без MCP: /SUMMARIES/<дата YYYY-MM-DD> - Fix login.md (создай папку, если её нет). Содержимое: заголовок, статус, итог, ссылка на задачу."
+    }
+  ]
+}

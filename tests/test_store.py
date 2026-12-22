@@ -173,7 +173,7 @@ def test_notes_append_without_bumping_version(store):
 
 def test_project_colour_and_icon(store):
     store.add_project("/p/a", "Alpha", color="#6fcf97", icon="🚀")
-    assert store.project_index() == [{"path": "/p/a", "name": "Alpha", "color": "#6fcf97", "icon": "🚀"}]
+    assert store.project_index() == [{"path": "/p/a", "name": "Alpha", "color": "#6fcf97", "icon": "🚀", "playbook": None}]
     store.update_project("/p/a", color="#ec6f6f", icon="📦")
     assert store.project_index()[0]["color"] == "#ec6f6f"
     with pytest.raises(StoreError):
@@ -232,10 +232,10 @@ def test_mark_seen_sets_seen_at_without_bumping_version(store):
         store.mark_seen("missing")
 
 
-def test_trust_is_on_by_default_and_can_be_switched_off(tmp_path):
+def test_trust_is_inherited_by_default_and_can_be_switched_off(tmp_path):
     from backend.store import TodoStore
     store = TodoStore(tmp_path)
     todo = store.add(title="t")
-    assert todo["trust"] is True
+    assert todo["trust"] is None  # not set on the task: the project's playbook default, else on
     off = store.update(todo["id"], todo["version"], trust=False)
     assert off["trust"] is False

@@ -4,6 +4,7 @@ language    -- "en" (default), "uk" or "ru": the UI language and the language of
 summary_dir -- where a session writes its end-of-session summary file. Default: <data dir>/summaries.
 stall_minutes    -- a running session with no new output for this long is "stalled" (default 15, 1..720).
 approval_minutes -- a tool call waiting for approval for this long is "waiting approval" (default 5, 1..240).
+vault_path -- the Obsidian vault that the playbook standards paths are relative to (default ~/Notes).
 """
 
 from __future__ import annotations
@@ -59,6 +60,14 @@ def watch_minutes(name: str) -> int:
     return value if isinstance(value, int) and not isinstance(value, bool) and low <= value <= high else default
 
 
+DEFAULT_VAULT = "~/Notes"
+
+
+def vault_path() -> Path:
+    configured = load().get("vault_path")
+    return Path(configured if isinstance(configured, str) and configured.strip() else DEFAULT_VAULT).expanduser()
+
+
 def save(patch: dict[str, Any]) -> dict[str, Any]:
     """Merge the given keys into settings.json. Only known keys with valid values are accepted.
 
@@ -80,6 +89,16 @@ def save(patch: dict[str, Any]) -> dict[str, Any]:
             if path.exists() and not path.is_dir():
                 raise ValueError("summary_dir points to a file, not a folder")
             current["summary_dir"] = value.strip()
+    if "vault_path" in patch:
+        value = patch["vault_path"]
+        if value is None or (isinstance(value, str) and not value.strip()):
+            current.pop("vault_path", None)
+        elif not isinstance(value, str):
+            raise ValueError("vault_path must be a path")
+        elif not Path(value.strip()).expanduser().is_dir():
+            raise ValueError("vault_path must be an existing folder")
+        else:
+            current["vault_path"] = value.strip()
     for name, (_, low, high) in WATCH_LIMITS.items():
         if name in patch:
             value = patch[name]

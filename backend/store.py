@@ -75,6 +75,30 @@ def _check_status(value: str) -> str:
 PROJECT_COLORS = ("#6c9fff", "#6fcf97", "#e0b84f", "#ec6f6f", "#b58cff", "#4fd1c5", "#f08c5a", "#8b919c")
 
 
+PLAYBOOK_TEMPLATE_MAX = 4000
+PLAYBOOK_LIST_MAX = 50
+
+
+def check_playbook(value: Any) -> dict[str, Any] | None:
+    """A project's playbook: standards (note paths in the Obsidian vault), the output format, the default trust for
+    its tasks and the MCP servers it needs (shown only). None or an empty object clears it."""
+    if not value:
+        return None
+    if not isinstance(value, dict):
+        raise StoreError("playbook must be an object")
+    lists = {k: value.get(k) or [] for k in ("standards", "mcp_allowed")}
+    if not all(isinstance(v, list) for v in lists.values()):
+        raise StoreError("standards and mcp_allowed must be lists")
+    fmt = _clip(value.get("output_template"), PLAYBOOK_TEMPLATE_MAX, "output format")
+    trust = value.get("default_trust")
+    if trust is not None and not isinstance(trust, bool):
+        raise StoreError("default trust must be on, off or unset")
+    clean = {k: list(dict.fromkeys(_clip(str(x).strip(), 500, k) for x in v if str(x).strip()))[:PLAYBOOK_LIST_MAX]
+             for k, v in lists.items()}
+    return {"standards": clean["standards"], "output_template": fmt, "default_trust": trust,
+            "mcp_allowed": clean["mcp_allowed"]}
+
+
 def _check_color(value: str) -> str:
     value = (value or "").strip()
     if value and value not in PROJECT_COLORS:
@@ -148,7 +172,7 @@ class TodoStore:
     def add(self, *, title: str, description: str = "", project: str = "", jira_key: str = "",
             created_by: str = "user", source_session_id: str = "", status: str = "open",
             draft_description: str = "", scheduled_at: float | None = None, worktree: bool = False,
-            after: str = "", trust: bool = True) -> dict[str, Any]:
+            after: str = "", trust: bool | None = None) -> dict[str, Any]:
         title = _clip(title, TITLE_MAX, "title")
         if not title:
             raise StoreError("title is required")
@@ -169,7 +193,7 @@ class TodoStore:
             "scheduled_at": scheduled_at,
             "worktree": bool(worktree),
             "after": _clip(after, 200, "after"),
-            "trust": bool(trust),
+            "trust": None if trust is None else bool(trust),  # None: the project's playbook default, else on
             "acceptance": [],
             "draft_acceptance": [],
             "verdict": None,
@@ -238,7 +262,9 @@ class TodoStore:
                                 other["after"] = ""
                 elif key == "jira_key":
                     value = _check_jira(_clip(value, 32, "jira_key"))
-                elif key in ("worktree", "trust"):
+                elif key == "trust":
+                    value = None if value is None else bool(value)
+                elif key == "worktree":
                     value = bool(value)
                 elif key in ("acceptance", "draft_acceptance"):
                     value = criteria_list(value)
@@ -355,7 +381,7 @@ class TodoStore:
         return {"path": path, "name": name, **style}
 
     def update_project(self, path: str, **fields: Any) -> dict[str, Any]:
-        """Change a project's name, colour or icon. Only these three are editable."""
+        """Change a project's name, colour, icon or playbook."""
         with self._locked():
             data = self._read()
             meta = data["projects"].get(path)
@@ -367,6 +393,8 @@ class TodoStore:
                 meta["color"] = _check_color(fields["color"])
             if "icon" in fields:
                 meta["icon"] = _clip(fields["icon"], 8, "icon")
+            if "playbook" in fields:
+                meta["playbook"] = check_playbook(fields["playbook"])
             self._write(data)
             return {"path": path, **meta}
 
@@ -408,8 +436,12 @@ class TodoStore:
         for path in sorted(paths, key=lambda p: (data["projects"].get(p, {}).get("order", 10**9), p)):
             meta = data["projects"].get(path, {})
             out.append({"path": path, "name": meta.get("name") or path.rstrip("/").rsplit("/", 1)[-1],
-                        "color": meta.get("color", ""), "icon": meta.get("icon", "")})
+                        "color": meta.get("color", ""), "icon": meta.get("icon", ""), "playbook": meta.get("playbook")})
         return out
+
+    def playbook(self, path: str) -> dict[str, Any] | None:
+        """The project's playbook, or None when it has none."""
+        return self._read()["projects"].get(path, {}).get("playbook") or None
 
     def set_project_order(self, paths: list[str]) -> None:
         """Save the order the user dragged the projects into. Unknown paths are added to the stored list."""

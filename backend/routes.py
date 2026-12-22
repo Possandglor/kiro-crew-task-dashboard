@@ -19,7 +19,7 @@ from .facts.service import FactsService, is_stale, shared
 from .plans.routes import plan_routes
 from .verifier import criteria_list, split_criteria
 from .launcher import generate_draft, launch
-from .store import StoreError, TodoStore, VersionConflict
+from .store import PLAYBOOK_LIST_MAX, StoreError, TodoStore, VersionConflict
 
 
 def _json(data: Any, status: int = 200) -> web.Response:
@@ -41,6 +41,35 @@ async def _body(request: web.Request) -> dict[str, Any]:
     if not isinstance(data, dict):
         raise StoreError("request body must be a JSON object")
     return data
+
+
+def _vault_check(paths: list[str]) -> dict[str, Any]:
+    """Which playbook standards paths exist in the Obsidian vault. A missing path is a warning, not an error."""
+    vault = settings.vault_path()
+    return {"vault": str(vault), "vault_ok": vault.is_dir(),
+            "paths": [{"path": p, "exists": (vault / p).is_file()} for p in paths]}
+
+
+def _sync_playbook_file(project: str, playbook: dict[str, Any] | None) -> None:
+    """Keep the output format in its file: a first message that is too long refers to it (prompts.playbook_block)."""
+    target = prompts.playbook_file(project)
+    if playbook and playbook.get("output_template"):
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(playbook["output_template"], encoding="utf-8")
+    else:
+        target.unlink(missing_ok=True)
+
+
+async def _playbook_warnings(playbook: dict[str, Any] | None) -> list[dict[str, Any]]:
+    warnings: list[dict[str, Any]] = []
+    if playbook and playbook.get("standards"):
+        check = await asyncio.to_thread(_vault_check, playbook["standards"])
+        if not check["vault_ok"]:
+            warnings.append({"code": "no_vault", "path": check["vault"]})
+        warnings += [{"code": "missing_path", "path": row["path"]} for row in check["paths"] if not row["exists"]]
+    if playbook and prompts.playbook_too_long(playbook):
+        warnings.append({"code": "format_in_file"})
+    return warnings
 
 
 async def _project_name(ctx: Any, project: str) -> str:
@@ -178,6 +207,7 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
             "summary_dir": str(settings.summary_dir()),
             "summary_dir_default": str(settings.default_summary_dir()),
             "summary_dir_is_default": not settings.load().get("summary_dir"),
+            "vault_path": str(settings.vault_path()),
             "data_dir": str(settings.DATA_DIR),
         }
 
@@ -187,7 +217,8 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
     async def put_settings(request: web.Request, c: Any) -> web.Response:
         data = await _body(request)
         try:
-            saved = await asyncio.to_thread(settings.save, {k: data[k] for k in ("language", "summary_dir") if k in data})
+            saved = await asyncio.to_thread(settings.save,
+                                            {k: data[k] for k in ("language", "summary_dir", "vault_path") if k in data})
         except ValueError as exc:
             return _err(400, str(exc), "invalid")
         return _json({**settings_view(), "saved": sorted(saved)})
@@ -232,7 +263,7 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
         todo = await asyncio.to_thread(
             _store(c).add, title=str(data.get("title") or ""), description=str(data.get("description") or ""),
             project=str(data.get("project") or ""), jira_key=str(data.get("jira_key") or ""),
-            created_by="user", worktree=bool(data.get("worktree")), trust=bool(data.get("trust", True)))
+            created_by="user", worktree=bool(data.get("worktree")), trust=data.get("trust"))
         return _json(todo, 201)
 
     async def get_one(request: web.Request, c: Any) -> web.Response:
@@ -275,7 +306,9 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
                 prev = None
             previous = prev if prev and prev["status"] == "done" else None
         made: dict = {}
-        key = await launch(_gateway(c), todo, await _project_name(c, todo["project"]), previous=previous, record=made)
+        playbook = await asyncio.to_thread(store.playbook, todo["project"])
+        key = await launch(_gateway(c), todo, await _project_name(c, todo["project"]), previous=previous, record=made,
+                           playbook=playbook)
         saved = await asyncio.to_thread(store.mark_launched, todo["id"], todo["version"], key)
         if made:
             saved = await asyncio.to_thread(store.set_worktree, todo["id"], made["worktree_path"],
@@ -421,12 +454,26 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
         path = str(request.query.get("path") or "")
         data = await _body(request)
         store = _store(c)
-        if data.get("path") and str(data["path"]) != path:
+        moved = bool(data.get("path")) and str(data["path"]) != path
+        if moved:
             path = await asyncio.to_thread(store.move_project, path, str(data["path"]))
         fields = {k: str(data[k]) for k in ("name", "color", "icon") if k in data and data[k] is not None}
-        if fields:
-            return _json(await asyncio.to_thread(store.update_project, path, **fields))
-        return _json({"path": path})
+        if "playbook" in data:
+            fields["playbook"] = data["playbook"]
+        proj = await asyncio.to_thread(store.update_project, path, **fields) if fields else {"path": path}
+        if moved or "playbook" in data:  # the output-format file follows the playbook and the project folder
+            playbook = await asyncio.to_thread(store.playbook, path)
+            await asyncio.to_thread(_sync_playbook_file, path, playbook)
+            return _json({**proj, "warnings": await _playbook_warnings(playbook)})
+        return _json(proj)
+
+    async def check_playbook(request: web.Request, c: Any) -> web.Response:
+        data = await _body(request)
+        paths = data.get("standards")
+        if not isinstance(paths, list):
+            raise StoreError("standards must be a list")
+        clean = [str(p).strip() for p in paths if str(p).strip()][:PLAYBOOK_LIST_MAX]
+        return _json(await asyncio.to_thread(_vault_check, clean))
 
     async def reorder_projects(request: web.Request, c: Any) -> web.Response:
         data = await _body(request)
@@ -527,6 +574,7 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
         AppRoute("DELETE", "/projects", _wrap(ctx, delete_project)),
         AppRoute("PATCH", "/projects", _wrap(ctx, update_project_route)),
         AppRoute("PUT", "/projects/order", _wrap(ctx, reorder_projects)),
+        AppRoute("POST", "/projects/playbook/check", _wrap(ctx, check_playbook)),
     ]
     routes += plan_routes(ctx)  # the "План" tab: /plan/*
     ctx.logger.info("task-dashboard: %d routes registered", len(routes))

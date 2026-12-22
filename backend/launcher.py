@@ -139,10 +139,19 @@ async def ask_session(gw: Gateway, *, project: str, title: str, message: str, ti
                 pass  # best effort: the session is hidden from the list either way
 
 
+def effective_trust(todo: dict[str, Any], playbook: dict[str, Any] | None = None) -> bool:
+    """The task's own trust when it is set; else the project playbook's default; else on."""
+    if todo.get("trust") is not None:
+        return bool(todo["trust"])
+    default = (playbook or {}).get("default_trust")
+    return True if default is None else bool(default)
+
+
 async def launch(gw: Gateway, todo: dict[str, Any], project_name: str = "", previous: dict[str, Any] | None = None,
-                 record: dict[str, Any] | None = None) -> str:
+                 record: dict[str, Any] | None = None, playbook: dict[str, Any] | None = None) -> str:
     """Open a session in the todo's project folder, trusted, and send the approved description. Returns its key.
-    record, if given, receives the worktree (path, branch, base) when the task runs in one, so the caller can save it."""
+    record, if given, receives the worktree (path, branch, base) when the task runs in one, so the caller can save it.
+    playbook, if given, is the project's playbook: its standards and output format go into the first message."""
     if not todo.get("description"):
         raise GatewayError(0, "the description is not approved yet", "no_description")
     # A task without a project ("Точечные задачи") runs in the home folder.
@@ -168,8 +177,9 @@ async def launch(gw: Gateway, todo: dict[str, Any], project_name: str = "", prev
     if not key:
         raise GatewayError(0, "creating the session returned no key", "no_key")
     await gw.set_project(key, where[0] if where else project)
-    # Trust is on by default: no approval prompts. A task whose "trust" is off waits for approvals in its session.
-    if todo.get("trust", True):
+    # Trust is on by default: no approval prompts. A task whose trust is off waits for approvals in its session.
+    if effective_trust(todo, playbook):
         await gw.trust(key)
-    await gw.send(key, launch_message(todo, worktree=where, previous=previous), f"launch-{todo['id']}-{secrets.token_hex(3)}")
+    await gw.send(key, launch_message(todo, worktree=where, previous=previous, playbook=playbook),
+                  f"launch-{todo['id']}-{secrets.token_hex(3)}")
     return key
