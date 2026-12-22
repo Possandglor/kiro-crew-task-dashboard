@@ -251,12 +251,25 @@ def _render(text: str, values: dict[str, str]) -> str:
     return _TOKEN.sub(lambda m: values.get(m.group(1), m.group(0)), "\n".join(kept))
 
 
+# The draft also lists acceptance criteria under this heading; the app reads them from the reply (verifier.py).
+CRITERIA_HEADING = {"en": "ACCEPTANCE CRITERIA", "uk": "КРИТЕРІЇ ГОТОВНОСТІ", "ru": "КРИТЕРИИ ГОТОВНОСТИ"}
+_CRITERIA_RULE = {
+    "en": ("After the description, add a section `{h}:` with 3 to 6 criteria, each on its own line starting with `- `. "
+           "A criterion is something a reviewer can check from the code, the tests, git or the task tracker."),
+    "uk": ("Після опису додай розділ `{h}:` з 3-6 критеріїв, кожен окремим рядком, що починається з `- `. "
+           "Критерій - це те, що рецензент перевірить за кодом, тестами, git або трекером задач."),
+    "ru": ("После описания добавь раздел `{h}:` с 3-6 критериями, каждый отдельной строкой, начинающейся с `- `. "
+           "Критерий - то, что рецензент проверит по коду, тестам, git или трекеру задач."),
+}
+
+
 def draft_prompt(todo: dict, source_summary: str = "", lang: str | None = None) -> str:
     code = _lang(lang)
     d = _DRAFT[code]
     head = _render(template("draft", code), {})
+    rule = _CRITERIA_RULE[code].format(h=CRITERIA_HEADING[code])
     parts = [
-        head, "",
+        head, rule, "",
         f"{d['title']}: {todo['title']}",
         f"{d['project']}: {todo.get('project') or d['dash']}",
         f"{d['jira']}: {todo.get('jira_key') or d['dash']}",

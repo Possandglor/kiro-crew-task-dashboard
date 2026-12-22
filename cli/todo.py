@@ -28,6 +28,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from backend.store import STATUSES, StoreError, TodoStore, VersionConflict  # noqa: E402
+from backend.verification import request_done  # noqa: E402
 
 DEFAULT_DATA = Path("~/.kiro/crew/apps/task-dashboard/data").expanduser()
 
@@ -88,6 +89,17 @@ def _set_status_with_retry(store: TodoStore, todo_id: str, status: str, **kw) ->
     raise AssertionError("unreachable")
 
 
+def _request_done_with_retry(store: TodoStore, todo_id: str, **kw) -> dict:
+    for attempt in range(2):
+        cur = store.get(todo_id)
+        try:
+            return request_done(store, todo_id, cur["version"], **kw)
+        except VersionConflict:
+            if attempt:
+                raise
+    raise AssertionError("unreachable")
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="todo", description="Task Dashboard CLI")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -121,7 +133,7 @@ def main(argv: list[str] | None = None) -> int:
     up.add_argument("--append", help="add this to the draft description (for a detail that came up in the chat)")
     up.add_argument("--jira")
 
-    dn = sub.add_parser("done", help="mark done with a summary")
+    dn = sub.add_parser("done", help="finish the task: it is verified against its criteria, then marked done or blocked")
     dn.add_argument("id")
     dn.add_argument("--summary", required=True)
 
@@ -164,7 +176,8 @@ def main(argv: list[str] | None = None) -> int:
             if fields:
                 _show(_update_with_retry(store, args.id, **fields), False)
         elif args.cmd == "done":
-            _show(_set_status_with_retry(store, args.id, "done", summary=args.summary), False)
+            # Done goes through the check: the app verifies the criteria, then marks the task done or blocked.
+            _show(_request_done_with_retry(store, args.id, summary=args.summary), False)
         elif args.cmd == "note":
             _show(store.add_note(args.id, args.text), False)
         elif args.cmd == "block":

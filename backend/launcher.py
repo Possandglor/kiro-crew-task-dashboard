@@ -108,6 +108,35 @@ async def generate_draft(gw: Gateway, todo: dict[str, Any], source_summary: str 
                 pass  # best effort: the temporary session is hidden from the list either way
 
 
+async def ask_session(gw: Gateway, todo: dict[str, Any], project_name: str, message: str, timeout: float,
+                      *, trust: bool = False) -> str:
+    """One session in the todo's project folder that answers one message, then is deleted. Trust is off by default:
+    a write the session tries waits for approval, nobody answers, and the wait ends at the timeout."""
+    project = str(Path.home()) if not todo.get("project") else todo["project"]
+    if not Path(project).is_dir():
+        raise GatewayError(0, "the todo's project folder does not exist on this machine", "no_project")
+    folder = await _folder_for(gw, project, project_name, by_name=not todo.get("project"))
+    key = ""
+    try:
+        row = await gw.create_slot(name=f"check-{todo['id']}-{secrets.token_hex(2)}",
+                                   title=f"Перевірка: {todo['title']}"[:80], folder_id=folder)
+        key = str(row.get("key") or row.get("name") or "")
+        if not key:
+            raise GatewayError(0, "creating the session returned no key", "no_key")
+        await gw.set_project(key, project)
+        if trust:
+            await gw.trust(key)
+        send_id = f"check-{secrets.token_hex(4)}"
+        await gw.send(key, message, send_id)
+        return await _wait_reply(gw, key, send_id, timeout)
+    finally:
+        if key:
+            try:
+                await gw.delete_slot(key)
+            except GatewayError:
+                pass  # best effort: the session is hidden from the list either way
+
+
 async def launch(gw: Gateway, todo: dict[str, Any], project_name: str = "", previous: dict[str, Any] | None = None,
                  record: dict[str, Any] | None = None) -> str:
     """Open a session in the todo's project folder, trusted, and send the approved description. Returns its key.

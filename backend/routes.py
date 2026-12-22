@@ -13,9 +13,10 @@ from kiro_crew.apps.route_registry import AppRoute  # host module, always presen
 from aiohttp import web
 
 from .gateway import Gateway, GatewayError
-from . import live, prompts, settings, summaries, usage, worktree
+from . import live, prompts, settings, summaries, usage, verification, worktree
 from .slots_cache import SlotsCache
 from .facts.service import FactsService, is_stale, shared
+from .verifier import criteria_list, split_criteria
 from .launcher import generate_draft, launch
 from .store import StoreError, TodoStore, VersionConflict
 
@@ -241,7 +242,8 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
         if not isinstance(expected, int):
             raise StoreError("version is required")
         fields = {k: v for k, v in data.items()
-                  if k in ("title", "description", "draft_description", "project", "jira_key", "worktree", "after", "trust")}
+                  if k in ("title", "description", "draft_description", "project", "jira_key", "worktree", "after", "trust",
+                           "acceptance", "draft_acceptance")}
         todo = await asyncio.to_thread(_store(c).update, request.match_info["todo_id"], expected, **fields)
         return _json(todo)
 
@@ -253,7 +255,9 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
         data = await _body(request)
         todo = await asyncio.to_thread(_store(c).get, request.match_info["todo_id"])
         draft = await generate_draft(_gateway(c), todo, str(data.get("source_summary") or ""))
-        saved = await asyncio.to_thread(_store(c).update, todo["id"], todo["version"], draft_description=draft)
+        description, criteria = split_criteria(draft)
+        saved = await asyncio.to_thread(_store(c).update, todo["id"], todo["version"],
+                                        draft_description=description or draft, draft_acceptance=criteria)
         return _json(saved)
 
     async def launch_route(request: web.Request, c: Any) -> web.Response:
@@ -343,9 +347,26 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
         if not isinstance(expected, int):
             raise StoreError("version is required")
         status = str(data.get("status") or "")
+        store = _store(c)
+        if status == "done":
+            # Done goes through the check: a task with criteria is verified first, one without is refused.
+            saved = await asyncio.to_thread(verification.request_done, store, request.match_info["todo_id"], expected,
+                                            summary=str(data.get("summary") or ""))
+            verification.schedule(c.data_dir, lambda: _gateway(c), saved["id"])
+            return _json(saved)
         saved = await asyncio.to_thread(
-            _store(c).set_status, request.match_info["todo_id"], expected, status,
+            store.set_status, request.match_info["todo_id"], expected, status,
             summary=str(data.get("summary") or ""), blocked_reason=str(data.get("reason") or ""))
+        return _json(saved)
+
+    async def force_done_route(request: web.Request, c: Any) -> web.Response:
+        """Body: {"version", "reason"}. Closes the task without the check; the reason is required and kept."""
+        data = await _body(request)
+        expected = data.get("version")
+        if not isinstance(expected, int):
+            raise StoreError("version is required")
+        saved = await asyncio.to_thread(verification.force_done, _store(c), request.match_info["todo_id"], expected,
+                                        str(data.get("reason") or ""))
         return _json(saved)
 
     async def add_note_route(request: web.Request, c: Any) -> web.Response:
@@ -433,8 +454,13 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
         text = str(data.get("description") or "").strip() or str(todo.get("draft_description") or "").strip()
         if not text:
             raise StoreError("there is no text to approve")
+        # The criteria the person sends (edited), else the draft's, else the ones already on the task.
+        if isinstance(data.get("acceptance"), (list, str)):
+            criteria = criteria_list(data["acceptance"])
+        else:
+            criteria = criteria_list(todo.get("draft_acceptance") or []) or criteria_list(todo.get("acceptance") or [])
         saved = await asyncio.to_thread(store.update, todo["id"], todo["version"], description=text,
-                                        draft_description="")
+                                        draft_description="", draft_acceptance=[], acceptance=criteria)
         return _json(saved)
 
     async def summary_files(request: web.Request, c: Any) -> web.Response:
@@ -475,6 +501,7 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
         AppRoute("POST", base + "/{todo_id}/launch", _wrap(ctx, launch_route)),
         AppRoute("POST", base + "/{todo_id}/schedule", _wrap(ctx, schedule)),
         AppRoute("POST", base + "/{todo_id}/status", _wrap(ctx, set_status_route)),
+        AppRoute("POST", base + "/{todo_id}/force-done", _wrap(ctx, force_done_route)),
         AppRoute("POST", base + "/{todo_id}/reply", _wrap(ctx, reply_route)),
         AppRoute("GET", base + "/{todo_id}/worktree", _wrap(ctx, worktree_get)),
         AppRoute("POST", base + "/{todo_id}/worktree/merge-request", _wrap(ctx, worktree_mr)),

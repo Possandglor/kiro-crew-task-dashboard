@@ -134,9 +134,13 @@ def app(tmp_path):
     settings.bind(old_dir)
 
 
-def _call(app, method, path, query=None, **match):
+def _call(app, method, path, query=None, body=None, **match):
     handler = _route(app.routes, method, path).handler
-    request = SimpleNamespace(query=query or {}, match_info=match)
+    raw = json.dumps(body).encode() if body is not None else b""
+
+    async def read():
+        return raw
+    request = SimpleNamespace(query=query or {}, match_info=match, read=read)
     response = asyncio.run(handler(request, app.ctx))
     return response.status, json.loads(response.body)
 
@@ -178,3 +182,38 @@ def test_facts_route_answers_from_cache_and_serves_delivery_alias(app, monkeypat
     assert status == 200
     assert body["delivery"]["stage"] == "no_branch"
     assert body["stale"] is False and body["refreshing"] is False  # nothing to fetch: no key, no repo
+
+
+# ---------------------------------------------------------------- the done gate through the routes
+
+def test_done_route_refuses_without_criteria_and_verifies_with_them(app, monkeypatch):
+    from backend import verification
+    scheduled = []
+    monkeypatch.setattr(verification, "schedule", lambda data_dir, make_gw, todo_id: scheduled.append(todo_id) or True)
+    store = TodoStore(app.dir)
+    plain = store.add(title="No criteria", project="")
+    status, body = _call(app, "POST", "/todos/{todo_id}/status", body={"version": plain["version"], "status": "done"},
+                         todo_id=plain["id"])
+    assert status == 400
+    assert body["error"] == "Немає критеріїв готовності. Додайте їх або закрийте примусово."
+    assert scheduled == []
+
+    checked = store.add(title="With criteria", project="")
+    store.update(checked["id"], checked["version"], acceptance=["тест є"])
+    checked = store.get(checked["id"])
+    status, body = _call(app, "POST", "/todos/{todo_id}/status", body={"version": checked["version"], "status": "done"},
+                         todo_id=checked["id"])
+    assert status == 200 and body["status"] == "verifying"
+    assert scheduled == [checked["id"]]
+
+
+def test_force_done_route_needs_a_reason(app):
+    store = TodoStore(app.dir)
+    todo = store.add(title="Force me", project="")
+    status, body = _call(app, "POST", "/todos/{todo_id}/force-done", body={"version": todo["version"], "reason": " "},
+                         todo_id=todo["id"])
+    assert status == 400
+    status, body = _call(app, "POST", "/todos/{todo_id}/force-done",
+                         body={"version": todo["version"], "reason": "вже є в релізі"}, todo_id=todo["id"])
+    assert status == 200 and body["status"] == "done"
+    assert body["verdict"]["mode"] == "forced"

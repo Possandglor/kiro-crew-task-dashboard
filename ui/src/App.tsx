@@ -6,13 +6,13 @@ import { LANGS, LangContext, translate, useT, type Lang, type T } from './i18n'
 const API = '/api/apps/task-dashboard'
 const STANDALONE = '' // tasks without a project folder ("Точечные задачи")
 
-type Status = 'open' | 'running' | 'done' | 'blocked' | 'cancelled'
-const STATUSES: Status[] = ['open', 'running', 'done', 'blocked', 'cancelled']
+type Status = 'open' | 'running' | 'verifying' | 'done' | 'blocked' | 'cancelled'
+const STATUSES: Status[] = ['open', 'running', 'verifying', 'done', 'blocked', 'cancelled']
 const STATUS_LABEL: Record<Status, string> = {
-  open: 'Open', running: 'In progress', done: 'Done', blocked: 'Blocked', cancelled: 'Cancelled',
+  open: 'Open', running: 'In progress', verifying: 'On review', done: 'Done', blocked: 'Blocked', cancelled: 'Cancelled',
 }
 const STATUS_COLOR: Record<Status, string> = {
-  open: '#e0b84f', running: '#6c9fff', done: '#6fcf97', blocked: '#ec6f6f', cancelled: '#8b919c',
+  open: '#e0b84f', running: '#6c9fff', verifying: '#b58cff', done: '#6fcf97', blocked: '#ec6f6f', cancelled: '#8b919c',
 }
 
 interface Note { text: string; at: number }
@@ -33,7 +33,10 @@ interface Todo {
   updated_at?: number; seen_at?: number | null
   worktree?: boolean; trust?: boolean; after?: string; worktree_path?: string; worktree_branch?: string
   delivery?: Delivery | null
+  acceptance?: string[]; draft_acceptance?: string[]; verdict?: Verdict | null
 }
+interface VerdictItem { id: number; text: string; verdict: 'pass' | 'fail' | 'unknown'; evidence: string }
+interface Verdict { at: number; result: string; status: string; reason: string; error: string; items: VerdictItem[]; mode: string }
 
 interface WorktreeInfo { path: string; branch?: string; exists?: boolean; dirty?: boolean; ahead?: number }
 interface Project { path: string; name: string; color: string; icon: string }
@@ -76,6 +79,7 @@ function useStickyHeight(ref: { current: HTMLElement | null }, prop: string) {
   }, [ref, prop])
 }
 const CSS = `
+@keyframes tdb-spin { to { transform: rotate(360deg) } }
 .tdb-credit { text-align: center; font-size: 11px; opacity: .4; padding-top: 8px; user-select: none; }
 .tdb { color: #e8e8ea; font-size: 14px; max-width: 100%; overflow-wrap: anywhere; }
 .tdb .fold > *, .tdb .section, .tdb .panel { min-width: 0; max-width: 100%; }
@@ -224,6 +228,30 @@ function Dots({ todos }: { todos: Todo[] }) {
     <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', fontSize: 13 }}>
       {parts.map(({ s, n }) => (
         <span key={s} style={{ color: STATUS_COLOR[s] }}>● {n} {tr(STATUS_LABEL[s]).toLowerCase()}</span>
+      ))}
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------- acceptance criteria and the reviewer's verdict
+const VERDICT_COLOR: Record<VerdictItem['verdict'], string> = { pass: '#6fcf97', fail: '#ec6f6f', unknown: '#e0b84f' }
+const VERDICT_MARK: Record<VerdictItem['verdict'], string> = { pass: '✓', fail: '✗', unknown: '?' }
+
+function VerdictView(props: { verdict: Verdict }) {
+  const tr = useT()
+  const v = props.verdict
+  if (v.mode === 'forced') {
+    return <span className="muted">{tr('Closed without the check: {reason}', { reason: v.reason })}</span>
+  }
+  return (
+    <div style={{ display: 'grid', gap: 4, fontSize: 13 }}>
+      <span className="muted">{tr('Last check')}: {new Date(v.at * 1000).toLocaleString()} · {tr(v.status === 'done' ? 'Passed' : 'Not passed')}</span>
+      {v.error && <span className="danger">{v.error}</span>}
+      {v.items.map((i) => (
+        <div key={i.id} style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 8 }}>
+          <span style={{ color: VERDICT_COLOR[i.verdict], fontWeight: 600 }}>{VERDICT_MARK[i.verdict]}</span>
+          <span style={{ overflowWrap: 'anywhere' }}>{i.text}<br /><span className="muted">{i.evidence}</span></span>
+        </div>
       ))}
     </div>
   )
@@ -1315,12 +1343,18 @@ function TaskRow(props: {
   const [eJira, setEJira] = useState(t.jira_key)
   const [draft, setDraft] = useState(t.draft_description || t.description)
   const [redraft, setRedraft] = useState(false)
+  const [dCriteria, setDCriteria] = useState((t.draft_acceptance ?? []).join('\n'))
+  const [editingCriteria, setEditingCriteria] = useState(false)
+  const [eCriteria, setECriteria] = useState('')
+  const [forceOpen, setForceOpen] = useState(false)
+  const [forceReason, setForceReason] = useState('')
   const [note, setNote] = useState('')
   const [when, setWhen] = useState('')
   const [moving, setMoving] = useState(false)
   const openFile = useContext(OpenFileContext)
 
   useEffect(() => { setDraft(t.draft_description || t.description) }, [t.draft_description, t.description])
+  useEffect(() => { setDCriteria((t.draft_acceptance ?? []).join('\n')) }, [t.draft_acceptance])
   useEffect(() => {
     // Opening a finished or blocked task in detail view counts as seeing it.
     const unseen = (t.status === 'done' || t.status === 'blocked') && (!t.seen_at || (t.updated_at ?? 0) > t.seen_at)
@@ -1379,8 +1413,24 @@ function TaskRow(props: {
   const approve = () => {
     const text = draft.trim()
     if (!text || busy) return
-    void run(() => api.post(`${API}/todos/${t.id}/approve`, { description: text }), tr('Description approved'))
+    const acceptance = dCriteria.split('\n').map((c) => c.trim()).filter(Boolean)
+    void run(() => api.post(`${API}/todos/${t.id}/approve`, { description: text, acceptance }), tr('Description approved'))
     setRedraft(false)
+  }
+
+  const saveCriteria = (e: React.FormEvent) => {
+    e.preventDefault()
+    const acceptance = eCriteria.split('\n').map((c) => c.trim()).filter(Boolean)
+    void run(() => api.patch(`${API}/todos/${t.id}`, { version: t.version, acceptance }), tr('Saved'))
+    setEditingCriteria(false)
+  }
+
+  const forceDone = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!forceReason.trim()) return
+    setForceOpen(false)
+    void run(() => api.post(`${API}/todos/${t.id}/force-done`, { version: t.version, reason: forceReason }), tr('Closed without the check'))
+    setForceReason('')
   }
 
   const canLaunch = !!t.description && t.status !== 'running'
@@ -1450,11 +1500,29 @@ function TaskRow(props: {
               </div>
             )}
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              {STATUSES.map((s) => (
+              {STATUSES.filter((s) => s !== 'verifying' || t.status === 'verifying').map((s) => (
                 <Chip key={s} label={tr(STATUS_LABEL[s])} on={t.status === s} color={STATUS_COLOR[s]} disabled={busy}
                   onClick={() => pickStatus(s)} />
               ))}
             </div>
+            {t.status === 'verifying' && (
+              <div className="muted">
+                <span style={{ display: 'inline-block', animation: 'tdb-spin 1s linear infinite' }}>◌</span>{' '}
+                {tr('Checking the acceptance criteria…')}
+              </div>
+            )}
+            {t.status !== 'done' && t.status !== 'cancelled' && (
+              forceOpen ? (
+                <form onSubmit={forceDone} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <input autoFocus style={{ flex: 1, minWidth: 200 }} value={forceReason} onChange={(e) => setForceReason(e.target.value)}
+                    placeholder={tr('Why it is closed without the check')} />
+                  <Btn primary type="submit" disabled={!forceReason.trim() || busy}>{tr('Close without the check')}</Btn>
+                  <Btn onClick={() => setForceOpen(false)}>{tr('Cancel')}</Btn>
+                </form>
+              ) : (
+                <div><button type="button" className="link" onClick={() => setForceOpen(true)}>{tr('Close by force')}</button></div>
+              )
+            )}
             {reasonOpen && (
               <form onSubmit={submitReason} style={{ display: 'flex', gap: 8 }}>
                 <input autoFocus style={{ flex: 1 }} placeholder={tr('Reason for blocking (Enter to save)')} value={reason}
@@ -1508,10 +1576,33 @@ function TaskRow(props: {
             )}
           </div>
 
+          <div className="section">
+            <div className="label">{tr('Acceptance criteria')}</div>
+            {editingCriteria ? (
+              <form onSubmit={saveCriteria} style={{ display: 'grid', gap: 8 }}>
+                <textarea rows={4} value={eCriteria} onChange={(e) => setECriteria(e.target.value)} placeholder={tr('One criterion per line')} />
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <Btn primary type="submit" disabled={busy}>{tr('Save')}</Btn>
+                  <Btn onClick={() => setEditingCriteria(false)}>{tr('Cancel')}</Btn>
+                </div>
+              </form>
+            ) : (
+              <>
+                {(t.acceptance ?? []).length === 0
+                  ? <span className="muted">{tr('No criteria yet: done needs them, or close the task by force.')}</span>
+                  : <ol style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 3 }}>{(t.acceptance ?? []).map((c, i) => <li key={i} style={{ overflowWrap: 'anywhere' }}>{c}</li>)}</ol>}
+                <div><button type="button" className="link" onClick={() => { setECriteria((t.acceptance ?? []).join('\n')); setEditingCriteria(true) }}>{tr('edit')}</button></div>
+              </>
+            )}
+            {t.verdict && <VerdictView verdict={t.verdict} />}
+          </div>
+
           {(!t.description || redraft || !!t.draft_description) ? (
             <div className="section">
               <div className="label">{tr('Draft')}</div>
               <textarea className="resizable" rows={5} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={tr('Write a description or generate a draft')} />
+              <div className="label">{tr('Acceptance criteria (one per line)')}</div>
+              <textarea rows={3} value={dCriteria} onChange={(e) => setDCriteria(e.target.value)} placeholder={tr('One criterion per line')} />
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <Btn onClick={() => void run(() => api.post(`${API}/todos/${t.id}/generate`, {}), tr('Draft ready'))} disabled={busy}>{tr('Generate')}</Btn>
                 <Btn primary onClick={approve} disabled={busy || !draft.trim()}>{tr('Approve description')}</Btn>

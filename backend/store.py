@@ -21,7 +21,9 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Generator
 
-STATUSES = ("open", "running", "done", "blocked", "cancelled")
+from .verifier import criteria_list
+
+STATUSES = ("open", "running", "verifying", "done", "blocked", "cancelled")
 TITLE_MAX = 200
 TEXT_MAX = 20000
 _JIRA_RE = re.compile(r"^[A-Z][A-Z0-9]+-\d+$")
@@ -168,6 +170,9 @@ class TodoStore:
             "worktree": bool(worktree),
             "after": _clip(after, 200, "after"),
             "trust": bool(trust),
+            "acceptance": [],
+            "draft_acceptance": [],
+            "verdict": None,
             "worktree_path": "",
             "worktree_branch": "",
             "worktree_base": "",
@@ -200,7 +205,8 @@ class TodoStore:
     def projects(self) -> list[str]:
         return sorted({t["project"] for t in self._read()["todos"].values() if t["project"]})
 
-    _EDITABLE = {"title", "description", "draft_description", "project", "jira_key", "scheduled_at", "worktree", "after", "trust"}
+    _EDITABLE = {"title", "description", "draft_description", "project", "jira_key", "scheduled_at", "worktree", "after", "trust",
+                 "acceptance", "draft_acceptance"}
 
     def update(self, todo_id: str, expected_version: int, **fields: Any) -> dict[str, Any]:
         """Change editable fields. Raises VersionConflict if the todo moved on since *expected_version*."""
@@ -234,6 +240,8 @@ class TodoStore:
                     value = _check_jira(_clip(value, 32, "jira_key"))
                 elif key in ("worktree", "trust"):
                     value = bool(value)
+                elif key in ("acceptance", "draft_acceptance"):
+                    value = criteria_list(value)
                 elif key == "after":
                     value = _clip(value, 200, "after")
                     if value and (value not in data["todos"] or _chain_reaches(data["todos"], value, todo_id)):
@@ -412,6 +420,45 @@ class TodoStore:
                 meta = data["projects"].setdefault(path, {"name": "", "created_at": _now()})
                 meta["order"] = i
             self._write(data)
+
+    def set_verdict(self, todo_id: str, expected_version: int, verdict: dict[str, Any]) -> dict[str, Any]:
+        """Keep the reviewer's verdict on the task (per-criterion results, decision, reason)."""
+        with self._locked():
+            data = self._read()
+            todo = data["todos"].get(todo_id)
+            if todo is None:
+                raise StoreError(f"no todo {todo_id}")
+            if todo["version"] != expected_version:
+                raise VersionConflict(f"{todo_id} is at version {todo['version']}, not {expected_version}")
+            todo["verdict"] = verdict
+            todo["version"] += 1
+            todo["updated_at"] = _now()
+            self._write(data)
+        return todo
+
+    def force_done(self, todo_id: str, expected_version: int, reason: str, verdict: dict[str, Any]) -> dict[str, Any]:
+        """Close a task without the check. The reason is required and goes into the notes next to the verdict."""
+        reason = _clip(reason, 2000, "reason").strip()
+        if not reason:
+            raise StoreError("a reason is required to close a task without the check")
+        with self._locked():
+            data = self._read()
+            todo = data["todos"].get(todo_id)
+            if todo is None:
+                raise StoreError(f"no todo {todo_id}")
+            if todo["version"] != expected_version:
+                raise VersionConflict(f"{todo_id} is at version {todo['version']}, not {expected_version}")
+            if todo["status"] == "done":
+                raise StoreError("the task is already done")
+            now = _now()
+            todo["status"] = "done"
+            todo["blocked_reason"] = ""
+            todo["verdict"] = verdict
+            todo.setdefault("notes", []).append({"text": f"Закрито примусово без перевірки: {reason}", "at": now})
+            todo["version"] += 1
+            todo["updated_at"] = now
+            self._write(data)
+        return todo
 
     def add_note(self, todo_id: str, text: str) -> dict[str, Any]:
         """Append a progress note. Notes do not bump the version: they never conflict with an edit."""

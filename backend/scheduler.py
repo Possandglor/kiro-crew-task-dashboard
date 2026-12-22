@@ -15,6 +15,7 @@ import time
 from typing import Any, Callable
 
 from .gateway import Gateway, GatewayError
+from . import verification
 from .launcher import launch
 from .store import StoreError, TodoStore
 
@@ -104,6 +105,9 @@ class Scheduler:
             # Once a day the delivery snapshot is refreshed in the background, so the task list has fresh badges.
             projects = [p["path"] for p in await asyncio.to_thread(store.project_index)]
             self.delivery.refresh_snapshot_in_background(todos, projects)
+        # Tasks waiting for their check (a restart, or a finish from the CLI) are verified here, once each.
+        for todo_id in verification.pending(store):
+            verification.schedule(self.ctx.data_dir, lambda: self._make_gateway(self.ctx), todo_id)
         by_id = {t["id"]: t for t in todos}
         due = due_now(todos, by_id, due_at)
         launched: list[str] = []
