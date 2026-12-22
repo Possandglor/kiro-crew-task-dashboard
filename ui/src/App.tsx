@@ -3,7 +3,6 @@ import { Btn, EmptyState, MarkdownRenderer } from '@kirocrew/app-sdk/ui'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { LANGS, LangContext, translate, useT, type Lang, type T } from './i18n'
 import { PlanView } from './plan/PlanView'
-import { TimeDraft } from './time/TimeDraft'
 
 const API = '/api/apps/task-dashboard'
 const STANDALONE = '' // tasks without a project folder ("Точечные задачи")
@@ -100,12 +99,16 @@ const CSS = `
 }
 .tdb input::placeholder, .tdb textarea::placeholder { color: #6f7581; }
 .tdb input:focus, .tdb textarea:focus { outline: none; border-color: #6fcf97; }
+.tdb { color-scheme: dark; }
+.tdb select { background: #181b22; color: #e8e8ea; border: 1px solid #3a3f4b; border-radius: 8px; padding: 6px 8px; font: inherit; max-width: 100%; }
+.tdb select:focus { outline: none; border-color: #6fcf97; }
+.tdb select option, .tdb select optgroup { background: #181b22; color: #e8e8ea; }
 .tdb .chip {
   background: transparent; color: #aab0bb; border: 1px solid #3a3f4b; border-radius: 999px;
   padding: 3px 11px; font: inherit; font-size: 12.5px; cursor: pointer; white-space: nowrap;
 }
 .tdb .chip:hover:not(:disabled) { border-color: #6f7581; color: #fff; }
-.tdb .chip.on { color: #101217; border-color: transparent; font-weight: 600; }
+.tdb .chip.on { color: #101217; background: #6fcf97; border-color: transparent; font-weight: 600; }
 .tdb .chip:disabled { opacity: 0.4; cursor: default; }
 .tdb .muted { color: #7d8390; font-size: 12.5px; }
 .tdb .label { color: #7d8390; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
@@ -404,7 +407,7 @@ export default function TaskDashboardApp() {
     try { return localStorage.getItem(LAST_KEY) } catch { return null }
   })
   const [loaded, setLoaded] = useState(false)
-  const [tab, setTab] = useState<'tasks' | 'plan' | 'time'>('tasks')
+  const [tab, setTab] = useState<'tasks' | 'plan'>('tasks')
   const [gateway, setGateway] = useState<string>('ok')
   const [pending, setPending] = useState<{ key: string; id: string } | null>(null)
   const setOpenKey = useCallback((k: string | null) => {
@@ -485,8 +488,6 @@ export default function TaskDashboardApp() {
             onClick={() => setTab('tasks')}>{tr('Tasks')}</button>
           <button type="button" className={`chip${tab === 'plan' ? ' on' : ''}`} aria-pressed={tab === 'plan'}
             onClick={() => setTab('plan')}>{tr('Plan')}</button>
-          <button type="button" className={`chip${tab === 'time' ? ' on' : ''}`} aria-pressed={tab === 'time'}
-            onClick={() => setTab('time')}>{tr('Time')}</button>
         </span>
         <span className="muted">{tr('Language')}</span>
         <select value={lang} onChange={(e) => {
@@ -508,7 +509,7 @@ export default function TaskDashboardApp() {
           onClose={() => setAppSettingsOpen(false)}
           onSaved={(next) => { setLang(next); setAppSettingsOpen(false) }} />
       )}
-      {tab === 'plan' ? <PlanView /> : tab === 'time' ? <TimeDraft /> : (
+      {tab === 'plan' ? <PlanView /> : (
       <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start', minWidth: 0 }}>
       <div style={{ flex: 1, minWidth: 0, display: 'grid', gap: 16 }}>
       {error && <div className="danger">{tr('Could not load data: {error}', { error })}</div>}
