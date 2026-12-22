@@ -9,6 +9,7 @@ const ct = [
   { code: "ru", label: "Русский" }
 ], sn = {
   uk: {
+    "Closed by hand": "Закрито вручну",
     Plan: "План",
     "Stalled: no new output": "Зависла: немає нового виводу",
     "KiroCrew gateway does not respond: session states are not updated.": "Шлюз KiroCrew не відповідає: стани сесій не оновлюються.",
@@ -262,6 +263,7 @@ const ct = [
     "Show cancelled": "Показати скасовані"
   },
   ru: {
+    "Closed by hand": "Закрыто вручную",
     Plan: "План",
     "Stalled: no new output": "Зависла: нет нового вывода",
     "KiroCrew gateway does not respond: session states are not updated.": "Шлюз KiroCrew не отвечает: состояния сессий не обновляются.",
@@ -4057,7 +4059,7 @@ function kn({ todos: r }) {
 const Nn = { pass: "#6fcf97", fail: "#ec6f6f", unknown: "#e0b84f" }, Cn = { pass: "✓", fail: "✗", unknown: "?" };
 function Sn(r) {
   const t = fe(), a = r.verdict;
-  return a.mode === "forced" ? /* @__PURE__ */ e("span", { className: "muted", children: t("Closed without the check: {reason}", { reason: a.reason }) }) : /* @__PURE__ */ n("div", { style: { display: "grid", gap: 4, fontSize: 13 }, children: [
+  return a.mode === "forced" ? /* @__PURE__ */ e("span", { className: "muted", children: t("Closed without the check: {reason}", { reason: a.reason }) }) : a.mode === "manual" ? /* @__PURE__ */ e("span", { className: "muted", children: t("Closed by hand") }) : /* @__PURE__ */ n("div", { style: { display: "grid", gap: 4, fontSize: 13 }, children: [
     /* @__PURE__ */ n("span", { className: "muted", children: [
       t("Last check"),
       ": ",
@@ -5250,7 +5252,7 @@ function Fn(r) {
       x(!0);
       return;
     }
-    x(!1), ge(f);
+    x(!1), ge(f, f === "done" ? { by_hand: !0 } : {});
   }, q = (f) => {
     f.preventDefault(), k.trim() && (x(!1), ge("blocked", { reason: k }));
   }, ve = (f) => {

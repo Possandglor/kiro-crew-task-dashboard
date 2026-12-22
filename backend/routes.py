@@ -376,13 +376,18 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
         return _json(await asyncio.to_thread(store.clear_worktree, todo["id"]))
 
     async def set_status_route(request: web.Request, c: Any) -> web.Response:
-        """Body: {"version", "status", "reason"?, "summary"?}. Blocked needs a reason."""
+        """Body: {"version", "status", "reason"?, "summary"?, "by_hand"?}. Blocked needs a reason. Done goes through
+        the check unless by_hand is true (the person closes the task in the app)."""
         data = await _body(request)
         expected = data.get("version")
         if not isinstance(expected, int):
             raise StoreError("version is required")
         status = str(data.get("status") or "")
         store = _store(c)
+        if status == "done" and data.get("by_hand") is True:
+            # The person closes it in the app: no reviewer. Agents and the CLI still go through the check below.
+            saved = await asyncio.to_thread(verification.manual_done, store, request.match_info["todo_id"], expected)
+            return _json(saved)
         if status == "done":
             # Done goes through the check: a task with criteria is verified first, one without is refused.
             saved = await asyncio.to_thread(verification.request_done, store, request.match_info["todo_id"], expected,

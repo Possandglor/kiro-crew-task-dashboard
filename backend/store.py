@@ -475,6 +475,13 @@ class TodoStore:
         reason = _clip(reason, 2000, "reason").strip()
         if not reason:
             raise StoreError("a reason is required to close a task without the check")
+        return self._close(todo_id, expected_version, verdict, f"Закрито примусово без перевірки: {reason}")
+
+    def close_by_hand(self, todo_id: str, expected_version: int, verdict: dict[str, Any]) -> dict[str, Any]:
+        """The person closes the task in the app: no check, no reason needed. Kept as a note and in the verdict."""
+        return self._close(todo_id, expected_version, verdict, "Закрито вручну")
+
+    def _close(self, todo_id: str, expected_version: int, verdict: dict[str, Any], note: str) -> dict[str, Any]:
         with self._locked():
             data = self._read()
             todo = data["todos"].get(todo_id)
@@ -489,7 +496,7 @@ class TodoStore:
             todo["done_at"] = now
             todo["blocked_reason"] = ""
             todo["verdict"] = verdict
-            todo.setdefault("notes", []).append({"text": f"Закрито примусово без перевірки: {reason}", "at": now})
+            todo.setdefault("notes", []).append({"text": note, "at": now})
             todo["version"] += 1
             todo["updated_at"] = now
             self._write(data)

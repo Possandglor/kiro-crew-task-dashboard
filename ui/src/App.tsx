@@ -260,6 +260,7 @@ function VerdictView(props: { verdict: Verdict }) {
   if (v.mode === 'forced') {
     return <span className="muted">{tr('Closed without the check: {reason}', { reason: v.reason })}</span>
   }
+  if (v.mode === 'manual') return <span className="muted">{tr('Closed by hand')}</span>
   return (
     <div style={{ display: 'grid', gap: 4, fontSize: 13 }}>
       <span className="muted">{tr('Last check')}: {new Date(v.at * 1000).toLocaleString()} · {tr(v.status === 'done' ? 'Passed' : 'Not passed')}</span>
@@ -1466,13 +1467,14 @@ function TaskRow(props: {
     if (detail && unseen) void api.post(`${API}/todos/${t.id}/seen`, {}).catch(() => undefined)
   }, [detail, t.id, t.status, t.updated_at, t.seen_at, api])
 
-  const setStatus = (status: Status, extra: { reason?: string } = {}) =>
+  const setStatus = (status: Status, extra: { reason?: string; by_hand?: boolean } = {}) =>
     run(() => api.post(`${API}/todos/${t.id}/status`, { version: t.version, status, ...extra }), tr('Status updated'))
 
   const pickStatus = (s: Status) => {
     if (s === 'blocked') { setReasonOpen(true); return }
     setReasonOpen(false)
-    void setStatus(s)
+    // Done picked in the app is the person's own close: no reviewer run (the check stays for agents and the CLI).
+    void setStatus(s, s === 'done' ? { by_hand: true } : {})
   }
 
   const submitReason = (e: React.FormEvent) => {

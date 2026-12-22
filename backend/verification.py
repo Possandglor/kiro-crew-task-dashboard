@@ -49,6 +49,13 @@ def force_done(store: TodoStore, todo_id: str, expected_version: int, reason: st
     return store.force_done(todo_id, expected_version, reason, verdict)
 
 
+def manual_done(store: TodoStore, todo_id: str, expected_version: int) -> dict[str, Any]:
+    """The person closes the task in the app: they are the check. The verdict says so; no reviewer runs."""
+    verdict = {"at": time.time(), "result": "manual", "status": "done", "reason": "", "error": "", "items": [],
+               "mode": "manual"}
+    return store.close_by_hand(todo_id, expected_version, verdict)
+
+
 def pending(store: TodoStore) -> list[str]:
     return [t["id"] for t in store.list(status="verifying")]
 

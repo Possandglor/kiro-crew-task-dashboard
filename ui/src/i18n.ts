@@ -14,6 +14,7 @@ export type T = (key: string, vars?: Vars) => string
 
 const TABLES: Record<'uk' | 'ru', Record<string, string>> = {
   uk: {
+    'Closed by hand': 'Закрито вручну',
     'Plan': 'План',
     'Stalled: no new output': 'Зависла: немає нового виводу',
     'KiroCrew gateway does not respond: session states are not updated.': 'Шлюз KiroCrew не відповідає: стани сесій не оновлюються.',
@@ -264,6 +265,7 @@ const TABLES: Record<'uk' | 'ru', Record<string, string>> = {
     'Show cancelled': 'Показати скасовані',
   },
   ru: {
+    'Closed by hand': 'Закрыто вручную',
     'Plan': 'План',
     'Stalled: no new output': 'Зависла: нет нового вывода',
     'KiroCrew gateway does not respond: session states are not updated.': 'Шлюз KiroCrew не отвечает: состояния сессий не обновляются.',
