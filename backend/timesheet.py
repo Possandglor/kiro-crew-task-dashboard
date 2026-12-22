@@ -8,6 +8,7 @@ Arguments go to jt as a list, never through a shell.
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import threading
@@ -26,6 +27,13 @@ MAX_ROWS = 300
 _WEEK_RE = re.compile(r"(\d{4})-W(\d{2})")
 _KEY_RE = re.compile(r"[A-Z][A-Z0-9]+-\d+")
 _UUID_RE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+NOTE_DIR = "Інструменти/Тижневий облік"  # under the Obsidian vault
+REMIND_WEEKDAY, REMIND_HOUR = 4, 15  # Friday 15:00 local
+REMIND_TEXT = {
+    "en": ("Time to log the week", "Log this week's tasks and routine in the time draft."),
+    "uk": ("Час затрекати тиждень", "Запишіть тиждень у черновику обліку часу."),
+    "ru": ("Пора заполнить учёт времени за неделю", "Запишите неделю в черновике учёта времени."),
+}
 _write_lock = threading.Lock()  # one write at a time: a double click must not log the same rows twice
 
 
@@ -293,3 +301,70 @@ def write_week(monday: date, rows: list[dict[str, Any]]) -> dict[str, Any]:
                 return {"ok": False, "code": "write_failed", "failed": row, "error": out, "written": written}
             written.append(row)
     return {"ok": True, "written": written}
+
+
+# -- Obsidian note and the Friday reminder ---------------------------------------------------------
+
+def _cell(text: Any) -> str:
+    return str(text).replace("|", "\\|").replace("\n", " ")
+
+
+def write_note(monday: date, rows: list[dict[str, Any]], answer: dict[str, Any]) -> None:
+    """Append this write attempt to <vault>/Інструменти/Тижневий облік/YYYY-Www.md: the rows, which were written,
+    the row that failed, the totals. The script writes it, not a model. Sets answer["note"] or answer["note_error"]."""
+    written = [(r["key"], r["date"], r["minutes"]) for r in answer.get("written", [])]
+    status = "записано" if answer.get("ok") else f"зупинено: {answer.get('code')}"
+    lines = [f"## {datetime.now():%Y-%m-%d %H:%M} · {status}", "",
+             "| Дата | Ключ | Задача | Хвилини | Вид | Опис | Записано |", "|---|---|---|---|---|---|---|"]
+    for r in rows:
+        done = (r["key"], r["date"], r["minutes"]) in written
+        lines.append(f"| {r['date']} | {_cell(r['key'])} | {_cell(r['title'])} | {r['minutes']} | {_cell(r['activity'])} "
+                     f"| {_cell(r['desc'])} | {'так' if done else 'ні'} |")
+    lines += ["", f"Разом у черновику: {hm(sum(r['minutes'] for r in rows))}. "
+                  f"Записано в Tempo: {hm(sum(r['minutes'] for r in answer.get('written', [])))}."]
+    if answer.get("code") == "dry_run_failed":
+        lines.append("Dry-run не пройшов: нічого не записано.")
+    if answer.get("failed"):
+        f = answer["failed"]
+        lines.append(f"Не пройшов рядок: {f['date']} {f['key']} ({f['minutes']} хв): {answer.get('error', '')}")
+    folder = settings.vault_path() / NOTE_DIR
+    path = folder / f"{week_id(monday)}.md"
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8") as f:
+            if f.tell() == 0:
+                f.write(f"# Тижневий облік {week_id(monday)}\n\nПеріод: {monday.isoformat()} — "
+                        f"{(monday + timedelta(days=6)).isoformat()}\n\n")
+            f.write("\n".join(lines) + "\n\n")
+    except OSError as exc:
+        answer["note_error"] = exc.strerror or type(exc).__name__
+        return
+    answer["note"] = str(path)
+
+
+def hm(minutes: int) -> str:
+    return f"{minutes // 60}:{minutes % 60:02d}"
+
+
+def _state_file(data_dir: Path | str) -> Path:
+    return Path(data_dir) / "timesheet-state.json"
+
+
+def reminder_due(data_dir: Path | str, now: datetime) -> str | None:
+    """The ISO week to remind about: Friday 15:00 local or later, and that week was not reminded yet."""
+    if now.weekday() != REMIND_WEEKDAY or now.hour < REMIND_HOUR:
+        return None
+    week = week_id(now.date() - timedelta(days=now.weekday()))
+    try:
+        state = json.loads(_state_file(data_dir).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        state = {}
+    return None if isinstance(state, dict) and state.get("reminded_week") == week else week
+
+
+def mark_reminded(data_dir: Path | str, week: str) -> None:
+    path = _state_file(data_dir)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps({"reminded_week": week}), encoding="utf-8")
+    os.replace(tmp, path)

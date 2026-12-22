@@ -12,10 +12,11 @@ from __future__ import annotations
 
 import asyncio
 import time
+from datetime import datetime
 from typing import Any, Callable
 
 from .gateway import Gateway, GatewayError
-from . import notify, settings, verification, watchdog
+from . import notify, settings, timesheet, verification, watchdog
 from .launcher import launch
 from .store import StoreError, TodoStore
 
@@ -127,6 +128,15 @@ class Scheduler:
             notify.send(title, body)
             self.ctx.logger.info("task-dashboard: session watch: %s", ev.state)
 
+    def _remind_timesheet(self, now: float) -> None:
+        """Friday from 15:00 local: one desktop reminder per ISO week to log the week. Never sent to a chat."""
+        week = timesheet.reminder_due(self.ctx.data_dir, datetime.fromtimestamp(now))
+        if week is None:
+            return
+        title, body = timesheet.REMIND_TEXT.get(settings.language(), timesheet.REMIND_TEXT["en"])
+        notify.send(title, body)
+        timesheet.mark_reminded(self.ctx.data_dir, week)
+
     @staticmethod
     async def _activity(gw: Gateway, slots: list[Any]) -> dict[str, str]:
         """The fingerprint of each running session's newest messages. A session whose read fails keeps its last state."""
@@ -147,6 +157,7 @@ class Scheduler:
         due_at = self.now()
         todos = await asyncio.to_thread(store.list)
         await self._watch_sessions(todos, due_at)
+        self._remind_timesheet(due_at)
         if self.delivery is not None and self.delivery.snapshot_due(due_at):
             # Once a day the delivery snapshot is refreshed in the background, so the task list has fresh badges.
             projects = [p["path"] for p in await asyncio.to_thread(store.project_index)]
