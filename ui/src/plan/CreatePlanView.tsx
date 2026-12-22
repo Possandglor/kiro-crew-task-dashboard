@@ -1,3 +1,4 @@
+import { usePlanT } from './strings'
 import { Brain, FolderOpen, Plus, Sparkles } from 'lucide-react'
 import { useState, type KeyboardEvent } from 'react'
 import { shortProjectPath, toLimit } from './types'
@@ -23,6 +24,7 @@ export function CreatePlanView({
   onCreate,
   onCancel,
 }: CreatePlanViewProps) {
+  const t = usePlanT()
   const [form, setForm] = useState<CreatePlanForm>({
     title: '',
     request: '',
@@ -42,14 +44,14 @@ export function CreatePlanView({
 
   return (
     <section className="fl-card fl-narrow">
-      <div className="eyebrow">Новый конвейер</div>
-      <h1 style={{ margin: '6px 0 4px' }}>Какую задачу нужно разобрать и выполнить?</h1>
+      <div className="eyebrow">{t('New pipeline')}</div>
+      <h1 style={{ margin: '6px 0 4px' }}>{t('What task should be broken down and carried out?')}</h1>
       <div className="pl-muted">
-        Опиши цель и контекст. Планировщик Kiro соберёт параллельный граф шагов с критериями готовности.
+        {t('Describe the goal and the context. The Kiro planner will build a parallel graph of steps with acceptance criteria.')}
       </div>
 
       <label className="fl-label" style={{ marginTop: 16 }}>
-        Цель и детали запроса
+        {t('Goal and request details')}
       </label>
       <textarea
         rows={6}
@@ -57,27 +59,27 @@ export function CreatePlanView({
         value={form.request}
         onChange={e => setForm({ ...form, request: e.target.value })}
         onKeyDown={handleKeyDown}
-        placeholder="Например: проанализировать, почему лямбды долго обрабатывают заявки в проде, проверить поллеры, память, холодные старты и свести отчёт с цифрами"
+        placeholder={t('For example: find out why the lambdas process requests slowly in prod, check the pollers, memory and cold starts, and put together a report with numbers')}
       />
       <div className="pl-muted" style={{ fontSize: 11.5, marginTop: 4 }}>
-        Совет: нажми <code>Ctrl + Enter</code>, чтобы сразу создать и запустить планировщик.
+        {t('Tip: press')} <code>Ctrl + Enter</code>, {t('to create and start the planner right away.')}
       </div>
 
       <div className="fl-grid2" style={{ marginTop: 6 }}>
         <div>
-          <label className="fl-label">Короткое название (необязательно)</label>
+          <label className="fl-label">{t('Short name (optional)')}</label>
           <input
             value={form.title}
             onChange={e => setForm({ ...form, title: e.target.value })}
-            placeholder="Подставится из первой строки цели"
+            placeholder={t('Filled in from the first line of the goal')}
           />
         </div>
         <div>
-          <label className="fl-label">Рабочая папка проекта</label>
+          <label className="fl-label">{t('Project working folder')}</label>
           <input
             value={form.project}
             onChange={e => setForm({ ...form, project: e.target.value })}
-            placeholder="Пусто — домашняя папка (~)"
+            placeholder={t('Empty means the home folder (~)')}
           />
         </div>
       </div>
@@ -85,7 +87,7 @@ export function CreatePlanView({
       {recentProjects.length > 0 && (
         <div className="pl-row" style={{ gap: 6, marginTop: 8 }}>
           <span className="pl-muted" style={{ fontSize: 11.5 }}>
-            Недавние папки:
+            {t('Recent folders:')}
           </span>
           {recentProjects.map(proj => (
             <button
@@ -96,7 +98,7 @@ export function CreatePlanView({
               onClick={() => setForm({ ...form, project: form.project === proj ? '' : proj })}
             >
               <FolderOpen size={11} />
-              <span>{shortProjectPath(proj)}</span>
+              <span>{shortProjectPath(proj, t('home folder'))}</span>
             </button>
           ))}
         </div>
@@ -104,7 +106,7 @@ export function CreatePlanView({
 
       <div style={{ marginTop: 12, maxWidth: 260 }}>
         <label className="fl-label" style={{ marginTop: 0 }}>
-          Лимит кредитов (0 — без лимита)
+          {t('Credit limit (0 — no limit)')}
         </label>
         <input
           type="number"
@@ -132,10 +134,10 @@ export function CreatePlanView({
         <Brain size={16} style={{ color: 'var(--fl-accent)', flexShrink: 0 }} />
         <div style={{ minWidth: 0, flex: 1 }}>
           <div style={{ fontWeight: 560, color: 'var(--fl-text-strong)', fontSize: 13 }}>
-            Подключить базу знаний Obsidian и MCP-знания
+            {t('Connect the Obsidian knowledge base and MCP knowledge')}
           </div>
           <div className="pl-muted" style={{ fontSize: 12 }}>
-            Планировщик предварительно найдёт релевантные заметки и учтёт архитектуру и ранбуки.
+            {t('The planner will first find relevant notes and take the architecture and runbooks into account.')}
           </div>
         </div>
       </label>
@@ -148,7 +150,7 @@ export function CreatePlanView({
           onClick={() => onCreate(form, true)}
         >
           <Sparkles size={15} />
-          <span>Создать и составить план</span>
+          <span>{t('Create and plan')}</span>
         </button>
         <button
           type="button"
@@ -157,10 +159,10 @@ export function CreatePlanView({
           onClick={() => onCreate(form, false)}
         >
           <Plus size={15} />
-          <span>Сохранить как черновик</span>
+          <span>{t('Save as draft')}</span>
         </button>
         <button type="button" className="fl-btn ghost" onClick={onCancel}>
-          Отмена
+          {t('Cancel')}
         </button>
       </div>
     </section>

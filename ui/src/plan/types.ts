@@ -1,3 +1,5 @@
+import type { T } from '../i18n'
+
 export interface Step {
   id: string
   title: string
@@ -84,17 +86,17 @@ export interface StatusMeta {
 }
 
 export const STATUS: Record<string, StatusMeta> = {
-  draft: { label: 'Черновик', color: 'var(--fl-muted)', tone: 'neutral' },
-  planning: { label: 'Планирование', color: 'var(--fl-info)', tone: 'info' },
-  ready: { label: 'Готов к запуску', color: 'var(--fl-ready)', tone: 'ready' },
-  running: { label: 'Выполняется', color: 'var(--fl-info)', tone: 'info' },
-  waiting_approval: { label: 'Ждёт подтверждения', color: 'var(--fl-warn)', tone: 'warn' },
-  done: { label: 'Выполнено', color: 'var(--fl-ok)', tone: 'ok' },
-  failed: { label: 'Ошибка', color: 'var(--fl-danger)', tone: 'danger' },
-  interrupted: { label: 'Прервано', color: 'var(--fl-warn)', tone: 'warn' },
-  cancelled: { label: 'Остановлено', color: 'var(--fl-warn)', tone: 'warn' },
-  pending: { label: 'Ожидает', color: 'var(--fl-slate)', tone: 'neutral' },
-  skipped: { label: 'Пропущен', color: 'var(--fl-slate)', tone: 'neutral' },
+  draft: { label: 'Draft', color: 'var(--fl-muted)', tone: 'neutral' },
+  planning: { label: 'Planning', color: 'var(--fl-info)', tone: 'info' },
+  ready: { label: 'Ready to run', color: 'var(--fl-ready)', tone: 'ready' },
+  running: { label: 'Running', color: 'var(--fl-info)', tone: 'info' },
+  waiting_approval: { label: 'Waiting for approval', color: 'var(--fl-warn)', tone: 'warn' },
+  done: { label: 'Done', color: 'var(--fl-ok)', tone: 'ok' },
+  failed: { label: 'Failed', color: 'var(--fl-danger)', tone: 'danger' },
+  interrupted: { label: 'Interrupted', color: 'var(--fl-warn)', tone: 'warn' },
+  cancelled: { label: 'Stopped', color: 'var(--fl-warn)', tone: 'warn' },
+  pending: { label: 'Pending', color: 'var(--fl-slate)', tone: 'neutral' },
+  skipped: { label: 'Skipped', color: 'var(--fl-slate)', tone: 'neutral' },
 }
 
 export const BUSY_STATUSES = ['planning', 'running', 'waiting_approval']
@@ -117,8 +119,8 @@ export function toLimit(v: string): number {
   return Number.isFinite(n) && n > 0 ? n : 0
 }
 
-export function shortProjectPath(path: string): string {
-  if (!path) return 'домашняя папка'
+export function shortProjectPath(path: string, home: string): string {
+  if (!path) return home
   const normalized = path.replace(/\/+$/, '')
   const homeMatch = normalized.match(/^\/(?:home|Users)\/[^/]+(.*)$/)
   const rel = homeMatch ? `~${homeMatch[1] || ''}` : normalized
@@ -127,14 +129,14 @@ export function shortProjectPath(path: string): string {
   return `${parts[0]}/…/${parts.slice(-2).join('/')}`
 }
 
-export function fmtRelativeTime(epochSeconds?: number): string {
+export function fmtRelativeTime(epochSeconds: number | undefined, t: T, locale: string): string {
   if (!epochSeconds) return ''
   const diffSec = Math.max(0, Math.floor(Date.now() / 1000 - epochSeconds))
-  if (diffSec < 45) return 'только что'
-  if (diffSec < 3600) return `${Math.floor(diffSec / 60)} мин назад`
-  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)} ч назад`
+  if (diffSec < 45) return t('just now')
+  if (diffSec < 3600) return t('{n} min ago', { n: Math.floor(diffSec / 60) })
+  if (diffSec < 86400) return t('{n} h ago', { n: Math.floor(diffSec / 3600) })
   const d = new Date(epochSeconds * 1000)
-  return d.toLocaleDateString('ru-RU', { day: '2-digit', month: 'short' })
+  return d.toLocaleDateString(locale, { day: '2-digit', month: 'short' })
 }
 
 /** Collects a step and all transitive downstream steps that depend on it. */

@@ -1,3 +1,4 @@
+import { usePlanT, usePlanLocale } from './strings'
 import { useAppApi, useNavBadge, useNavigate, useNotify } from '@kirocrew/app-sdk'
 import { Modal } from '@kirocrew/app-sdk/ui'
 import {
@@ -47,6 +48,8 @@ import {
 type SidebarFilter = 'all' | 'active' | 'done' | 'issues'
 
 export function PlanView() {
+  const t = usePlanT()
+  const locale = usePlanLocale()
   const api = useAppApi()
   const notify = useNotify()
   const navigate = useNavigate()
@@ -212,9 +215,9 @@ export function PlanView() {
       const created = await api.post<Plan>(`${PLAN_API}/plans`, form)
       if (autoPlan) {
         await api.post(`${PLAN_API}/plans/${created.id}/plan`)
-        notify('План создан, планировщик запущен', { type: 'success' })
+        notify(t('Plan created, planner started'), { type: 'success' })
       } else {
-        notify('Черновик создан', { type: 'success' })
+        notify(t('Draft created'), { type: 'success' })
       }
       setCreating(false)
       setSelId(created.id)
@@ -235,7 +238,7 @@ export function PlanView() {
     const newId = `s${idx}`
     const newStep: Step = {
       id: newId,
-      title: `Новый шаг ${idx}`,
+      title: t('New step {n}', { n: idx }),
       description: '',
       check: '',
       depends_on: [],
@@ -254,7 +257,7 @@ export function PlanView() {
       })
       setStartStepEdit(true)
       setFocusId(newId)
-    }, 'Шаг добавлен')
+    }, t('Step added'))
   }
 
   const handleSaveStep = async (sid: string, patch: Partial<Step>) => {
@@ -265,7 +268,7 @@ export function PlanView() {
         version: plan.version,
         steps: nextSteps,
       })
-    }, 'Шаг сохранён')
+    }, t('Step saved'))
   }
 
   const handleDeleteStep = async (sid: string) => {
@@ -279,14 +282,14 @@ export function PlanView() {
         steps: nextSteps,
       })
       setFocusId('')
-    }, 'Шаг удалён')
+    }, t('Step deleted'))
   }
 
   const handleRerunFromStep = async (sid: string) => {
     if (!plan) return
     await act(async () => {
       await api.post(`${PLAN_API}/plans/${plan.id}/steps/${sid}/retry`)
-    }, 'Конвейер перезапущен с выбранного шага')
+    }, t('Pipeline restarted from the selected step'))
   }
 
   const handleRestartWholePlan = async () => {
@@ -298,7 +301,7 @@ export function PlanView() {
         steps: nextSteps,
       })
       await api.post(`${PLAN_API}/plans/${plan.id}/run`)
-    }, 'Конвейер запущен заново')
+    }, t('Pipeline restarted'))
   }
 
   const openEditMeta = () => {
@@ -325,7 +328,7 @@ export function PlanView() {
         max_credits: metaDraft.max_credits,
       })
       setEditMetaOpen(false)
-    }, 'Описание плана обновлено')
+    }, t('Plan description updated'))
   }
 
   const editable = !!plan && !plan.busy && !BUSY_STATUSES.includes(plan.status)
@@ -362,7 +365,7 @@ export function PlanView() {
     if (!plan?.results_dir) return
     navigator.clipboard?.writeText(plan.results_dir)
     setCopiedPath(true)
-    notify('Путь к результатам скопирован', { type: 'success' })
+    notify(t('Results path copied'), { type: 'success' })
     setTimeout(() => setCopiedPath(false), 1800)
   }
 
@@ -376,7 +379,7 @@ export function PlanView() {
           <button
             type="button"
             className={`fl-btn icon-only subtle${view === 'settings' ? ' on' : ''}`}
-            title={view === 'settings' ? 'Вернуться к планам' : 'Настройки и промпты'}
+            title={view === 'settings' ? t('Back to plans') : t('Settings and prompts')}
             onClick={() => setView(view === 'settings' ? 'plans' : 'settings')}
           >
             <Sliders size={15} />
@@ -394,21 +397,21 @@ export function PlanView() {
           }}
         >
           <Plus size={16} />
-          <span>Новый план</span>
+          <span>{t('New plan')}</span>
         </button>
 
         {view === 'settings' ? (
           <div className="stack" style={{ gap: 6, marginTop: 4 }}>
             <div className="eyebrow" style={{ padding: '0 4px 2px' }}>
-              Разделы настроек
+              {t('Settings sections')}
             </div>
             {(
               [
-                ['all', 'Все разделы'],
-                ['execution', 'Параметры запуска'],
-                ['planner', 'Промпт планировщика'],
-                ['step', 'Промпт шага'],
-                ['analysis', 'Промпт анализа'],
+                ['all', t('All sections')],
+                ['execution', t('Run settings')],
+                ['planner', t('Planner prompt')],
+                ['step', t('Step prompt')],
+                ['analysis', t('Analysis prompt')],
               ] as const
             ).map(([id, label]) => (
               <div
@@ -423,7 +426,7 @@ export function PlanView() {
                     cfg &&
                     !cfg.prompts[id].default && (
                       <span className="fl-chip" style={{ color: 'var(--fl-accent)' }}>
-                        изменён
+                        {t('changed')}
                       </span>
                     )}
                 </div>
@@ -435,7 +438,7 @@ export function PlanView() {
               style={{ marginTop: 8, width: '100%' }}
               onClick={() => setView('plans')}
             >
-              ← Вернуться к планам
+              {t('← Back to plans')}
             </button>
           </div>
         ) : (
@@ -447,14 +450,14 @@ export function PlanView() {
                   <input
                     value={search}
                     onChange={e => setSearch(e.target.value)}
-                    placeholder="Поиск плана или папки…"
+                    placeholder={t('Search plan or folder…')}
                   />
                   {search && (
                     <button
                       type="button"
                       className="fl-btn fl-search-clear"
                       onClick={() => setSearch('')}
-                      title="Очистить поиск"
+                      title={t('Clear search')}
                     >
                       <X size={13} />
                     </button>
@@ -464,12 +467,12 @@ export function PlanView() {
                 <div className="fl-filters">
                   {(
                     [
-                      ['all', 'Все', plans.length],
-                      ['active', 'В работе', activeCount],
-                      ['done', 'Готово', plans.filter(p => p.status === 'done').length],
+                      ['all', t('All'), plans.length],
+                      ['active', t('In progress'), activeCount],
+                      ['done', t('Finished'), plans.filter(p => p.status === 'done').length],
                       [
                         'issues',
-                        'Сбои',
+                        t('Problems'),
                         plans.filter(p => PROBLEM_STATUSES.includes(p.status)).length,
                       ],
                     ] as const
@@ -491,12 +494,12 @@ export function PlanView() {
             <div className="fl-plan-list">
               {plans.length === 0 && (
                 <div className="pl-muted" style={{ padding: '12px 4px', textAlign: 'center' }}>
-                  Планов пока нет. Нажми «Новый план», чтобы создать первый конвейер.
+                  {t('No plans yet. Press «New plan» to create the first pipeline.')}
                 </div>
               )}
               {plans.length > 0 && filteredPlans.length === 0 && (
                 <div className="pl-muted" style={{ padding: '12px 4px', textAlign: 'center' }}>
-                  По фильтру ничего не найдено.
+                  {t('Nothing matches the filter.')}
                 </div>
               )}
               {filteredPlans.map(p => {
@@ -513,15 +516,15 @@ export function PlanView() {
                   >
                     <div className="fl-plan-title">{p.title}</div>
                     <div className="fl-plan-sub">
-                      <span className="truncate" title={p.project || 'домашняя папка'}>
-                        {p.project ? shortProjectPath(p.project) : '~'}
+                      <span className="truncate" title={p.project || t('home folder')}>
+                        {p.project ? shortProjectPath(p.project, t('home folder')) : '~'}
                       </span>
-                      <span>{fmtRelativeTime(p.updated_at)}</span>
+                      <span>{fmtRelativeTime(p.updated_at, t, locale)}</span>
                     </div>
                     <div className="pl-row spread" style={{ marginBottom: 7, gap: 6 }}>
                       <StatusPill status={p.status} />
                       <span className="pl-muted tabular" style={{ fontSize: 11.5 }}>
-                        {p.steps_done}/{p.steps_total} · {fmtCredits(p.credits)} кр
+                        {p.steps_done}/{p.steps_total} · {fmtCredits(p.credits)} {t('cr')}
                       </span>
                     </div>
                     <div className="fl-bar">
@@ -571,9 +574,9 @@ export function PlanView() {
               <div className="fl-empty-icon">
                 <Workflow size={22} />
               </div>
-              <b>Выбери план слева или запусти новый конвейер</b>
+              <b>{t('Pick a plan on the left or start a new pipeline')}</b>
               <div style={{ maxWidth: 420 }}>
-                Flowline разбивает сложную задачу на независимые этапы, выполняет их параллельно в сессиях Kiro и собирает проверяемый отчёт.
+                {t('Flowline splits a complex task into independent stages, runs them in parallel in Kiro sessions and builds a verifiable report.')}
               </div>
               <button
                 type="button"
@@ -582,7 +585,7 @@ export function PlanView() {
                 onClick={() => setCreating(true)}
               >
                 <Plus size={16} />
-                <span>Создать новый план</span>
+                <span>{t('Create a new plan')}</span>
               </button>
             </div>
           )}
@@ -604,7 +607,7 @@ export function PlanView() {
                       <StatusPill status={plan.status} />
                       {runningCount > 0 && (
                         <span className="fl-lane-badge">
-                          активно сессий: {runningCount}
+                          {t('Active sessions:')} {runningCount}
                         </span>
                       )}
                       {editable && (
@@ -612,10 +615,10 @@ export function PlanView() {
                           type="button"
                           className="fl-btn sm ghost"
                           onClick={openEditMeta}
-                          title="Изменить название, цель или папку проекта"
+                          title={t('Edit the title, goal or project folder')}
                         >
                           <Pencil size={12} />
-                          <span>Изменить</span>
+                          <span>{t('Edit')}</span>
                         </button>
                       )}
                     </div>
@@ -639,20 +642,20 @@ export function PlanView() {
                     )}
 
                     <div className="fl-meta-row">
-                      <span className="fl-meta-tag" title={plan.project || 'домашняя папка'}>
+                      <span className="fl-meta-tag" title={plan.project || t('home folder')}>
                         <FolderOpen size={13} />
-                        <span>{shortProjectPath(plan.project)}</span>
+                        <span>{shortProjectPath(plan.project, t('home folder'))}</span>
                       </span>
                       <span className="fl-meta-tag">
                         <Brain
                           size={13}
                           style={{ color: plan.use_obsidian ? 'var(--fl-accent)' : undefined }}
                         />
-                        <span>{plan.use_obsidian ? 'Obsidian подключён' : 'Без Obsidian'}</span>
+                        <span>{plan.use_obsidian ? t('Obsidian connected') : t('No Obsidian')}</span>
                       </span>
                       <span className="fl-meta-tag tabular">
                         <span>
-                          Готово {doneCount} из {plan.steps.length}
+                          {t('Finished {done} of {total}', { done: doneCount, total: plan.steps.length })}
                         </span>
                       </span>
                     </div>
@@ -660,15 +663,15 @@ export function PlanView() {
 
                   <div className="fl-stats">
                     <div className="fl-stat total">
-                      <span className="pl-muted">Всего кр.</span>
+                      <span className="pl-muted">{t('Total cr.')}</span>
                       <b>{fmtCredits(plan.credits.total)}</b>
                     </div>
                     <div className="fl-stat">
-                      <span className="pl-muted">План</span>
+                      <span className="pl-muted">{t('Plan')}</span>
                       <b>{fmtCredits(plan.credits.planning)}</b>
                     </div>
                     <div className="fl-stat">
-                      <span className="pl-muted">Шаги</span>
+                      <span className="pl-muted">{t('Steps')}</span>
                       <b>{fmtCredits(plan.credits.steps)}</b>
                     </div>
                   </div>
@@ -695,11 +698,11 @@ export function PlanView() {
                 {plan.results_dir && plan.steps.length > 0 && (
                   <div className="fl-results-strip">
                     <FolderOpen size={14} style={{ color: 'var(--fl-muted)', flexShrink: 0 }} />
-                    <span className="pl-muted">Артефакты и report.md:</span>
+                    <span className="pl-muted">{t('Artifacts and report.md:')}</span>
                     <code>{plan.results_dir}</code>
                     <button type="button" className="fl-btn sm subtle" onClick={copyResultsPath}>
                       {copiedPath ? <Check size={12} /> : <Copy size={12} />}
-                      <span>{copiedPath ? 'Скопировано' : 'Копировать путь'}</span>
+                      <span>{copiedPath ? t('Copied') : t('Copy path')}</span>
                     </button>
                   </div>
                 )}
@@ -712,12 +715,12 @@ export function PlanView() {
                       onClick={() =>
                         act(
                           () => api.post(`${PLAN_API}/plans/${plan.id}/plan`),
-                          'Планировщик запущен',
+                          t('Planner started'),
                         )
                       }
                     >
                       <Sparkles size={15} />
-                      <span>Составить план</span>
+                      <span>{t('Build plan')}</span>
                     </button>
                   )}
 
@@ -729,16 +732,16 @@ export function PlanView() {
                         act(
                           () => api.post(`${PLAN_API}/plans/${plan.id}/run`),
                           RESUMABLE_STATUSES.includes(plan.status)
-                            ? 'Выполнение продолжено'
-                            : 'Конвейер запущен',
+                            ? t('Run resumed')
+                            : t('Pipeline started'),
                         )
                       }
                     >
                       <Play size={15} />
                       <span>
                         {RESUMABLE_STATUSES.includes(plan.status)
-                          ? 'Продолжить незавершённые'
-                          : 'Запустить конвейер'}
+                          ? t('Resume unfinished')
+                          : t('Run pipeline')}
                       </span>
                     </button>
                   )}
@@ -750,7 +753,7 @@ export function PlanView() {
                       onClick={() => setRestartAllOpen(true)}
                     >
                       <RotateCcw size={14} />
-                      <span>Запустить заново</span>
+                      <span>{t('Run again')}</span>
                     </button>
                   )}
 
@@ -764,7 +767,7 @@ export function PlanView() {
                         onClick={() => setRestartAllOpen(true)}
                       >
                         <RotateCcw size={14} />
-                        <span>Перезапустить с нуля</span>
+                        <span>{t('Restart from scratch')}</span>
                       </button>
                     )}
 
@@ -777,12 +780,12 @@ export function PlanView() {
                         onClick={() =>
                           act(
                             () => api.post(`${PLAN_API}/plans/${plan.id}/plan`),
-                            'Планировщик перезапущен',
+                            t('Planner restarted'),
                           )
                         }
                       >
                         <Sparkles size={14} />
-                        <span>Пересобрать план</span>
+                        <span>{t('Rebuild plan')}</span>
                       </button>
                     )}
 
@@ -793,12 +796,12 @@ export function PlanView() {
                       onClick={() =>
                         act(
                           () => api.post(`${PLAN_API}/plans/${plan.id}/cancel`),
-                          'Конвейер остановлен',
+                          t('Pipeline stopped'),
                         )
                       }
                     >
                       <Square size={14} />
-                      <span>Остановить выполнение</span>
+                      <span>{t('Stop run')}</span>
                     </button>
                   )}
 
@@ -806,7 +809,7 @@ export function PlanView() {
                     <button
                       type="button"
                       className="fl-btn subtle"
-                      title="Открыть постоянную сессию чата с путём к report.md и критериями всех шагов"
+                      title={t('Open a persistent chat session with the report.md path and the criteria of all steps')}
                       onClick={async () => {
                         try {
                           const r = await api.post<{ url: string }>(
@@ -819,7 +822,7 @@ export function PlanView() {
                       }}
                     >
                       <MessageSquare size={14} />
-                      <span>Анализ в чате</span>
+                      <span>{t('Analysis in chat')}</span>
                       <ArrowRight size={13} />
                     </button>
                   )}
@@ -832,7 +835,7 @@ export function PlanView() {
                     onClick={() => setDeletePlanOpen(true)}
                   >
                     <Trash2 size={14} />
-                    <span>Удалить</span>
+                    <span>{t('Delete')}</span>
                   </button>
                 </div>
               </section>
@@ -851,7 +854,7 @@ export function PlanView() {
                 onStartPlanning={() =>
                   void act(
                     () => api.post(`${PLAN_API}/plans/${plan.id}/plan`),
-                    'Планировщик запущен',
+                    t('Planner started'),
                   )
                 }
               />
@@ -886,11 +889,11 @@ export function PlanView() {
       <Modal
         open={deletePlanOpen}
         onClose={() => setDeletePlanOpen(false)}
-        title="Удалить план?"
+        title={t('Delete plan?')}
         maxWidth={440}
         footer={
           <>
-            <Btn onClick={() => setDeletePlanOpen(false)}>Отмена</Btn>
+            <Btn onClick={() => setDeletePlanOpen(false)}>{t('Cancel')}</Btn>
             <Btn
               danger
               onClick={async () => {
@@ -899,18 +902,18 @@ export function PlanView() {
                 setDeletePlanOpen(false)
                 await act(
                   () => api.del(`${PLAN_API}/plans/${idToDelete}`),
-                  'План удалён',
+                  t('Plan deleted'),
                 )
                 setSelId('')
               }}
             >
-              Удалить план
+              {t('Delete plan')}
             </Btn>
           </>
         }
       >
         <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.55 }}>
-          План <b>«{plan?.title}»</b> будет удалён из списка Flowline. Созданные постоянные сессии в Kiro Crew сохранятся.
+          {t('Plan')} <b>«{plan?.title}»</b> {t('will be removed from the Flowline list. Persistent sessions created in Kiro Crew are kept.')}
         </p>
       </Modal>
 
@@ -918,11 +921,11 @@ export function PlanView() {
       <Modal
         open={restartAllOpen}
         onClose={() => setRestartAllOpen(false)}
-        title="Запустить все шаги с начала?"
+        title={t('Run all steps from the start?')}
         maxWidth={460}
         footer={
           <>
-            <Btn onClick={() => setRestartAllOpen(false)}>Отмена</Btn>
+            <Btn onClick={() => setRestartAllOpen(false)}>{t('Cancel')}</Btn>
             <Btn
               primary
               onClick={async () => {
@@ -930,13 +933,13 @@ export function PlanView() {
                 await handleRestartWholePlan()
               }}
             >
-              Сбросить и запустить
+              {t('Reset and run')}
             </Btn>
           </>
         }
       >
         <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.55 }}>
-          Все {plan?.steps.length ?? 0} шагов плана перейдут в статус «Ожидает» и конвейер выполнит их заново с первого этапа.
+          {t('All {n} plan steps will go to the «Pending» status and the pipeline will run them again from the first stage.', { n: plan?.steps.length ?? 0 })}
         </p>
       </Modal>
 
@@ -944,41 +947,41 @@ export function PlanView() {
       <Modal
         open={editMetaOpen}
         onClose={() => setEditMetaOpen(false)}
-        title="Параметры плана"
+        title={t('Plan settings')}
         maxWidth={560}
         footer={
           <>
-            <Btn onClick={() => setEditMetaOpen(false)}>Отмена</Btn>
+            <Btn onClick={() => setEditMetaOpen(false)}>{t('Cancel')}</Btn>
             <Btn primary disabled={!metaDraft.title.trim()} onClick={saveEditMeta}>
-              Сохранить
+              {t('Save')}
             </Btn>
           </>
         }
       >
         <div className="fl-portal">
           <label className="fl-label" style={{ marginTop: 0 }}>
-            Название плана
+            {t('Plan name')}
           </label>
           <input
             value={metaDraft.title}
             onChange={e => setMetaDraft({ ...metaDraft, title: e.target.value })}
           />
 
-          <label className="fl-label">Цель / запрос</label>
+          <label className="fl-label">{t('Goal / request')}</label>
           <textarea
             rows={5}
             value={metaDraft.request}
             onChange={e => setMetaDraft({ ...metaDraft, request: e.target.value })}
           />
 
-          <label className="fl-label">Рабочая папка проекта</label>
+          <label className="fl-label">{t('Project working folder')}</label>
           <input
             value={metaDraft.project}
             onChange={e => setMetaDraft({ ...metaDraft, project: e.target.value })}
-            placeholder="Пусто — домашняя папка (~)"
+            placeholder={t('Empty means the home folder (~)')}
           />
 
-          <label className="fl-label">Лимит кредитов (0 — без лимита)</label>
+          <label className="fl-label">{t('Credit limit (0 — no limit)')}</label>
           <input
             type="number"
             min={0}
@@ -993,7 +996,7 @@ export function PlanView() {
               checked={metaDraft.use_obsidian}
               onChange={e => setMetaDraft({ ...metaDraft, use_obsidian: e.target.checked })}
             />
-            <span>Учитывать заметки Obsidian при планировании</span>
+            <span>{t('Use Obsidian notes when planning')}</span>
           </label>
         </div>
       </Modal>

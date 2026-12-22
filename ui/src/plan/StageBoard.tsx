@@ -1,3 +1,4 @@
+import { usePlanT } from './strings'
 import { CheckCircle2, ChevronRight, Layers, Plus, Sparkles, Terminal, X } from 'lucide-react'
 import { useState, type CSSProperties, type MouseEvent } from 'react'
 import { StatusIcon, StatusPill } from './StatusBadge'
@@ -28,6 +29,7 @@ export function StageBoard({
   onAddStep,
   onStartPlanning,
 }: StageBoardProps) {
+  const t = usePlanT()
   const [mode, setMode] = useState<'board' | 'list'>('board')
 
   const handleBackdropClick = (e: MouseEvent<HTMLDivElement>) => {
@@ -41,16 +43,15 @@ export function StageBoard({
       <div className="pl-row spread" style={{ marginBottom: 14, gap: 12 }}>
         <div>
           <div className="pl-row" style={{ gap: 8 }}>
-            <h2>Конвейер по этапам</h2>
+            <h2>{t('Pipeline by stage')}</h2>
             {steps.length > 0 && (
               <span className="fl-lane-badge">
-                {stages.length} {stages.length === 1 ? 'этап' : stages.length < 5 ? 'этапа' : 'этапов'} · {steps.length}{' '}
-                {steps.length === 1 ? 'шаг' : steps.length < 5 ? 'шага' : 'шагов'}
+                {t('Stages: {n}', { n: stages.length })} · {t('Steps: {n}', { n: steps.length })}
               </span>
             )}
           </div>
           <div className="pl-muted" style={{ marginTop: 2 }}>
-            Шаги внутри одного этапа независимы и выполняются параллельно. Нажми на карточку, чтобы подсветить связи и открыть отчёт.
+            {t('Steps within one stage are independent and run in parallel. Click a card to highlight its links and open the report.')}
           </div>
         </div>
 
@@ -58,18 +59,18 @@ export function StageBoard({
           {editable && (
             <button type="button" className="fl-btn sm subtle" onClick={onAddStep}>
               <Plus size={14} />
-              <span>Шаг</span>
+              <span>{t('Step')}</span>
             </button>
           )}
           {steps.length > 0 && (
-            <div className="fl-seg" role="tablist" aria-label="Режим отображения">
+            <div className="fl-seg" role="tablist" aria-label={t('Display mode')}>
               <button
                 type="button"
                 className={mode === 'board' ? 'on' : ''}
                 onClick={() => setMode('board')}
               >
                 <Layers size={13} />
-                <span>Граф</span>
+                <span>{t('Graph')}</span>
               </button>
               <button
                 type="button"
@@ -77,7 +78,7 @@ export function StageBoard({
                 onClick={() => setMode('list')}
               >
                 <Terminal size={13} />
-                <span>Список</span>
+                <span>{t('List')}</span>
               </button>
             </div>
           )}
@@ -89,19 +90,19 @@ export function StageBoard({
           <div className="fl-empty-icon">
             <Sparkles size={20} />
           </div>
-          <b>Шаги плана ещё не созданы</b>
+          <b>{t('No plan steps yet')}</b>
           <div style={{ maxWidth: 440 }}>
-            Запусти планировщик, чтобы ИИ декомпозировал цель на независимые параллельные этапы, или добавь шаги вручную.
+            {t('Start the planner so the AI breaks the goal into independent parallel stages, or add steps by hand.')}
           </div>
           {!busy && (
             <div className="pl-row" style={{ marginTop: 6 }}>
               <button type="button" className="fl-btn primary" onClick={onStartPlanning}>
                 <Sparkles size={15} />
-                <span>Составить план</span>
+                <span>{t('Build plan')}</span>
               </button>
               <button type="button" className="fl-btn subtle" onClick={onAddStep}>
                 <Plus size={15} />
-                <span>Добавить шаг вручную</span>
+                <span>{t('Add step by hand')}</span>
               </button>
             </div>
           )}
@@ -126,11 +127,11 @@ export function StageBoard({
                           {allStageDone && (
                             <CheckCircle2 size={13} style={{ color: 'var(--fl-ok)' }} />
                           )}
-                          <span>Этап {stageNum}</span>
+                          <span>{t('Stage')} {stageNum}</span>
                         </span>
                         <span className="fl-lane-badge">
                           {doneInStage}/{stageSteps.length}
-                          {stageSteps.length > 1 ? ' · паралл.' : ''}
+                          {stageSteps.length > 1 ? ` · ${t('parallel')}` : ''}
                         </span>
                       </div>
 
@@ -162,13 +163,13 @@ export function StageBoard({
                             <div className="fl-node-top">
                               <span className="fl-node-id">№{s.id}</span>
                               {isUp ? (
-                                <span className="fl-rel-tag up">← входной</span>
+                                <span className="fl-rel-tag up">{t('← input')}</span>
                               ) : isDown ? (
-                                <span className="fl-rel-tag down">→ ждёт его</span>
+                                <span className="fl-rel-tag down">{t('→ waits for it')}</span>
                               ) : (
                                 <span className="row-nowrap" style={{ gap: 5 }}>
                                   <StatusIcon status={s.status} size={12} />
-                                  <span>{meta.label}</span>
+                                  <span>{t(meta.label)}</span>
                                 </span>
                               )}
                             </div>
@@ -186,7 +187,7 @@ export function StageBoard({
 
                             <div className="fl-node-foot">
                               {s.depends_on.length === 0 ? (
-                                <span className="fl-chip">старт</span>
+                                <span className="fl-chip">{t('start')}</span>
                               ) : (
                                 s.depends_on.map(d => (
                                   <span className="fl-chip" key={d}>
@@ -195,12 +196,12 @@ export function StageBoard({
                                 ))
                               )}
                               {s.attempts > 1 && (
-                                <span className="fl-chip retry" title={`Попыток: ${s.attempts}`}>
+                                <span className="fl-chip retry" title={t('Attempts: {n}', { n: s.attempts })}>
                                   ↻ ×{s.attempts}
                                 </span>
                               )}
                               {s.credits > 0 && (
-                                <span className="fl-node-cr">{fmtCredits(s.credits)} кр</span>
+                                <span className="fl-node-cr">{fmtCredits(s.credits)} {t('cr')}</span>
                               )}
                             </div>
                           </div>
@@ -216,11 +217,11 @@ export function StageBoard({
           <div className="fl-legend">
             <span className="fl-legend-item">
               <i className="fl-swatch up" />
-              <span>Входные шаги (от чего зависит выбранный)</span>
+              <span>{t('Input steps (what the selected step depends on)')}</span>
             </span>
             <span className="fl-legend-item">
               <i className="fl-swatch down" />
-              <span>Следующие шаги (что ждёт выбранный)</span>
+              <span>{t('Next steps (what waits for the selected step)')}</span>
             </span>
             {focusId && (
               <button
@@ -230,7 +231,7 @@ export function StageBoard({
                 onClick={() => onFocus('')}
               >
                 <X size={13} />
-                <span>Снять выделение (Esc)</span>
+                <span>{t('Clear selection (Esc)')}</span>
               </button>
             )}
           </div>
@@ -249,7 +250,7 @@ export function StageBoard({
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 5, alignItems: 'flex-start' }}>
                     <span className="fl-node-id">№{s.id}</span>
                     <span className="pl-muted" style={{ fontSize: 11 }}>
-                      Этап {stageNum}
+                      {t('Stage')} {stageNum}
                     </span>
                   </div>
 
@@ -272,7 +273,7 @@ export function StageBoard({
                     )}
                     <div className="pl-row" style={{ gap: 6, marginTop: 7 }}>
                       {s.depends_on.length === 0 ? (
-                        <span className="fl-chip">независимый старт</span>
+                        <span className="fl-chip">{t('independent start')}</span>
                       ) : (
                         s.depends_on.map(d => (
                           <span className="fl-chip" key={d}>
@@ -282,7 +283,7 @@ export function StageBoard({
                       )}
                       {s.check && (
                         <span className="fl-chip" title={s.check}>
-                          ✓ критерий задан
+                          {t('✓ criterion set')}
                         </span>
                       )}
                     </div>
@@ -291,8 +292,8 @@ export function StageBoard({
                   <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6 }}>
                     <StatusPill status={s.status} />
                     <span className="pl-muted tabular" style={{ fontSize: 11.5 }}>
-                      {s.attempts > 0 ? `${s.attempts} поп. · ` : ''}
-                      {fmtCredits(s.credits)} кр
+                      {s.attempts > 0 ? `${t('Attempts: {n}', { n: s.attempts })} · ` : ''}
+                      {fmtCredits(s.credits)} {t('cr')}
                     </span>
                   </div>
                 </div>

@@ -1,3 +1,4 @@
+import { usePlanT } from './strings'
 import { AlertCircle, Ban, CheckCircle2, Clock, Loader2, Sparkles } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { BUSY_STATUSES, statusMeta, type Step } from './types'
@@ -19,11 +20,12 @@ export function StatusIcon({ status, size = 13 }: { status: string; size?: numbe
 }
 
 export function StatusPill({ status }: { status: string }) {
+  const t = usePlanT()
   const meta = statusMeta(status)
   return (
     <span className="fl-pill" style={{ ['--st-c' as string]: meta.color } as CSSProperties}>
       <StatusIcon status={status} size={12} />
-      <span>{meta.label}</span>
+      <span>{t(meta.label)}</span>
     </span>
   )
 }
@@ -39,6 +41,7 @@ export function SegmentedBar({
   focusId?: string
   onSelectStep?: (id: string) => void
 }) {
+  const t = usePlanT()
   const count = steps.length || 1
   return (
     <div className={`fl-bar${large ? ' lg' : ''}`}>
@@ -50,7 +53,7 @@ export function SegmentedBar({
           <span
             key={s.id}
             className={`fl-bar-seg${onSelectStep ? ' clickable' : ''}`}
-            title={`№${s.id} · ${s.title} (${meta.label})`}
+            title={`№${s.id} · ${s.title} (${t(meta.label)})`}
             onClick={onSelectStep ? () => onSelectStep(s.id) : undefined}
             style={{
               width: `${100 / count}%`,

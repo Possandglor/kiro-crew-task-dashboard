@@ -1,3 +1,4 @@
+import { usePlanT } from './strings'
 import { ChatEmbed } from '@kirocrew/app-sdk'
 import { MarkdownRenderer, Modal } from '@kirocrew/app-sdk/ui'
 import { Btn } from './sdk'
@@ -56,6 +57,7 @@ export function StepInspector({
   onOpenChat,
   notify,
 }: StepInspectorProps) {
+  const t = usePlanT()
   const slots = step.slot_keys ?? []
   const canRetryStep =
     editable &&
@@ -113,7 +115,7 @@ export function StepInspector({
     if (!step.result) return
     navigator.clipboard?.writeText(step.result)
     setCopied(true)
-    notify('Отчёт шага скопирован', { type: 'success' })
+    notify(t('Step report copied'), { type: 'success' })
     setTimeout(() => setCopied(false), 1800)
   }
 
@@ -127,10 +129,10 @@ export function StepInspector({
         <div style={{ minWidth: 0, flex: '1 1 320px' }}>
           <div className="pl-row" style={{ gap: 8, marginBottom: 6 }}>
             <span className="fl-node-id">№{step.id}</span>
-            {step.stage && <span className="fl-lane-badge">Этап {step.stage}</span>}
+            {step.stage && <span className="fl-lane-badge">{t('Stage')} {step.stage}</span>}
             <StatusPill status={step.status} />
             <span className="pl-muted tabular">
-              попыток: {step.attempts} · {fmtCredits(step.credits)} кр
+              {t('Attempts:')} {step.attempts} · {fmtCredits(step.credits)} {t('cr')}
             </span>
           </div>
           <h2 style={{ fontSize: 16, lineHeight: 1.35, overflowWrap: 'anywhere' }}>{step.title}</h2>
@@ -144,7 +146,7 @@ export function StepInspector({
               onClick={() => setTab('overview')}
             >
               <Eye size={13} />
-              <span>Обзор</span>
+              <span>{t('Overview')}</span>
             </button>
             {hasSession && (
               <button
@@ -153,7 +155,7 @@ export function StepInspector({
                 onClick={() => setTab('session')}
               >
                 <MessageSquare size={13} />
-                <span>{isStepRunning ? 'Сессия ●' : 'Сессия'}</span>
+                <span>{isStepRunning ? t('Session ●') : t('Session')}</span>
               </button>
             )}
             {editable && (
@@ -163,7 +165,7 @@ export function StepInspector({
                 onClick={() => setTab('edit')}
               >
                 <Pencil size={13} />
-                <span>Правка</span>
+                <span>{t('Editing')}</span>
               </button>
             )}
           </div>
@@ -172,15 +174,15 @@ export function StepInspector({
             <button
               type="button"
               className="fl-btn sm subtle"
-              title="Перезапустить этот шаг и все шаги, зависящие от него"
+              title={t('Restart this step and all steps that depend on it')}
               onClick={() => setConfirmRerunOpen(true)}
             >
               <RotateCcw size={13} />
-              <span>Перезапустить шаг</span>
+              <span>{t('Restart step')}</span>
             </button>
           )}
 
-          <button type="button" className="fl-btn sm ghost" onClick={onClose} title="Закрыть панель (Esc)">
+          <button type="button" className="fl-btn sm ghost" onClick={onClose} title={t('Close panel (Esc)')}>
             <X size={15} />
           </button>
         </div>
@@ -190,7 +192,7 @@ export function StepInspector({
         <div className="stack" style={{ marginTop: 14, gap: 12 }}>
           <div className="pl-row" style={{ gap: 16, flexWrap: 'wrap' }}>
             <div className="fl-links-row">
-              <span className="pl-muted">Ждёт:</span>
+              <span className="pl-muted">{t('Waits for:')}</span>
               {step.depends_on.length > 0 ? (
                 step.depends_on.map(d => (
                   <button
@@ -204,12 +206,12 @@ export function StepInspector({
                   </button>
                 ))
               ) : (
-                <span className="pl-muted">ничего (стартует на 1-м этапе)</span>
+                <span className="pl-muted">{t('nothing (starts in stage 1)')}</span>
               )}
             </div>
 
             <div className="fl-links-row">
-              <span className="pl-muted">Открывает:</span>
+              <span className="pl-muted">{t('Unlocks:')}</span>
               {downIds.size > 0 ? (
                 [...downIds].map(d => (
                   <button
@@ -223,7 +225,7 @@ export function StepInspector({
                   </button>
                 ))
               ) : (
-                <span className="pl-muted">финальный шаг ветки</span>
+                <span className="pl-muted">{t('final step of the branch')}</span>
               )}
             </div>
           </div>
@@ -231,7 +233,7 @@ export function StepInspector({
           {step.description && (
             <div className="fl-box">
               <div className="eyebrow" style={{ marginBottom: 5 }}>
-                Задание шага
+                {t('Step task')}
               </div>
               <div className="fl-desc">{step.description}</div>
             </div>
@@ -240,7 +242,7 @@ export function StepInspector({
           {step.check && (
             <div className="fl-box check-box">
               <div className="eyebrow" style={{ marginBottom: 4 }}>
-                Критерий готовности
+                {t('Acceptance criterion')}
               </div>
               <div style={{ color: 'var(--fl-text-strong)' }}>{step.check}</div>
             </div>
@@ -258,7 +260,7 @@ export function StepInspector({
             >
               <AlertCircle size={16} style={{ color: 'var(--fl-warn)', flexShrink: 0, marginTop: 2 }} />
               <div style={{ flex: 1 }}>
-                <b style={{ display: 'block', marginBottom: 2 }}>Требуется внимание в сессии</b>
+                <b style={{ display: 'block', marginBottom: 2 }}>{t('The session needs attention')}</b>
                 <span>{step.note}</span>
               </div>
               {hasSession && (
@@ -267,7 +269,7 @@ export function StepInspector({
                   className="fl-btn sm subtle"
                   onClick={() => setTab('session')}
                 >
-                  Открыть сессию
+                  {t('Open session')}
                 </button>
               )}
             </div>
@@ -277,7 +279,7 @@ export function StepInspector({
             <div className="fl-alert" style={{ marginTop: 0 }}>
               <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
               <div>
-                <b style={{ display: 'block', marginBottom: 2 }}>Ошибка выполнения</b>
+                <b style={{ display: 'block', marginBottom: 2 }}>{t('Execution error')}</b>
                 <span>{step.error}</span>
               </div>
             </div>
@@ -286,11 +288,11 @@ export function StepInspector({
           {step.result ? (
             <div>
               <div className="pl-row spread" style={{ marginBottom: 8 }}>
-                <span className="eyebrow">Отчёт агента</span>
+                <span className="eyebrow">{t('Agent report')}</span>
                 <div className="pl-row" style={{ gap: 6 }}>
                   <button type="button" className="fl-btn sm subtle" onClick={copyResult}>
                     {copied ? <Check size={13} /> : <Copy size={13} />}
-                    <span>{copied ? 'Скопировано' : 'Копировать'}</span>
+                    <span>{copied ? t('Copied') : t('Copy')}</span>
                   </button>
                   <button
                     type="button"
@@ -298,7 +300,7 @@ export function StepInspector({
                     onClick={() => setFullReportOpen(true)}
                   >
                     <ExternalLink size={13} />
-                    <span>Широкое окно</span>
+                    <span>{t('Wide view')}</span>
                   </button>
                 </div>
               </div>
@@ -310,8 +312,8 @@ export function StepInspector({
             !step.error && (
               <div className="pl-muted" style={{ padding: '6px 2px' }}>
                 {isStepRunning
-                  ? 'Шаг сейчас выполняется агентом. Открой вкладку «Сессия ●», чтобы наблюдать за ходом работы в реальном времени.'
-                  : 'Отчёт пока пуст — шаг ещё не выполнялся.'}
+                  ? t('The step is running now. Open the «Session ●» tab to watch the progress in real time.')
+                  : t('The report is still empty: the step has not run yet.')}
               </div>
             )
           )}
@@ -322,7 +324,7 @@ export function StepInspector({
         <div className="stack" style={{ marginTop: 14, gap: 10 }}>
           <div className="pl-row spread">
             <div className="pl-row" style={{ gap: 6 }}>
-              <span className="pl-muted">Сессия:</span>
+              <span className="pl-muted">{t('Session')}:</span>
               {slots.map((sk, idx) => (
                 <button
                   key={sk}
@@ -330,7 +332,7 @@ export function StepInspector({
                   className={`fl-filter-chip${selectedSlot === sk ? ' on' : ''}`}
                   onClick={() => setSelectedSlot(sk)}
                 >
-                  {slots.length > 1 ? `Попытка ${idx + 1}` : sk}
+                  {slots.length > 1 ? t('Attempt {n}', { n: idx + 1 }) : sk}
                 </button>
               ))}
             </div>
@@ -341,14 +343,14 @@ export function StepInspector({
                 onClick={() => onOpenChat(selectedSlot)}
               >
                 <ExternalLink size={13} />
-                <span>Открыть в разделе Чаты</span>
+                <span>{t('Open in the Chats section')}</span>
               </button>
             )}
           </div>
 
           {!isStepRunning && (
             <div className="pl-muted" style={{ fontSize: 12 }}>
-              Примечание: если в настройках включены «Временные сессии», сессия автоматически удаляется после получения ответа (итоговый отчёт сохранён во вкладке «Обзор»).
+              {t('Note: if «Temporary sessions» is enabled in the settings, the session is deleted automatically after the reply is received (the final report is kept in the «Overview» tab).')}
             </div>
           )}
 
@@ -364,42 +366,42 @@ export function StepInspector({
         <div className="stack" style={{ marginTop: 14, gap: 12 }}>
           <div>
             <label className="fl-label" style={{ marginTop: 0 }}>
-              Название шага
+              {t('Step name')}
             </label>
             <input
               value={title}
               onChange={e => setTitle(e.target.value)}
-              placeholder="Короткое понятное действие"
+              placeholder={t('Short, clear action')}
             />
           </div>
 
           <div>
             <label className="fl-label" style={{ marginTop: 0 }}>
-              Подробное задание для агента
+              {t('Detailed task for the agent')}
             </label>
             <textarea
               rows={5}
               value={description}
               onChange={e => setDescription(e.target.value)}
-              placeholder="Что именно сделать, какие файлы, сервисы или команды проверить"
+              placeholder={t('What exactly to do, and which files, services or commands to check')}
             />
           </div>
 
           <div>
             <label className="fl-label" style={{ marginTop: 0 }}>
-              Критерий проверки (Definition of Done)
+              {t('Check criterion (Definition of Done)')}
             </label>
             <textarea
               rows={2}
               value={check}
               onChange={e => setCheck(e.target.value)}
-              placeholder="Как агент и ревьюер поймут, что шаг выполнен качественно и без пропусков"
+              placeholder={t('How the agent and the reviewer will know the step is done well and without gaps')}
             />
           </div>
 
           <div>
             <label className="fl-label" style={{ marginTop: 0 }}>
-              Входные зависимости (от каких шагов нужен результат)
+              {t('Input dependencies (which steps the result is needed from)')}
             </label>
             <div className="fl-deps-grid">
               {plan.steps
@@ -419,14 +421,14 @@ export function StepInspector({
                   )
                 })}
               {plan.steps.length < 2 && (
-                <span className="pl-muted">В плане пока нет других шагов</span>
+                <span className="pl-muted">{t('The plan has no other steps yet')}</span>
               )}
             </div>
           </div>
 
           <label className="pl-row" style={{ cursor: 'pointer', gap: 8 }}>
             <input type="checkbox" checked={trust} onChange={e => setTrust(e.target.checked)} />
-            <span>trust: без запросов разрешений</span>
+            <span>{t('trust: no permission prompts')}</span>
           </label>
 
           <div className="pl-row spread" style={{ marginTop: 4, paddingTop: 12, borderTop: '1px solid var(--fl-border)' }}>
@@ -446,10 +448,10 @@ export function StepInspector({
                   setTab('overview')
                 }}
               >
-                Сохранить изменения
+                {t('Save changes')}
               </button>
               <button type="button" className="fl-btn ghost" onClick={() => setTab('overview')}>
-                Отмена
+                {t('Cancel')}
               </button>
             </div>
 
@@ -459,7 +461,7 @@ export function StepInspector({
               onClick={() => setConfirmDeleteOpen(true)}
             >
               <Trash2 size={14} />
-              <span>Удалить шаг</span>
+              <span>{t('Delete step')}</span>
             </button>
           </div>
         </div>
@@ -473,9 +475,9 @@ export function StepInspector({
         maxWidth={960}
         footer={
           <>
-            <Btn onClick={copyResult}>{copied ? 'Скопировано' : 'Копировать Markdown'}</Btn>
+            <Btn onClick={copyResult}>{copied ? t('Copied') : t('Copy Markdown')}</Btn>
             <Btn primary onClick={() => setFullReportOpen(false)}>
-              Закрыть
+              {t('Close')}
             </Btn>
           </>
         }
@@ -489,11 +491,11 @@ export function StepInspector({
       <Modal
         open={confirmDeleteOpen}
         onClose={() => setConfirmDeleteOpen(false)}
-        title={`Удалить шаг №${step.id}?`}
+        title={t('Delete step №{id}?', { id: step.id })}
         maxWidth={440}
         footer={
           <>
-            <Btn onClick={() => setConfirmDeleteOpen(false)}>Отмена</Btn>
+            <Btn onClick={() => setConfirmDeleteOpen(false)}>{t('Cancel')}</Btn>
             <Btn
               danger
               onClick={async () => {
@@ -501,13 +503,13 @@ export function StepInspector({
                 await onDeleteStep(step.id)
               }}
             >
-              Удалить шаг
+              {t('Delete step')}
             </Btn>
           </>
         }
       >
         <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.55 }}>
-          Шаг <b>«{step.title}»</b> будет удалён из плана, а ссылки на него в зависимостях других шагов очистятся автоматически.
+          {t('Step')} <b>«{step.title}»</b> {t('will be removed from the plan, and links to it in the dependencies of other steps will be cleared automatically.')}
         </p>
       </Modal>
 
@@ -515,11 +517,11 @@ export function StepInspector({
       <Modal
         open={confirmRerunOpen}
         onClose={() => setConfirmRerunOpen(false)}
-        title={`Перезапустить с шага №${step.id}?`}
+        title={t('Restart from step №{id}?', { id: step.id })}
         maxWidth={480}
         footer={
           <>
-            <Btn onClick={() => setConfirmRerunOpen(false)}>Отмена</Btn>
+            <Btn onClick={() => setConfirmRerunOpen(false)}>{t('Cancel')}</Btn>
             <Btn
               primary
               onClick={async () => {
@@ -527,14 +529,14 @@ export function StepInspector({
                 await onRerunFromStep(step.id)
               }}
             >
-              Сбросить и запустить
+              {t('Reset and run')}
             </Btn>
           </>
         }
       >
         <div className="fl-portal" style={{ fontSize: 13.5, lineHeight: 1.55 }}>
           <p style={{ margin: '0 0 8px' }}>
-            Статус следующих шагов будет сброшен в «Ожидает», остальные выполненные шаги сохранят свои результаты:
+            {t('The status of the next steps will be reset to «Pending», and the other completed steps keep their results:')}
           </p>
           <div className="pl-row" style={{ gap: 6 }}>
             {cascadeIds.map(id => (

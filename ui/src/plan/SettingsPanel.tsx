@@ -1,3 +1,4 @@
+import { usePlanT } from './strings'
 import type { AppApi } from '@kirocrew/app-sdk'
 import { Modal } from '@kirocrew/app-sdk/ui'
 import { Btn } from './sdk'
@@ -13,13 +14,13 @@ const PROMPT_META: Record<
   { title: string; subtitle: string; vars: string[] }
 > = {
   planner: {
-    title: 'Промпт планировщика',
-    subtitle: 'Формирует DAG шагов в формате JSON. Схему JSON-ответа менять нельзя.',
+    title: 'Planner prompt',
+    subtitle: 'Builds the step DAG as JSON. The JSON response schema must not be changed.',
     vars: ['{request}', '{project}', '{sources}'],
   },
   step: {
-    title: 'Промпт исполнителя шага',
-    subtitle: 'Запускается в отдельной сессии Kiro для каждого готового шага.',
+    title: 'Step executor prompt',
+    subtitle: 'Runs in a separate Kiro session for each ready step.',
     vars: [
       '{goal}',
       '{project}',
@@ -32,8 +33,8 @@ const PROMPT_META: Record<
     ],
   },
   analysis: {
-    title: 'Промпт финального анализа в чате',
-    subtitle: 'Первое сообщение при открытии интерактивного разбора результатов.',
+    title: 'Final analysis prompt in chat',
+    subtitle: 'First message when the interactive review of results opens.',
     vars: ['{title}', '{goal}', '{results_dir}', '{checks}'],
   },
 }
@@ -53,6 +54,7 @@ export function SettingsPanel({
   setCfg,
   notify,
 }: SettingsPanelProps) {
+  const t = usePlanT()
   const [s, setS] = useState<Settings>(cfg.settings)
   const [texts, setTexts] = useState<Record<PromptName, string>>({
     planner: cfg.prompts.planner.text,
@@ -74,7 +76,7 @@ export function SettingsPanel({
     try {
       const next = await api.put<SettingsPayload>(`${PLAN_API}/settings`, s)
       setCfg(next)
-      notify('Параметры выполнения сохранены', { type: 'success' })
+      notify(t('Run settings saved'), { type: 'success' })
     } catch (e) {
       notify(String(e), { type: 'error' })
     }
@@ -87,7 +89,7 @@ export function SettingsPanel({
         reset ? { reset: true } : { text: texts[name] },
       )
       setCfg(next)
-      notify(reset ? 'Возвращён стандартный промпт' : 'Промпт сохранён', { type: 'success' })
+      notify(reset ? t('Default prompt restored') : t('Prompt saved'), { type: 'success' })
     } catch (e) {
       notify(String(e), { type: 'error' })
     }
@@ -95,7 +97,7 @@ export function SettingsPanel({
 
   const copyVar = (token: string) => {
     navigator.clipboard?.writeText(token)
-    notify(`Переменная ${token} скопирована`, { type: 'info' })
+    notify(t('Variable {token} copied', { token }), { type: 'info' })
   }
 
   const showExecution = activeSection === 'all' || activeSection === 'execution'
@@ -109,16 +111,16 @@ export function SettingsPanel({
         <section className="fl-card fl-narrow">
           <div className="pl-row" style={{ gap: 8, marginBottom: 4 }}>
             <Sliders size={16} style={{ color: 'var(--fl-accent)' }} />
-            <h2>Параметры выполнения конвейера</h2>
+            <h2>{t('Pipeline run settings')}</h2>
           </div>
           <div className="pl-muted">
-            Применяются ко всем новым запускам и следующим шагам без перезапуска Kiro Crew.
+            {t('Applied to all new runs and next steps without restarting Kiro Crew.')}
           </div>
 
           <div className="fl-grid2" style={{ marginTop: 12 }}>
             <div>
               <label className="fl-label" style={{ marginTop: 0 }}>
-                Параллельных шагов (1–8)
+                {t('Parallel steps (1–8)')}
               </label>
               <input
                 type="number"
@@ -130,7 +132,7 @@ export function SettingsPanel({
             </div>
             <div>
               <label className="fl-label" style={{ marginTop: 0 }}>
-                Повторов упавшего шага (0–3)
+                {t('Retries of a failed step (0–3)')}
               </label>
               <input
                 type="number"
@@ -142,7 +144,7 @@ export function SettingsPanel({
             </div>
             <div>
               <label className="fl-label" style={{ marginTop: 0 }}>
-                Таймаут ответа шага, сек (60–7200)
+                {t('Step reply timeout, sec (60–7200)')}
               </label>
               <input
                 type="number"
@@ -154,7 +156,7 @@ export function SettingsPanel({
             </div>
             <div>
               <label className="fl-label" style={{ marginTop: 0 }}>
-                Путь к хранилищу Obsidian
+                {t('Obsidian vault path')}
               </label>
               <input
                 value={s.obsidian_path}
@@ -174,10 +176,10 @@ export function SettingsPanel({
             />
             <div style={{ minWidth: 0, flex: 1 }}>
               <div style={{ fontWeight: 560, color: 'var(--fl-text-strong)', fontSize: 13 }}>
-                Временные сессии (автоочистка сайдбара чатов)
+                {t('Temporary sessions (auto-clean the chat sidebar)')}
               </div>
               <div className="pl-muted" style={{ fontSize: 12 }}>
-                Удалять технические сессии планировщика и шагов сразу после сохранения отчёта. Учёт кредитов в журнале полностью сохраняется.
+                {t('Delete the planner and step technical sessions right after the report is saved. The credit log is kept in full.')}
               </div>
             </div>
           </label>
@@ -189,13 +191,13 @@ export function SettingsPanel({
               onChange={e => setS({ ...s, planner_trust: e.target.checked })}
             />
             <div style={{ fontWeight: 560, color: 'var(--fl-text-strong)', fontSize: 13 }}>
-              Планировщик работает с trust
+              {t('The planner runs with trust')}
             </div>
           </label>
 
           <div className="pl-row" style={{ marginTop: 16 }}>
             <button type="button" className="fl-btn primary" onClick={saveSettings}>
-              Сохранить настройки
+              {t('Save settings')}
             </button>
           </div>
         </section>
@@ -209,9 +211,9 @@ export function SettingsPanel({
           <section className="fl-card" key={name}>
             <div className="pl-row spread" style={{ gap: 10 }}>
               <div>
-                <h2>{meta.title}</h2>
+                <h2>{t(meta.title)}</h2>
                 <div className="pl-muted" style={{ marginTop: 2 }}>
-                  {meta.subtitle}
+                  {t(meta.subtitle)}
                 </div>
               </div>
               <span
@@ -220,13 +222,13 @@ export function SettingsPanel({
                   ['--st-c' as string]: isDefault ? 'var(--fl-slate)' : 'var(--fl-accent)',
                 }}
               >
-                {isDefault ? 'стандартный' : 'кастомный'}
+                {isDefault ? t('default') : t('custom')}
               </span>
             </div>
 
             <div className="pl-row" style={{ gap: 6, margin: '12px 0 10px' }}>
               <span className="pl-muted" style={{ fontSize: 12 }}>
-                Плейсхолдеры (клик копирует):
+                {t('Placeholders (click to copy):')}
               </span>
               {meta.vars.map(v => (
                 <button
@@ -255,7 +257,7 @@ export function SettingsPanel({
                   disabled={!texts[name].trim() || !isDirty}
                   onClick={() => savePrompt(name)}
                 >
-                  Сохранить промпт
+                  {t('Save prompt')}
                 </button>
                 {isDirty && (
                   <button
@@ -263,7 +265,7 @@ export function SettingsPanel({
                     className="fl-btn ghost"
                     onClick={() => setTexts({ ...texts, [name]: cfg.prompts[name].text })}
                   >
-                    Отменить правки
+                    {t('Discard changes')}
                   </button>
                 )}
               </div>
@@ -275,7 +277,7 @@ export function SettingsPanel({
                 onClick={() => setResetTarget(name)}
               >
                 <RotateCcw size={13} />
-                <span>Сбросить к стандартному</span>
+                <span>{t('Reset to default')}</span>
               </button>
             </div>
           </section>
@@ -285,11 +287,11 @@ export function SettingsPanel({
       <Modal
         open={resetTarget !== null}
         onClose={() => setResetTarget(null)}
-        title="Вернуть стандартный промпт?"
+        title={t('Restore the default prompt?')}
         maxWidth={440}
         footer={
           <>
-            <Btn onClick={() => setResetTarget(null)}>Отмена</Btn>
+            <Btn onClick={() => setResetTarget(null)}>{t('Cancel')}</Btn>
             <Btn
               danger
               onClick={async () => {
@@ -298,13 +300,13 @@ export function SettingsPanel({
                 if (target) await savePrompt(target, true)
               }}
             >
-              Сбросить промпт
+              {t('Reset prompt')}
             </Btn>
           </>
         }
       >
         <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.55 }}>
-          Пользовательский файл промпта будет удалён, и Flowline вернётся к встроенному шаблону по умолчанию.
+          {t('The custom prompt file will be deleted, and Flowline will return to the built-in default template.')}
         </p>
       </Modal>
     </div>
