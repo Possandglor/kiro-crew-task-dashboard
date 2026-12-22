@@ -8,6 +8,10 @@ is its own Kiro session in the project folder (temporary by default). A step's p
 the steps it depends on. A failed step is retried ``retries`` times, each retry in a new session with the
 previous error in the prompt. Steps that depend on a failed step are skipped.
 
+A step whose check the reviewer cannot decide (unknown, or the reviewer did not answer) is not a failure: it waits
+for a person ("review"). The person confirms it, or asks the reviewer to check the saved result again; the step
+itself never runs again by itself, and the steps after it wait, so the plan can always be finished.
+
 Stop: cancelling a plan first sends the Stop command to every session that is still working, then cancels the
 local tasks.
 
@@ -53,7 +57,7 @@ VERIFY_TIMEOUT_S = 300.0   # the reviewer of a step's check
 STATUS_RU = {
     "pending": "ждёт", "running": "выполняется", "done": "готово", "failed": "ошибка",
     "skipped": "пропущен", "cancelled": "остановлен", "draft": "черновик", "ready": "готов",
-    "interrupted": "прервано", "planning": "составляется",
+    "interrupted": "прервано", "planning": "составляется", "review": "ждёт проверки",
 }
 
 
@@ -72,6 +76,37 @@ class PlanParseError(ValueError):
 
 class _CheckFailed(Exception):
     """The step's check did not pass. The message is the reason; it is passed to the retry."""
+
+
+def _step_in(plan: dict[str, Any], sid: str) -> dict[str, Any]:
+    for s in plan["steps"]:
+        if s["id"] == sid:
+            return s
+    raise StoreError(f"no step {sid}")
+
+
+def _nothing_waits(steps: list[dict[str, Any]]) -> bool:
+    """True when no step waits for a person's check and none failed: the plan can go on by itself."""
+    return not any(s["status"] in (graph.REVIEW, *graph.TERMINAL_BAD) for s in steps)
+
+
+# What a step carried before the review status existed: the reviewer's "could not decide" text as a failed step's error,
+# and the steps after it skipped with the usual text. recover() reopens such plans for a person.
+OLD_CHECK_BLOCK = "Потрібна перевірка людиною"
+OLD_SKIP = "skipped: a step it depends on did not finish"
+
+
+def _old_block(step: dict[str, Any]) -> bool:
+    return step["status"] == graph.FAILED and str(step.get("error") or "").startswith(OLD_CHECK_BLOCK)
+
+
+def _review_reason(verdict: Any) -> str:
+    """Why a step waits for a person: the criteria the reviewer could not decide, or why it did not answer."""
+    lang = app_language()
+    if verdict.result == "error":
+        return texts.text("review_error", lang, error=verdict.error)
+    items = "; ".join(f"{i['id']}. {i['text']} ({i['evidence']})" for i in verdict.items if i["verdict"] != "pass")
+    return texts.text("review_unknown", lang, items=items or "-")
 
 
 def spent(plan: dict[str, Any]) -> float:
@@ -227,7 +262,8 @@ class Engine:
 
         def reset(p: dict[str, Any]) -> None:
             for s in p["steps"]:
-                if s["status"] != graph.DONE:
+                # A step waiting for a person's check keeps its result: it is confirmed or checked again, not run again.
+                if s["status"] not in (graph.DONE, graph.REVIEW):
                     s["status"] = graph.PENDING
                     s["error"] = ""
             p["status"] = "running"
@@ -235,6 +271,35 @@ class Engine:
 
         self.store.mutate(pid, reset)
         self.tasks[pid] = asyncio.create_task(self._run(pid))
+
+    def confirm_step(self, pid: str, sid: str) -> None:
+        """The person accepts a step the reviewer could not check: it counts as done. When nothing else waits for a
+        person and nothing failed, the plan goes on by itself."""
+        if self.busy(pid):
+            raise StoreError("the plan is busy")
+        plan = self.store.get(pid)
+        if _step_in(plan, sid)["status"] != graph.REVIEW:
+            raise StoreError("only a step waiting for a check can be confirmed")
+        self._set_step(pid, sid, status=graph.DONE, error="", note="")
+        current = self.store.get(pid)
+        if _nothing_waits(current["steps"]) and not all(s["status"] == graph.DONE for s in current["steps"]):
+            self.start_run(pid)
+            return
+        self.store.mutate(pid, lambda p: p.update(status=graph.plan_status(p["steps"]), error=""))
+        finished = self.store.get(pid)
+        self._write_step_file(finished, sid)
+        self._write_report(finished)
+
+    def start_recheck(self, pid: str, sid: str) -> None:
+        """The reviewer looks at the step's saved result once more. The step's own session does not run again."""
+        if self.busy(pid):
+            raise StoreError("the plan is busy")
+        plan = self.store.get(pid)
+        if _step_in(plan, sid)["status"] != graph.REVIEW:
+            raise StoreError("only a step waiting for a check can be checked again")
+        # The step keeps its REVIEW status while the reviewer works, so a restart never turns it into a re-run.
+        self.store.mutate(pid, lambda p: p.update(status="running", error=""))
+        self.tasks[pid] = asyncio.create_task(self._recheck(pid, sid))
 
     def start_retry(self, pid: str, sid: str) -> None:
         """Run one step again, with every step that depends on it. The steps it depends on must be done."""
@@ -289,6 +354,21 @@ class Engine:
                     p["status"] = "interrupted"
                     p["error"] = "interrupted by a restart; press Resume"
                 self.store.mutate(plan["id"], fix)
+        self._reopen_old_check_blocks()
+
+    def _reopen_old_check_blocks(self) -> None:
+        """Plans blocked before the review status existed: the unclear check failed a step, the steps after it were
+        skipped. The step now waits for a person, and the skipped steps wait with it. Nothing runs."""
+        for plan in self.store.list():
+            steps = plan["steps"]
+            if plan["status"] in ("planning", "running") or not any(_old_block(s) for s in steps):
+                continue
+            for s in steps:
+                if _old_block(s):
+                    s.update(status=graph.REVIEW, note="")
+                elif s["status"] == graph.SKIPPED and s["error"] == OLD_SKIP:
+                    s.update(status=graph.PENDING, error="")
+            self.store.mutate(plan["id"], lambda p, st=steps: p.update(steps=st, status=graph.plan_status(st)))
 
     async def shutdown(self) -> None:
         for task in list(self.tasks.values()):
@@ -482,16 +562,7 @@ class Engine:
                 done, _ = await asyncio.wait(list(inflight), return_when=asyncio.FIRST_COMPLETED)
                 for t in done:
                     inflight.pop(t, None)
-            current = self.store.get(pid)
-            final = graph.plan_status(current["steps"])
-            failed = [s["id"] for s in current["steps"] if s["status"] in graph.TERMINAL_BAD]
-            error = f"not finished: {', '.join(failed)}" if failed else ""
-            if limit_hit and final != "done":
-                error = limit_text(current)
-            finished = self.store.mutate(pid, lambda p: p.update(status=final, error=error))
-            self._write_report(finished)
-            lang = app_language()
-            notify.send(texts.text("notify_plan", lang, status=texts.status(final, lang)), finished["title"])
+            self._finish(pid, limit_hit)
         except asyncio.CancelledError:
             for t in inflight:
                 t.cancel()
@@ -502,6 +573,19 @@ class Engine:
         except Exception as exc:  # the run must end in a visible state, never silently
             log.exception("plans: run %s crashed", pid)
             self.store.mutate(pid, lambda p: p.update(status="failed", error=f"internal error: {exc}"[:500]))
+
+    def _finish(self, pid: str, limit_hit: bool = False) -> None:
+        """The plan's state when a run ends: the status is derived from the steps, the report is written, the person told."""
+        current = self.store.get(pid)
+        final = graph.plan_status(current["steps"])
+        failed = [s["id"] for s in current["steps"] if s["status"] in graph.TERMINAL_BAD]
+        error = f"not finished: {', '.join(failed)}" if failed else ""
+        if limit_hit and final != "done":
+            error = limit_text(current)
+        finished = self.store.mutate(pid, lambda p: p.update(status=final, error=error))
+        self._write_report(finished)
+        lang = app_language()
+        notify.send(texts.text("notify_plan", lang, status=texts.status(final, lang)), finished["title"])
 
     async def _step(self, pid: str, sid: str, cfg: dict[str, Any]) -> None:
         plan = self.store.get(pid)
@@ -549,10 +633,20 @@ class Engine:
                         on_long_approval=lambda n=attempt: notify.once(
                             f"{pid}:{sid}:approval:{n}", texts.text("notify_approval", app_language()),
                             texts.text("notify_approval_body", app_language(), plan=plan["title"], sid=sid, step=step["title"])))
+                    status, reason = ("done", "")
                     if step.get("check"):
-                        await self._check_step(plan, step, answer)
-                    self._set_step(pid, sid, status=graph.DONE, result=answer[:RESULT_MAX], error="", note="")
-                    ok = True
+                        status, reason = await self._judge(plan, step, answer)
+                    if status == "fail":
+                        raise _CheckFailed(reason)  # the step is run again, with the reason in its prompt
+                    if status == "review":
+                        # The reviewer could not decide: the step keeps its result and waits for a person.
+                        self._set_step(pid, sid, status=graph.REVIEW, result=answer[:RESULT_MAX], error=reason, note="")
+                        lang = app_language()
+                        notify.once(f"{pid}:{sid}:review", texts.text("notify_review", lang),
+                                    texts.text("notify_review_body", lang, plan=plan["title"], sid=sid, step=step["title"]))
+                    else:
+                        self._set_step(pid, sid, status=graph.DONE, result=answer[:RESULT_MAX], error="", note="")
+                    ok = True  # not a failure either way: no FAILED status below
                     break
                 except (GatewayError, _CheckFailed) as exc:
                     error = str(exc) or getattr(exc, "code", "") or "gateway error"
@@ -570,8 +664,9 @@ class Engine:
             if cfg["temporary_sessions"]:
                 await self._discard(keys)
 
-    async def _check_step(self, plan: dict[str, Any], step: dict[str, Any], answer: str) -> None:
-        """The step's own check, judged by a reviewer session: read-only, trust off. Raises _CheckFailed."""
+    async def _judge(self, plan: dict[str, Any], step: dict[str, Any], answer: str) -> tuple[str, str]:
+        """The step's own check, judged by a reviewer session: read-only, trust off. Returns (status, reason):
+        done, fail (the step runs again with the reason) or review (the reviewer could not decide: a person checks)."""
         gw = self.gw
 
         async def ask(prompt: str) -> str:
@@ -581,9 +676,35 @@ class Engine:
         context = {"title": f"№{step['id']} {step['title']}", "description": step["description"],
                    "summary": answer[:RESULT_MAX]}
         verdict = await verify([step["check"]], {}, context, launch=ask)
-        status, reason = decide(verdict)
-        if status != "done":
-            raise _CheckFailed(reason)
+        if verdict.result == "pass":
+            return "done", ""
+        if verdict.result == "fail":
+            return "fail", decide(verdict)[1]
+        return "review", _review_reason(verdict)
+
+    async def _recheck(self, pid: str, sid: str) -> None:
+        """A person asked for a new check of a waiting step. Only the reviewer runs; the step is not run again."""
+        try:
+            plan = self.store.get(pid)
+            step = _step_in(plan, sid)
+            status, reason = await self._judge(plan, step, step["result"])
+        except asyncio.CancelledError:
+            self._finish(pid)  # the plan was stopped: the step stays waiting for a person
+            raise
+        except Exception as exc:  # a broken check must not leave the plan running forever
+            log.exception("plans: recheck of %s/%s crashed", pid, sid)
+            status, reason = "review", texts.text("review_error", app_language(), error=str(exc)[:300] or type(exc).__name__)
+        if status == "done":
+            self._set_step(pid, sid, status=graph.DONE, error="", note="")
+        elif status == "fail":
+            self._set_step(pid, sid, status=graph.FAILED, error=reason[:2000], note="")
+        else:
+            self._set_step(pid, sid, status=graph.REVIEW, error=reason[:2000], note="")
+        current = self.store.get(pid)
+        if status == "done" and _nothing_waits(current["steps"]) and not all(s["status"] == graph.DONE for s in current["steps"]):
+            await self._run(pid)  # the steps that waited for this one go on
+        else:
+            self._finish(pid)
 
     def _set_step(self, pid: str, sid: str, **patch: Any) -> None:
         def apply(p: dict[str, Any]) -> None:

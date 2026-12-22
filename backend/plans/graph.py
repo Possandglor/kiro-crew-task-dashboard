@@ -16,6 +16,9 @@ SKIPPED = "skipped"
 PENDING = "pending"
 RUNNING = "running"
 CANCELLED = "cancelled"
+# The step's result is kept, but the reviewer could not decide whether it is done: a person checks it, then confirms
+# the step or asks for a new check. Nothing runs again by itself, and the steps after it wait instead of being skipped.
+REVIEW = "review"
 TERMINAL_BAD = (FAILED, SKIPPED, CANCELLED)
 MAX_STEPS = 40
 
@@ -128,9 +131,13 @@ def mark_blocked(steps: list[dict[str, Any]]) -> list[str]:
 
 
 def plan_status(steps: list[dict[str, Any]]) -> str:
-    """Overall status derived from steps when a run ends."""
-    if any(s["status"] in (PENDING, RUNNING) for s in steps):
+    """Overall status derived from steps when a run ends. "review" means the plan waits for a person's check: nothing
+    failed, so the person can finish the plan by confirming the waiting steps."""
+    statuses = {s["status"] for s in steps}
+    if REVIEW in statuses and not statuses & set(TERMINAL_BAD):
+        return "review"
+    if statuses & {PENDING, RUNNING}:
         return "interrupted"
-    if all(s["status"] == DONE for s in steps):
+    if statuses <= {DONE}:
         return "done"
     return "failed"

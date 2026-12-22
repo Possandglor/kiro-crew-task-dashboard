@@ -31,6 +31,12 @@ TEXT: dict[str, dict[str, str]] = {
         "notify_failed": "Plan: step failed",
         "note_approval": "waiting for approval in the Kiro session: reply in that session's chat",
         "limit_reached": "credit limit: spent {spent} of {limit}; raise the limit and continue",
+        "st_review": "waiting for check",
+        "notify_review": "Plan: step waits for your check",
+        "notify_review_body": "{plan} · №{sid} {step}: check the result, then confirm the step",
+        "note_checking": "the reviewer is checking the result",
+        "review_unknown": "The reviewer could not check: {items}. Check the result yourself, then confirm the step or check again.",
+        "review_error": "The check did not finish: {error}. Check the result yourself, then confirm the step or check again.",
     },
     "uk": {
         "session_plan": "План: {title}",
@@ -54,6 +60,12 @@ TEXT: dict[str, dict[str, str]] = {
         "notify_failed": "План: крок не виконано",
         "note_approval": "очікує підтвердження в сесії Kiro: відповідайте в чаті цієї сесії",
         "limit_reached": "ліміт кредитів: витрачено {spent} з {limit}; підніміть ліміт і продовжіть",
+        "st_review": "чекає перевірки",
+        "notify_review": "План: крок чекає вашої перевірки",
+        "notify_review_body": "{plan} · №{sid} {step}: перевірте результат і підтвердіть крок",
+        "note_checking": "перевіряльник перевіряє результат",
+        "review_unknown": "Перевіряльник не зміг перевірити: {items}. Перевірте результат самі, далі підтвердіть крок або перевірте ще раз.",
+        "review_error": "Перевірка не завершилась: {error}. Перевірте результат самі, далі підтвердіть крок або перевірте ще раз.",
     },
     "ru": {
         "session_plan": "План: {title}",
@@ -77,6 +89,12 @@ TEXT: dict[str, dict[str, str]] = {
         "notify_failed": "План: шаг не выполнен",
         "note_approval": "ждёт подтверждения в сессии Kiro: ответьте в чате этой сессии",
         "limit_reached": "лимит кредитов: потрачено {spent} из {limit}; поднимите лимит и продолжите",
+        "st_review": "ждёт проверки",
+        "notify_review": "План: шаг ждёт вашей проверки",
+        "notify_review_body": "{plan} · №{sid} {step}: проверьте результат и подтвердите шаг",
+        "note_checking": "проверяющий проверяет результат",
+        "review_unknown": "Проверяющий не смог проверить: {items}. Проверьте результат сами, затем подтвердите шаг или проверьте ещё раз.",
+        "review_error": "Проверка не завершилась: {error}. Проверьте результат сами, затем подтвердите шаг или проверьте ещё раз.",
     },
 }
 

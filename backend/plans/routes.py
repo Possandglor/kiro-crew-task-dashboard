@@ -191,6 +191,16 @@ def plan_routes(ctx: Any) -> list[AppRoute]:  # noqa: ANN401 - host contract (ct
         engine.start_retry(pid, request.match_info["step_id"])
         return _json(_detail(store.get(pid), engine), 202)
 
+    async def confirm_step_it(request: web.Request, _c: Any) -> web.Response:
+        pid = request.match_info["plan_id"]
+        engine.confirm_step(pid, request.match_info["step_id"])
+        return _json(_detail(store.get(pid), engine), 202)
+
+    async def recheck_step_it(request: web.Request, _c: Any) -> web.Response:
+        pid = request.match_info["plan_id"]
+        engine.start_recheck(pid, request.match_info["step_id"])
+        return _json(_detail(store.get(pid), engine), 202)
+
     async def analyze_it(request: web.Request, _c: Any) -> web.Response:
         pid = request.match_info["plan_id"]
         key = await engine.open_analysis(pid)
@@ -226,6 +236,8 @@ def plan_routes(ctx: Any) -> list[AppRoute]:  # noqa: ANN401 - host contract (ct
         AppRoute("POST", p + "/{plan_id}/run", _wrap(ctx, run_it)),
         AppRoute("POST", p + "/{plan_id}/cancel", _wrap(ctx, cancel_it)),
         AppRoute("POST", p + "/{plan_id}/steps/{step_id}/retry", _wrap(ctx, retry_step)),
+        AppRoute("POST", p + "/{plan_id}/steps/{step_id}/confirm", _wrap(ctx, confirm_step_it)),
+        AppRoute("POST", p + "/{plan_id}/steps/{step_id}/recheck", _wrap(ctx, recheck_step_it)),
         AppRoute("POST", p + "/{plan_id}/analyze", _wrap(ctx, analyze_it)),
         AppRoute("GET", BASE + "/settings", _wrap(ctx, get_settings)),
         AppRoute("PUT", BASE + "/settings", _wrap(ctx, put_settings)),

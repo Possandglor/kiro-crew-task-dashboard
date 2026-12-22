@@ -37,6 +37,8 @@ export interface StepInspectorProps {
   onSaveStep: (stepId: string, patch: Partial<Step>) => Promise<void>
   onDeleteStep: (stepId: string) => Promise<void>
   onRerunFromStep: (stepId: string) => Promise<void>
+  onConfirmStep: (stepId: string) => Promise<void>
+  onRecheckStep: (stepId: string) => Promise<void>
   onOpenChat: (slotKey: string) => void
   notify: (msg: string, opts?: { type?: 'success' | 'error' | 'info' }) => void
 }
@@ -54,6 +56,8 @@ export function StepInspector({
   onSaveStep,
   onDeleteStep,
   onRerunFromStep,
+  onConfirmStep,
+  onRecheckStep,
   onOpenChat,
   notify,
 }: StepInspectorProps) {
@@ -275,7 +279,42 @@ export function StepInspector({
             </div>
           )}
 
-          {step.error && (
+          {step.status === 'review' && (
+            <div className="fl-alert" style={{ marginTop: 0 }}>
+              <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+              <div style={{ flex: 1 }}>
+                <b style={{ display: 'block', marginBottom: 2 }}>{t('Waiting for your check')}</b>
+                <span>
+                  {t('The reviewer could not check this step. Check the report yourself, then confirm it or check again. Nothing runs again by itself.')}
+                </span>
+                {step.error && (
+                  <div className="pl-muted" style={{ marginTop: 6, overflowWrap: 'anywhere' }}>
+                    {step.error}
+                  </div>
+                )}
+                <div className="pl-row" style={{ gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="fl-btn sm primary"
+                    disabled={plan.busy}
+                    onClick={() => void onConfirmStep(step.id)}
+                  >
+                    {t('Confirm: the step is done')}
+                  </button>
+                  <button
+                    type="button"
+                    className="fl-btn sm subtle"
+                    disabled={plan.busy}
+                    onClick={() => void onRecheckStep(step.id)}
+                  >
+                    {t('Check again')}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {step.error && step.status !== 'review' && (
             <div className="fl-alert" style={{ marginTop: 0 }}>
               <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
               <div>

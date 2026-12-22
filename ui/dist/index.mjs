@@ -1,8 +1,8 @@
-import { jsxs as n, jsx as e, Fragment as ne } from "react/jsx-runtime";
+import { jsxs as n, jsx as e, Fragment as re } from "react/jsx-runtime";
 import { ChatEmbed as kt, useAppApi as Nt, useNotify as ot, useNavigate as Ct, useNavBadge as St, useAppInfo as Jt } from "@kirocrew/app-sdk";
-import { Btn as O, Modal as Se, MarkdownRenderer as Ke, EmptyState as Tt } from "@kirocrew/app-sdk/ui";
-import { createContext as Pt, useContext as Je, useState as c, useEffect as L, useMemo as xe, useRef as dt, useCallback as Te } from "react";
-import { FolderOpen as nt, Brain as _t, Sparkles as Re, Plus as Ie, Sliders as Dt, RotateCcw as qe, Loader2 as Gt, CheckCircle2 as jt, AlertCircle as Ue, Ban as Vt, Clock as Yt, Layers as Qt, Terminal as Xt, ChevronRight as Zt, X as ct, Eye as en, MessageSquare as Rt, Pencil as $t, Check as Ot, Copy as At, ExternalLink as mt, Trash2 as zt, Search as tn, Workflow as nn, Play as an, Square as rn, ArrowRight as sn } from "lucide-react";
+import { Btn as O, Modal as Ce, MarkdownRenderer as Me, EmptyState as Tt } from "@kirocrew/app-sdk/ui";
+import { createContext as Pt, useContext as Ue, useState as c, useEffect as F, useMemo as ye, useRef as dt, useCallback as Se } from "react";
+import { FolderOpen as nt, Brain as _t, Sparkles as Re, Plus as We, Sliders as Dt, RotateCcw as Ke, Loader2 as Gt, CheckCircle2 as Rt, AlertCircle as Ee, Ban as Vt, Clock as Yt, Layers as Qt, Terminal as Xt, ChevronRight as Zt, X as ct, Eye as en, MessageSquare as jt, Pencil as $t, Check as Ot, Copy as At, ExternalLink as mt, Trash2 as zt, Search as tn, Workflow as nn, Play as an, Square as rn, ArrowRight as sn } from "lucide-react";
 const pt = [
   { code: "en", label: "English" },
   { code: "uk", label: "Українська" },
@@ -534,13 +534,13 @@ const pt = [
 };
 function Et(r, t, a) {
   const o = r === "en" ? void 0 : ln[r];
-  let h = (o == null ? void 0 : o[t]) ?? t;
-  if (a) for (const [d, p] of Object.entries(a)) h = h.split(`{${d}}`).join(String(p));
-  return h;
+  let f = (o == null ? void 0 : o[t]) ?? t;
+  if (a) for (const [d, h] of Object.entries(a)) f = f.split(`{${d}}`).join(String(h));
+  return f;
 }
-const Ge = Pt({ lang: "en", t: (r, t) => Et("en", r, t) });
-function fe() {
-  return Je(Ge).t;
+const He = Pt({ lang: "en", t: (r, t) => Et("en", r, t) });
+function me() {
+  return Ue(He).t;
 }
 const on = {
   uk: {
@@ -708,6 +708,13 @@ const on = {
     "The session needs attention": "Сесія потребує уваги",
     "Open session": "Відкрити сесію",
     "Execution error": "Помилка виконання",
+    "Waiting for check": "Чекає перевірки",
+    "Waiting for your check": "Потрібна ваша перевірка",
+    "The reviewer could not check this step. Check the report yourself, then confirm it or check again. Nothing runs again by itself.": "Перевіряльник не зміг перевірити цей крок. Перевірте звіт самі, далі підтвердіть крок або перевірте ще раз. Сам крок знову не запускається.",
+    "Confirm: the step is done": "Підтвердити: крок виконано",
+    "Check again": "Перевірити ще раз",
+    "Step confirmed": "Крок підтверджено",
+    "Check again started": "Перевірку запущено",
     "Agent report": "Звіт агента",
     Copy: "Копіювати",
     "Wide view": "Широкий вигляд",
@@ -908,6 +915,13 @@ const on = {
     "The session needs attention": "Требуется внимание в сессии",
     "Open session": "Открыть сессию",
     "Execution error": "Ошибка выполнения",
+    "Waiting for check": "Ждёт проверки",
+    "Waiting for your check": "Нужна ваша проверка",
+    "The reviewer could not check this step. Check the report yourself, then confirm it or check again. Nothing runs again by itself.": "Проверяющий не смог проверить этот шаг. Проверьте отчёт сами, затем подтвердите шаг или проверьте ещё раз. Сам шаг заново не запускается.",
+    "Confirm: the step is done": "Подтвердить: шаг выполнен",
+    "Check again": "Проверить ещё раз",
+    "Step confirmed": "Шаг подтверждён",
+    "Check again started": "Проверка запущена",
     "Agent report": "Отчёт агента",
     Copy: "Копировать",
     "Wide view": "Широкое окно",
@@ -944,18 +958,18 @@ const on = {
     "Steps: {n}": "Шаги: {n}"
   }
 }, dn = { en: "en-US", uk: "uk-UA", ru: "ru-RU" };
-function _e() {
-  const { lang: r } = Je(Ge), t = r === "en" ? void 0 : on[r];
+function Pe() {
+  const { lang: r } = Ue(He), t = r === "en" ? void 0 : on[r];
   return (a, o) => {
-    let h = (t == null ? void 0 : t[a]) ?? a;
-    if (o) for (const [d, p] of Object.entries(o)) h = h.split(`{${d}}`).join(String(p));
-    return h;
+    let f = (t == null ? void 0 : t[a]) ?? a;
+    if (o) for (const [d, h] of Object.entries(o)) f = f.split(`{${d}}`).join(String(h));
+    return f;
   };
 }
 function cn() {
-  return dn[Je(Ge).lang];
+  return dn[Ue(He).lang];
 }
-const ae = "/api/apps/task-dashboard/plan", ue = O, gt = {
+const te = "/api/apps/task-dashboard/plan", fe = O, gt = {
   draft: { label: "Draft", color: "var(--fl-muted)", tone: "neutral" },
   planning: { label: "Planning", color: "var(--fl-info)", tone: "info" },
   ready: { label: "Ready to run", color: "var(--fl-ready)", tone: "ready" },
@@ -965,13 +979,14 @@ const ae = "/api/apps/task-dashboard/plan", ue = O, gt = {
   failed: { label: "Failed", color: "var(--fl-danger)", tone: "danger" },
   interrupted: { label: "Interrupted", color: "var(--fl-warn)", tone: "warn" },
   cancelled: { label: "Stopped", color: "var(--fl-warn)", tone: "warn" },
+  review: { label: "Waiting for check", color: "var(--fl-warn)", tone: "warn" },
   pending: { label: "Pending", color: "var(--fl-slate)", tone: "neutral" },
   skipped: { label: "Skipped", color: "var(--fl-slate)", tone: "neutral" }
-}, we = ["planning", "running", "waiting_approval"], Xe = ["interrupted", "failed", "cancelled"], bt = ["failed", "interrupted"];
-function $e(r) {
+}, xe = ["planning", "running", "waiting_approval"], Xe = ["interrupted", "failed", "cancelled"], bt = ["failed", "interrupted", "review"];
+function je(r) {
   return gt[r] ?? gt.pending;
 }
-function Ce(r) {
+function Ne(r) {
   return (Math.round((r || 0) * 1e3) / 1e3).toLocaleString("ru-RU", {
     minimumFractionDigits: r > 0 && r < 0.01 ? 3 : 0,
     maximumFractionDigits: 3
@@ -983,8 +998,8 @@ function Wt(r) {
 }
 function at(r, t) {
   if (!r) return t;
-  const a = r.replace(/\/+$/, ""), o = a.match(/^\/(?:home|Users)\/[^/]+(.*)$/), h = o ? `~${o[1] || ""}` : a, d = h.split("/").filter(Boolean);
-  return d.length <= 3 ? h : `${d[0]}/…/${d.slice(-2).join("/")}`;
+  const a = r.replace(/\/+$/, ""), o = a.match(/^\/(?:home|Users)\/[^/]+(.*)$/), f = o ? `~${o[1] || ""}` : a, d = f.split("/").filter(Boolean);
+  return d.length <= 3 ? f : `${d[0]}/…/${d.slice(-2).join("/")}`;
 }
 function pn(r, t, a) {
   if (!r) return "";
@@ -996,8 +1011,8 @@ function hn(r, t) {
   let o = !0;
   for (; o; ) {
     o = !1;
-    for (const h of r)
-      !a.has(h.id) && h.depends_on.some((d) => a.has(d)) && (a.add(h.id), o = !0);
+    for (const f of r)
+      !a.has(f.id) && f.depends_on.some((d) => a.has(d)) && (a.add(f.id), o = !0);
   }
   return a;
 }
@@ -1007,81 +1022,81 @@ function un({
   onCreate: a,
   onCancel: o
 }) {
-  const h = _e(), [d, p] = c({
+  const f = Pe(), [d, h] = c({
     title: "",
     request: "",
     project: "",
     use_obsidian: !0,
     max_credits: 0
-  }), v = !t && (!!d.request.trim() || !!d.title.trim()), m = (w) => {
-    (w.metaKey || w.ctrlKey) && w.key === "Enter" && v && (w.preventDefault(), a(d, !0));
+  }), y = !t && (!!d.request.trim() || !!d.title.trim()), g = (w) => {
+    (w.metaKey || w.ctrlKey) && w.key === "Enter" && y && (w.preventDefault(), a(d, !0));
   };
   return /* @__PURE__ */ n("section", { className: "fl-card fl-narrow", children: [
-    /* @__PURE__ */ e("div", { className: "eyebrow", children: h("New pipeline") }),
-    /* @__PURE__ */ e("h1", { style: { margin: "6px 0 4px" }, children: h("What task should be broken down and carried out?") }),
-    /* @__PURE__ */ e("div", { className: "pl-muted", children: h("Describe the goal and the context. The Kiro planner will build a parallel graph of steps with acceptance criteria.") }),
-    /* @__PURE__ */ e("label", { className: "fl-label", style: { marginTop: 16 }, children: h("Goal and request details") }),
+    /* @__PURE__ */ e("div", { className: "eyebrow", children: f("New pipeline") }),
+    /* @__PURE__ */ e("h1", { style: { margin: "6px 0 4px" }, children: f("What task should be broken down and carried out?") }),
+    /* @__PURE__ */ e("div", { className: "pl-muted", children: f("Describe the goal and the context. The Kiro planner will build a parallel graph of steps with acceptance criteria.") }),
+    /* @__PURE__ */ e("label", { className: "fl-label", style: { marginTop: 16 }, children: f("Goal and request details") }),
     /* @__PURE__ */ e(
       "textarea",
       {
         rows: 6,
         autoFocus: !0,
         value: d.request,
-        onChange: (w) => p({ ...d, request: w.target.value }),
-        onKeyDown: m,
-        placeholder: h("For example: find out why the lambdas process requests slowly in prod, check the pollers, memory and cold starts, and put together a report with numbers")
+        onChange: (w) => h({ ...d, request: w.target.value }),
+        onKeyDown: g,
+        placeholder: f("For example: find out why the lambdas process requests slowly in prod, check the pollers, memory and cold starts, and put together a report with numbers")
       }
     ),
     /* @__PURE__ */ n("div", { className: "pl-muted", style: { fontSize: 11.5, marginTop: 4 }, children: [
-      h("Tip: press"),
+      f("Tip: press"),
       " ",
       /* @__PURE__ */ e("code", { children: "Ctrl + Enter" }),
       ", ",
-      h("to create and start the planner right away.")
+      f("to create and start the planner right away.")
     ] }),
     /* @__PURE__ */ n("div", { className: "fl-grid2", style: { marginTop: 6 }, children: [
       /* @__PURE__ */ n("div", { children: [
-        /* @__PURE__ */ e("label", { className: "fl-label", children: h("Short name (optional)") }),
+        /* @__PURE__ */ e("label", { className: "fl-label", children: f("Short name (optional)") }),
         /* @__PURE__ */ e(
           "input",
           {
             value: d.title,
-            onChange: (w) => p({ ...d, title: w.target.value }),
-            placeholder: h("Filled in from the first line of the goal")
+            onChange: (w) => h({ ...d, title: w.target.value }),
+            placeholder: f("Filled in from the first line of the goal")
           }
         )
       ] }),
       /* @__PURE__ */ n("div", { children: [
-        /* @__PURE__ */ e("label", { className: "fl-label", children: h("Project working folder") }),
+        /* @__PURE__ */ e("label", { className: "fl-label", children: f("Project working folder") }),
         /* @__PURE__ */ e(
           "input",
           {
             value: d.project,
-            onChange: (w) => p({ ...d, project: w.target.value }),
-            placeholder: h("Empty means the home folder (~)")
+            onChange: (w) => h({ ...d, project: w.target.value }),
+            placeholder: f("Empty means the home folder (~)")
           }
         )
       ] })
     ] }),
     r.length > 0 && /* @__PURE__ */ n("div", { className: "pl-row", style: { gap: 6, marginTop: 8 }, children: [
-      /* @__PURE__ */ e("span", { className: "pl-muted", style: { fontSize: 11.5 }, children: h("Recent folders:") }),
+      /* @__PURE__ */ e("span", { className: "pl-muted", style: { fontSize: 11.5 }, children: f("Recent folders:") }),
       r.map((w) => /* @__PURE__ */ n(
         "button",
         {
           type: "button",
           className: `fl-filter-chip${d.project === w ? " on" : ""}`,
           title: w,
-          onClick: () => p({ ...d, project: d.project === w ? "" : w }),
+          onClick: () => h({ ...d, project: d.project === w ? "" : w }),
           children: [
             /* @__PURE__ */ e(nt, { size: 11 }),
-            /* @__PURE__ */ e("span", { children: at(w, h("home folder")) })
+            /* @__PURE__ */ e("span", { children: at(w, f("home folder")) })
           ]
         },
         w
       ))
     ] }),
     /* @__PURE__ */ n("div", { style: { marginTop: 12, maxWidth: 260 }, children: [
-      /* @__PURE__ */ e("label", { className: "fl-label", style: { marginTop: 0 }, children: h("Credit limit (0 — no limit)") }),
+      /* @__PURE__ */ e("label", { className: "fl-label", style: { marginTop: 0 }, children: f("Credit limit (0 — no limit)") }),
       /* @__PURE__ */ e(
         "input",
         {
@@ -1089,7 +1104,7 @@ function un({
           min: 0,
           step: "any",
           value: d.max_credits,
-          onChange: (w) => p({ ...d, max_credits: Wt(w.target.value) })
+          onChange: (w) => h({ ...d, max_credits: Wt(w.target.value) })
         }
       )
     ] }),
@@ -1109,13 +1124,13 @@ function un({
             {
               type: "checkbox",
               checked: d.use_obsidian,
-              onChange: (w) => p({ ...d, use_obsidian: w.target.checked })
+              onChange: (w) => h({ ...d, use_obsidian: w.target.checked })
             }
           ),
           /* @__PURE__ */ e(_t, { size: 16, style: { color: "var(--fl-accent)", flexShrink: 0 } }),
           /* @__PURE__ */ n("div", { style: { minWidth: 0, flex: 1 }, children: [
-            /* @__PURE__ */ e("div", { style: { fontWeight: 560, color: "var(--fl-text-strong)", fontSize: 13 }, children: h("Connect the Obsidian knowledge base and MCP knowledge") }),
-            /* @__PURE__ */ e("div", { className: "pl-muted", style: { fontSize: 12 }, children: h("The planner will first find relevant notes and take the architecture and runbooks into account.") })
+            /* @__PURE__ */ e("div", { style: { fontWeight: 560, color: "var(--fl-text-strong)", fontSize: 13 }, children: f("Connect the Obsidian knowledge base and MCP knowledge") }),
+            /* @__PURE__ */ e("div", { className: "pl-muted", style: { fontSize: 12 }, children: f("The planner will first find relevant notes and take the architecture and runbooks into account.") })
           ] })
         ]
       }
@@ -1126,11 +1141,11 @@ function un({
         {
           type: "button",
           className: "fl-btn primary",
-          disabled: !v,
+          disabled: !y,
           onClick: () => a(d, !0),
           children: [
             /* @__PURE__ */ e(Re, { size: 15 }),
-            /* @__PURE__ */ e("span", { children: h("Create and plan") })
+            /* @__PURE__ */ e("span", { children: f("Create and plan") })
           ]
         }
       ),
@@ -1139,15 +1154,15 @@ function un({
         {
           type: "button",
           className: "fl-btn subtle",
-          disabled: !v,
+          disabled: !y,
           onClick: () => a(d, !1),
           children: [
-            /* @__PURE__ */ e(Ie, { size: 15 }),
-            /* @__PURE__ */ e("span", { children: h("Save as draft") })
+            /* @__PURE__ */ e(We, { size: 15 }),
+            /* @__PURE__ */ e("span", { children: f("Save as draft") })
           ]
         }
       ),
-      /* @__PURE__ */ e("button", { type: "button", className: "fl-btn ghost", onClick: o, children: h("Cancel") })
+      /* @__PURE__ */ e("button", { type: "button", className: "fl-btn ghost", onClick: o, children: f("Cancel") })
     ] })
   ] });
 }
@@ -1182,15 +1197,15 @@ function mn({
   cfg: t,
   activeSection: a,
   setCfg: o,
-  notify: h
+  notify: f
 }) {
-  const d = _e(), [p, v] = c(t.settings), [m, w] = c({
+  const d = Pe(), [h, y] = c(t.settings), [g, w] = c({
     planner: t.prompts.planner.text,
     step: t.prompts.step.text,
     analysis: t.prompts.analysis.text
-  }), [u, P] = c(null);
-  L(() => {
-    v(t.settings), w({
+  }), [m, T] = c(null);
+  F(() => {
+    y(t.settings), w({
       planner: t.prompts.planner.text,
       step: t.prompts.step.text,
       analysis: t.prompts.analysis.text
@@ -1198,25 +1213,25 @@ function mn({
   }, [t]);
   const D = async () => {
     try {
-      const b = await r.put(`${ae}/settings`, p);
-      o(b), h(d("Run settings saved"), { type: "success" });
+      const b = await r.put(`${te}/settings`, h);
+      o(b), f(d("Run settings saved"), { type: "success" });
     } catch (b) {
-      h(String(b), { type: "error" });
+      f(String(b), { type: "error" });
     }
-  }, z = async (b, s = !1) => {
+  }, E = async (b, s = !1) => {
     try {
       const x = await r.put(
-        `${ae}/prompts/${b}`,
-        s ? { reset: !0 } : { text: m[b] }
+        `${te}/prompts/${b}`,
+        s ? { reset: !0 } : { text: g[b] }
       );
-      o(x), h(d(s ? "Default prompt restored" : "Prompt saved"), { type: "success" });
+      o(x), f(d(s ? "Default prompt restored" : "Prompt saved"), { type: "success" });
     } catch (x) {
-      h(String(x), { type: "error" });
+      f(String(x), { type: "error" });
     }
-  }, g = (b) => {
+  }, P = (b) => {
     var s;
-    (s = navigator.clipboard) == null || s.writeText(b), h(d("Variable {token} copied", { token: b }), { type: "info" });
-  }, _ = a === "all" || a === "execution", y = ["planner", "step", "analysis"].filter(
+    (s = navigator.clipboard) == null || s.writeText(b), f(d("Variable {token} copied", { token: b }), { type: "info" });
+  }, _ = a === "all" || a === "execution", i = ["planner", "step", "analysis"].filter(
     (b) => a === "all" || a === b
   );
   return /* @__PURE__ */ n("div", { className: "stack", children: [
@@ -1235,8 +1250,8 @@ function mn({
               type: "number",
               min: 1,
               max: 8,
-              value: p.max_parallel,
-              onChange: (b) => v({ ...p, max_parallel: Number(b.target.value) })
+              value: h.max_parallel,
+              onChange: (b) => y({ ...h, max_parallel: Number(b.target.value) })
             }
           )
         ] }),
@@ -1248,8 +1263,8 @@ function mn({
               type: "number",
               min: 0,
               max: 3,
-              value: p.retries,
-              onChange: (b) => v({ ...p, retries: Number(b.target.value) })
+              value: h.retries,
+              onChange: (b) => y({ ...h, retries: Number(b.target.value) })
             }
           )
         ] }),
@@ -1261,8 +1276,8 @@ function mn({
               type: "number",
               min: 60,
               max: 7200,
-              value: p.step_timeout_s,
-              onChange: (b) => v({ ...p, step_timeout_s: Number(b.target.value) })
+              value: h.step_timeout_s,
+              onChange: (b) => y({ ...h, step_timeout_s: Number(b.target.value) })
             }
           )
         ] }),
@@ -1271,8 +1286,8 @@ function mn({
           /* @__PURE__ */ e(
             "input",
             {
-              value: p.obsidian_path,
-              onChange: (b) => v({ ...p, obsidian_path: b.target.value })
+              value: h.obsidian_path,
+              onChange: (b) => y({ ...h, obsidian_path: b.target.value })
             }
           )
         ] })
@@ -1287,8 +1302,8 @@ function mn({
               "input",
               {
                 type: "checkbox",
-                checked: p.temporary_sessions,
-                onChange: (b) => v({ ...p, temporary_sessions: b.target.checked })
+                checked: h.temporary_sessions,
+                onChange: (b) => y({ ...h, temporary_sessions: b.target.checked })
               }
             ),
             /* @__PURE__ */ n("div", { style: { minWidth: 0, flex: 1 }, children: [
@@ -1303,16 +1318,16 @@ function mn({
           "input",
           {
             type: "checkbox",
-            checked: p.planner_trust,
-            onChange: (b) => v({ ...p, planner_trust: b.target.checked })
+            checked: h.planner_trust,
+            onChange: (b) => y({ ...h, planner_trust: b.target.checked })
           }
         ),
         /* @__PURE__ */ e("div", { style: { fontWeight: 560, color: "var(--fl-text-strong)", fontSize: 13 }, children: d("The planner runs with trust") })
       ] }),
       /* @__PURE__ */ e("div", { className: "pl-row", style: { marginTop: 16 }, children: /* @__PURE__ */ e("button", { type: "button", className: "fl-btn primary", onClick: D, children: d("Save settings") }) })
     ] }),
-    y.map((b) => {
-      const s = fn[b], x = t.prompts[b].default, k = m[b] !== t.prompts[b].text;
+    i.map((b) => {
+      const s = fn[b], x = t.prompts[b].default, k = g[b] !== t.prompts[b].text;
       return /* @__PURE__ */ n("section", { className: "fl-card", children: [
         /* @__PURE__ */ n("div", { className: "pl-row spread", style: { gap: 10 }, children: [
           /* @__PURE__ */ n("div", { children: [
@@ -1337,7 +1352,7 @@ function mn({
             {
               type: "button",
               className: "fl-var-chip",
-              onClick: () => g(A),
+              onClick: () => P(A),
               children: A
             },
             A
@@ -1348,8 +1363,8 @@ function mn({
           {
             className: "mono",
             rows: 14,
-            value: m[b],
-            onChange: (A) => w({ ...m, [b]: A.target.value })
+            value: g[b],
+            onChange: (A) => w({ ...g, [b]: A.target.value })
           }
         ),
         /* @__PURE__ */ n("div", { className: "pl-row spread", style: { marginTop: 12 }, children: [
@@ -1359,8 +1374,8 @@ function mn({
               {
                 type: "button",
                 className: "fl-btn primary",
-                disabled: !m[b].trim() || !k,
-                onClick: () => z(b),
+                disabled: !g[b].trim() || !k,
+                onClick: () => E(b),
                 children: d("Save prompt")
               }
             ),
@@ -1369,7 +1384,7 @@ function mn({
               {
                 type: "button",
                 className: "fl-btn ghost",
-                onClick: () => w({ ...m, [b]: t.prompts[b].text }),
+                onClick: () => w({ ...g, [b]: t.prompts[b].text }),
                 children: d("Discard changes")
               }
             )
@@ -1380,9 +1395,9 @@ function mn({
               type: "button",
               className: "fl-btn subtle",
               disabled: x,
-              onClick: () => P(b),
+              onClick: () => T(b),
               children: [
-                /* @__PURE__ */ e(qe, { size: 13 }),
+                /* @__PURE__ */ e(Ke, { size: 13 }),
                 /* @__PURE__ */ e("span", { children: d("Reset to default") })
               ]
             }
@@ -1391,21 +1406,21 @@ function mn({
       ] }, b);
     }),
     /* @__PURE__ */ e(
-      Se,
+      Ce,
       {
-        open: u !== null,
-        onClose: () => P(null),
+        open: m !== null,
+        onClose: () => T(null),
         title: d("Restore the default prompt?"),
         maxWidth: 440,
-        footer: /* @__PURE__ */ n(ne, { children: [
-          /* @__PURE__ */ e(ue, { onClick: () => P(null), children: d("Cancel") }),
+        footer: /* @__PURE__ */ n(re, { children: [
+          /* @__PURE__ */ e(fe, { onClick: () => T(null), children: d("Cancel") }),
           /* @__PURE__ */ e(
-            ue,
+            fe,
             {
               danger: !0,
               onClick: async () => {
-                const b = u;
-                P(null), b && await z(b, !0);
+                const b = m;
+                T(null), b && await E(b, !0);
               },
               children: d("Reset prompt")
             }
@@ -1417,11 +1432,11 @@ function mn({
   ] });
 }
 function It({ status: r, size: t = 13 }) {
-  const a = $e(r).color;
-  return we.includes(r) ? /* @__PURE__ */ e(Gt, { size: t, className: "fl-spin", style: { color: a, flexShrink: 0 } }) : r === "done" ? /* @__PURE__ */ e(jt, { size: t, style: { color: a, flexShrink: 0 } }) : r === "ready" ? /* @__PURE__ */ e(Re, { size: t, style: { color: a, flexShrink: 0 } }) : r === "failed" || r === "interrupted" ? /* @__PURE__ */ e(Ue, { size: t, style: { color: a, flexShrink: 0 } }) : r === "skipped" || r === "cancelled" ? /* @__PURE__ */ e(Vt, { size: t, style: { color: a, flexShrink: 0 } }) : /* @__PURE__ */ e(Yt, { size: t, style: { color: a, flexShrink: 0 } });
+  const a = je(r).color;
+  return xe.includes(r) ? /* @__PURE__ */ e(Gt, { size: t, className: "fl-spin", style: { color: a, flexShrink: 0 } }) : r === "done" ? /* @__PURE__ */ e(Rt, { size: t, style: { color: a, flexShrink: 0 } }) : r === "ready" ? /* @__PURE__ */ e(Re, { size: t, style: { color: a, flexShrink: 0 } }) : r === "failed" || r === "interrupted" ? /* @__PURE__ */ e(Ee, { size: t, style: { color: a, flexShrink: 0 } }) : r === "skipped" || r === "cancelled" ? /* @__PURE__ */ e(Vt, { size: t, style: { color: a, flexShrink: 0 } }) : /* @__PURE__ */ e(Yt, { size: t, style: { color: a, flexShrink: 0 } });
 }
-function He({ status: r }) {
-  const t = _e(), a = $e(r);
+function qe({ status: r }) {
+  const t = Pe(), a = je(r);
   return /* @__PURE__ */ n("span", { className: "fl-pill", style: { "--st-c": a.color }, children: [
     /* @__PURE__ */ e(It, { status: r, size: 12 }),
     /* @__PURE__ */ e("span", { children: t(a.label) })
@@ -1433,23 +1448,23 @@ function gn({
   focusId: a,
   onSelectStep: o
 }) {
-  const h = _e(), d = r.length || 1;
-  return /* @__PURE__ */ e("div", { className: `fl-bar${t ? " lg" : ""}`, children: r.map((p) => {
-    const v = $e(p.status), m = p.status === "pending", w = a === p.id;
+  const f = Pe(), d = r.length || 1;
+  return /* @__PURE__ */ e("div", { className: `fl-bar${t ? " lg" : ""}`, children: r.map((h) => {
+    const y = je(h.status), g = h.status === "pending", w = a === h.id;
     return /* @__PURE__ */ e(
       "span",
       {
         className: `fl-bar-seg${o ? " clickable" : ""}`,
-        title: `№${p.id} · ${p.title} (${h(v.label)})`,
-        onClick: o ? () => o(p.id) : void 0,
+        title: `№${h.id} · ${h.title} (${f(y.label)})`,
+        onClick: o ? () => o(h.id) : void 0,
         style: {
           width: `${100 / d}%`,
-          background: v.color,
-          opacity: m ? 0.24 : w ? 1 : 0.88,
+          background: y.color,
+          opacity: g ? 0.24 : w ? 1 : 0.88,
           outline: w ? "1.5px solid var(--fl-text-strong)" : void 0
         }
       },
-      p.id
+      h.id
     );
   }) });
 }
@@ -1458,44 +1473,44 @@ function bn({
   stages: t,
   focusId: a,
   upIds: o,
-  downIds: h,
+  downIds: f,
   editable: d,
-  busy: p,
-  onFocus: v,
-  onAddStep: m,
+  busy: h,
+  onFocus: y,
+  onAddStep: g,
   onStartPlanning: w
 }) {
-  const u = _e(), [P, D] = c("board"), z = (g) => {
-    g.target === g.currentTarget && a && v("");
+  const m = Pe(), [T, D] = c("board"), E = (P) => {
+    P.target === P.currentTarget && a && y("");
   };
   return /* @__PURE__ */ n("section", { className: "fl-card", children: [
     /* @__PURE__ */ n("div", { className: "pl-row spread", style: { marginBottom: 14, gap: 12 }, children: [
       /* @__PURE__ */ n("div", { children: [
         /* @__PURE__ */ n("div", { className: "pl-row", style: { gap: 8 }, children: [
-          /* @__PURE__ */ e("h2", { children: u("Pipeline by stage") }),
+          /* @__PURE__ */ e("h2", { children: m("Pipeline by stage") }),
           r.length > 0 && /* @__PURE__ */ n("span", { className: "fl-lane-badge", children: [
-            u("Stages: {n}", { n: t.length }),
+            m("Stages: {n}", { n: t.length }),
             " · ",
-            u("Steps: {n}", { n: r.length })
+            m("Steps: {n}", { n: r.length })
           ] })
         ] }),
-        /* @__PURE__ */ e("div", { className: "pl-muted", style: { marginTop: 2 }, children: u("Steps within one stage are independent and run in parallel. Click a card to highlight its links and open the report.") })
+        /* @__PURE__ */ e("div", { className: "pl-muted", style: { marginTop: 2 }, children: m("Steps within one stage are independent and run in parallel. Click a card to highlight its links and open the report.") })
       ] }),
       /* @__PURE__ */ n("div", { className: "pl-row", style: { gap: 8 }, children: [
-        d && /* @__PURE__ */ n("button", { type: "button", className: "fl-btn sm subtle", onClick: m, children: [
-          /* @__PURE__ */ e(Ie, { size: 14 }),
-          /* @__PURE__ */ e("span", { children: u("Step") })
+        d && /* @__PURE__ */ n("button", { type: "button", className: "fl-btn sm subtle", onClick: g, children: [
+          /* @__PURE__ */ e(We, { size: 14 }),
+          /* @__PURE__ */ e("span", { children: m("Step") })
         ] }),
-        r.length > 0 && /* @__PURE__ */ n("div", { className: "fl-seg", role: "tablist", "aria-label": u("Display mode"), children: [
+        r.length > 0 && /* @__PURE__ */ n("div", { className: "fl-seg", role: "tablist", "aria-label": m("Display mode"), children: [
           /* @__PURE__ */ n(
             "button",
             {
               type: "button",
-              className: P === "board" ? "on" : "",
+              className: T === "board" ? "on" : "",
               onClick: () => D("board"),
               children: [
                 /* @__PURE__ */ e(Qt, { size: 13 }),
-                /* @__PURE__ */ e("span", { children: u("Graph") })
+                /* @__PURE__ */ e("span", { children: m("Graph") })
               ]
             }
           ),
@@ -1503,11 +1518,11 @@ function bn({
             "button",
             {
               type: "button",
-              className: P === "list" ? "on" : "",
+              className: T === "list" ? "on" : "",
               onClick: () => D("list"),
               children: [
                 /* @__PURE__ */ e(Xt, { size: 13 }),
-                /* @__PURE__ */ e("span", { children: u("List") })
+                /* @__PURE__ */ e("span", { children: m("List") })
               ]
             }
           )
@@ -1516,64 +1531,64 @@ function bn({
     ] }),
     r.length === 0 ? /* @__PURE__ */ n("div", { className: "fl-empty", style: { padding: "40px 20px" }, children: [
       /* @__PURE__ */ e("div", { className: "fl-empty-icon", children: /* @__PURE__ */ e(Re, { size: 20 }) }),
-      /* @__PURE__ */ e("b", { children: u("No plan steps yet") }),
-      /* @__PURE__ */ e("div", { style: { maxWidth: 440 }, children: u("Start the planner so the AI breaks the goal into independent parallel stages, or add steps by hand.") }),
-      !p && /* @__PURE__ */ n("div", { className: "pl-row", style: { marginTop: 6 }, children: [
+      /* @__PURE__ */ e("b", { children: m("No plan steps yet") }),
+      /* @__PURE__ */ e("div", { style: { maxWidth: 440 }, children: m("Start the planner so the AI breaks the goal into independent parallel stages, or add steps by hand.") }),
+      !h && /* @__PURE__ */ n("div", { className: "pl-row", style: { marginTop: 6 }, children: [
         /* @__PURE__ */ n("button", { type: "button", className: "fl-btn primary", onClick: w, children: [
           /* @__PURE__ */ e(Re, { size: 15 }),
-          /* @__PURE__ */ e("span", { children: u("Build plan") })
+          /* @__PURE__ */ e("span", { children: m("Build plan") })
         ] }),
-        /* @__PURE__ */ n("button", { type: "button", className: "fl-btn subtle", onClick: m, children: [
-          /* @__PURE__ */ e(Ie, { size: 15 }),
-          /* @__PURE__ */ e("span", { children: u("Add step by hand") })
+        /* @__PURE__ */ n("button", { type: "button", className: "fl-btn subtle", onClick: g, children: [
+          /* @__PURE__ */ e(We, { size: 15 }),
+          /* @__PURE__ */ e("span", { children: m("Add step by hand") })
         ] })
       ] })
-    ] }) : P === "board" ? /* @__PURE__ */ n(ne, { children: [
-      /* @__PURE__ */ e("div", { className: "fl-board-scroll", onClick: z, children: /* @__PURE__ */ e("div", { className: "fl-board", onClick: z, children: t.map(([g, _], y) => {
+    ] }) : T === "board" ? /* @__PURE__ */ n(re, { children: [
+      /* @__PURE__ */ e("div", { className: "fl-board-scroll", onClick: E, children: /* @__PURE__ */ e("div", { className: "fl-board", onClick: E, children: t.map(([P, _], i) => {
         const b = _.filter((x) => x.status === "done").length, s = b === _.length && _.length > 0;
         return /* @__PURE__ */ n("div", { className: "fl-stage-wrap", children: [
-          y > 0 && /* @__PURE__ */ e("div", { className: "fl-stage-arrow", "aria-hidden": "true", children: /* @__PURE__ */ e(Zt, { size: 18 }) }),
-          /* @__PURE__ */ n("div", { className: "fl-lane", onClick: z, children: [
+          i > 0 && /* @__PURE__ */ e("div", { className: "fl-stage-arrow", "aria-hidden": "true", children: /* @__PURE__ */ e(Zt, { size: 18 }) }),
+          /* @__PURE__ */ n("div", { className: "fl-lane", onClick: E, children: [
             /* @__PURE__ */ n("div", { className: "fl-lane-head", children: [
               /* @__PURE__ */ n("span", { className: "fl-lane-title", children: [
-                s && /* @__PURE__ */ e(jt, { size: 13, style: { color: "var(--fl-ok)" } }),
+                s && /* @__PURE__ */ e(Rt, { size: 13, style: { color: "var(--fl-ok)" } }),
                 /* @__PURE__ */ n("span", { children: [
-                  u("Stage"),
+                  m("Stage"),
                   " ",
-                  g
+                  P
                 ] })
               ] }),
               /* @__PURE__ */ n("span", { className: "fl-lane-badge", children: [
                 b,
                 "/",
                 _.length,
-                _.length > 1 ? ` · ${u("parallel")}` : ""
+                _.length > 1 ? ` · ${m("parallel")}` : ""
               ] })
             ] }),
             _.map((x) => {
-              const k = x.id === a, A = !!a && !k && o.has(x.id), V = !!a && !k && h.has(x.id), F = !!a && !k && !A && !V, W = we.includes(x.status), M = $e(x.status), U = [
+              const k = x.id === a, A = !!a && !k && o.has(x.id), B = !!a && !k && f.has(x.id), z = !!a && !k && !A && !B, I = xe.includes(x.status), M = je(x.status), U = [
                 "fl-node",
-                W ? "running" : "",
+                I ? "running" : "",
                 k ? "sel" : "",
                 A ? "up" : "",
-                V ? "down" : "",
-                F ? "dim" : ""
+                B ? "down" : "",
+                z ? "dim" : ""
               ].filter(Boolean).join(" ");
               return /* @__PURE__ */ n(
                 "div",
                 {
                   className: U,
                   style: { "--st-c": M.color },
-                  onClick: () => v(k ? "" : x.id),
+                  onClick: () => y(k ? "" : x.id),
                   children: [
                     /* @__PURE__ */ n("div", { className: "fl-node-top", children: [
                       /* @__PURE__ */ n("span", { className: "fl-node-id", children: [
                         "№",
                         x.id
                       ] }),
-                      A ? /* @__PURE__ */ e("span", { className: "fl-rel-tag up", children: u("← input") }) : V ? /* @__PURE__ */ e("span", { className: "fl-rel-tag down", children: u("→ waits for it") }) : /* @__PURE__ */ n("span", { className: "row-nowrap", style: { gap: 5 }, children: [
+                      A ? /* @__PURE__ */ e("span", { className: "fl-rel-tag up", children: m("← input") }) : B ? /* @__PURE__ */ e("span", { className: "fl-rel-tag down", children: m("→ waits for it") }) : /* @__PURE__ */ n("span", { className: "row-nowrap", style: { gap: 5 }, children: [
                         /* @__PURE__ */ e(It, { status: x.status, size: 12 }),
-                        /* @__PURE__ */ e("span", { children: u(M.label) })
+                        /* @__PURE__ */ e("span", { children: m(M.label) })
                       ] })
                     ] }),
                     /* @__PURE__ */ e("div", { className: "fl-node-title", children: x.title }),
@@ -1589,18 +1604,18 @@ function bn({
                       }
                     ),
                     /* @__PURE__ */ n("div", { className: "fl-node-foot", children: [
-                      x.depends_on.length === 0 ? /* @__PURE__ */ e("span", { className: "fl-chip", children: u("start") }) : x.depends_on.map((Y) => /* @__PURE__ */ n("span", { className: "fl-chip", children: [
+                      x.depends_on.length === 0 ? /* @__PURE__ */ e("span", { className: "fl-chip", children: m("start") }) : x.depends_on.map((Q) => /* @__PURE__ */ n("span", { className: "fl-chip", children: [
                         "← №",
-                        Y
-                      ] }, Y)),
-                      x.attempts > 1 && /* @__PURE__ */ n("span", { className: "fl-chip retry", title: u("Attempts: {n}", { n: x.attempts }), children: [
+                        Q
+                      ] }, Q)),
+                      x.attempts > 1 && /* @__PURE__ */ n("span", { className: "fl-chip retry", title: m("Attempts: {n}", { n: x.attempts }), children: [
                         "↻ ×",
                         x.attempts
                       ] }),
                       x.credits > 0 && /* @__PURE__ */ n("span", { className: "fl-node-cr", children: [
-                        Ce(x.credits),
+                        Ne(x.credits),
                         " ",
-                        u("cr")
+                        m("cr")
                       ] })
                     ] })
                   ]
@@ -1609,16 +1624,16 @@ function bn({
               );
             })
           ] })
-        ] }, g);
+        ] }, P);
       }) }) }),
       /* @__PURE__ */ n("div", { className: "fl-legend", children: [
         /* @__PURE__ */ n("span", { className: "fl-legend-item", children: [
           /* @__PURE__ */ e("i", { className: "fl-swatch up" }),
-          /* @__PURE__ */ e("span", { children: u("Input steps (what the selected step depends on)") })
+          /* @__PURE__ */ e("span", { children: m("Input steps (what the selected step depends on)") })
         ] }),
         /* @__PURE__ */ n("span", { className: "fl-legend-item", children: [
           /* @__PURE__ */ e("i", { className: "fl-swatch down" }),
-          /* @__PURE__ */ e("span", { children: u("Next steps (what waits for the selected step)") })
+          /* @__PURE__ */ e("span", { children: m("Next steps (what waits for the selected step)") })
         ] }),
         a && /* @__PURE__ */ n(
           "button",
@@ -1626,37 +1641,37 @@ function bn({
             type: "button",
             className: "fl-btn sm ghost",
             style: { marginLeft: "auto" },
-            onClick: () => v(""),
+            onClick: () => y(""),
             children: [
               /* @__PURE__ */ e(ct, { size: 13 }),
-              /* @__PURE__ */ e("span", { children: u("Clear selection (Esc)") })
+              /* @__PURE__ */ e("span", { children: m("Clear selection (Esc)") })
             ]
           }
         )
       ] })
     ] }) : /* @__PURE__ */ e("div", { className: "fl-list-group", children: t.map(
-      ([g, _]) => _.map((y) => {
-        const b = y.id === a;
+      ([P, _]) => _.map((i) => {
+        const b = i.id === a;
         return /* @__PURE__ */ n(
           "div",
           {
             className: `fl-list-row${b ? " sel" : ""}`,
-            onClick: () => v(b ? "" : y.id),
+            onClick: () => y(b ? "" : i.id),
             children: [
               /* @__PURE__ */ n("div", { style: { display: "flex", flexDirection: "column", gap: 5, alignItems: "flex-start" }, children: [
                 /* @__PURE__ */ n("span", { className: "fl-node-id", children: [
                   "№",
-                  y.id
+                  i.id
                 ] }),
                 /* @__PURE__ */ n("span", { className: "pl-muted", style: { fontSize: 11 }, children: [
-                  u("Stage"),
+                  m("Stage"),
                   " ",
-                  g
+                  P
                 ] })
               ] }),
               /* @__PURE__ */ n("div", { style: { minWidth: 0 }, children: [
-                /* @__PURE__ */ e("div", { style: { fontWeight: 600, color: "var(--fl-text-strong)", marginBottom: 4 }, children: y.title }),
-                y.description && /* @__PURE__ */ e(
+                /* @__PURE__ */ e("div", { style: { fontWeight: 600, color: "var(--fl-text-strong)", marginBottom: 4 }, children: i.title }),
+                i.description && /* @__PURE__ */ e(
                   "div",
                   {
                     className: "pl-muted",
@@ -1666,29 +1681,29 @@ function bn({
                       WebkitBoxOrient: "vertical",
                       overflow: "hidden"
                     },
-                    children: y.description
+                    children: i.description
                   }
                 ),
                 /* @__PURE__ */ n("div", { className: "pl-row", style: { gap: 6, marginTop: 7 }, children: [
-                  y.depends_on.length === 0 ? /* @__PURE__ */ e("span", { className: "fl-chip", children: u("independent start") }) : y.depends_on.map((s) => /* @__PURE__ */ n("span", { className: "fl-chip", children: [
+                  i.depends_on.length === 0 ? /* @__PURE__ */ e("span", { className: "fl-chip", children: m("independent start") }) : i.depends_on.map((s) => /* @__PURE__ */ n("span", { className: "fl-chip", children: [
                     "← №",
                     s
                   ] }, s)),
-                  y.check && /* @__PURE__ */ e("span", { className: "fl-chip", title: y.check, children: u("✓ criterion set") })
+                  i.check && /* @__PURE__ */ e("span", { className: "fl-chip", title: i.check, children: m("✓ criterion set") })
                 ] })
               ] }),
               /* @__PURE__ */ n("div", { style: { display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6 }, children: [
-                /* @__PURE__ */ e(He, { status: y.status }),
+                /* @__PURE__ */ e(qe, { status: i.status }),
                 /* @__PURE__ */ n("span", { className: "pl-muted tabular", style: { fontSize: 11.5 }, children: [
-                  y.attempts > 0 ? `${u("Attempts: {n}", { n: y.attempts })} · ` : "",
-                  Ce(y.credits),
+                  i.attempts > 0 ? `${m("Attempts: {n}", { n: i.attempts })} · ` : "",
+                  Ne(i.credits),
                   " ",
-                  u("cr")
+                  m("cr")
                 ] })
               ] })
             ]
           },
-          y.id
+          i.id
         );
       })
     ) })
@@ -1699,41 +1714,43 @@ function vn({
   step: t,
   byId: a,
   downIds: o,
-  editable: h,
+  editable: f,
   startInEdit: d,
-  onClearEditFlag: p,
-  onSelectStep: v,
-  onClose: m,
+  onClearEditFlag: h,
+  onSelectStep: y,
+  onClose: g,
   onSaveStep: w,
-  onDeleteStep: u,
-  onRerunFromStep: P,
-  onOpenChat: D,
-  notify: z
+  onDeleteStep: m,
+  onRerunFromStep: T,
+  onConfirmStep: D,
+  onRecheckStep: E,
+  onOpenChat: P,
+  notify: _
 }) {
-  const g = _e(), _ = t.slot_keys ?? [], y = h && t.status !== "pending" && t.depends_on.every((i) => {
-    var T;
-    return ((T = a.get(i)) == null ? void 0 : T.status) === "done";
-  }), b = _.length > 0, s = we.includes(t.status), [x, k] = c("overview"), [A, V] = c(""), [F, W] = c(!1), [M, U] = c(!1), [Y, Q] = c(!1), [X, J] = c(!1), [re, se] = c(t.title), [K, ie] = c(t.description), [Z, de] = c(t.check ?? ""), [ee, E] = c(t.depends_on), [H, le] = c(t.trust ?? !0);
-  L(() => {
-    se(t.title), ie(t.description), de(t.check ?? ""), E(t.depends_on), le(t.trust ?? !0);
-  }, [t.id, r.version, t.title, t.description, t.check, t.depends_on, t.trust]), L(() => {
-    const i = _[_.length - 1] ?? "";
-    V(i);
-  }, [t.id, _.length]), L(() => {
-    if (d && h) {
-      k("edit"), p();
+  const i = Pe(), b = t.slot_keys ?? [], s = f && t.status !== "pending" && t.depends_on.every((u) => {
+    var C;
+    return ((C = a.get(u)) == null ? void 0 : C.status) === "done";
+  }), x = b.length > 0, k = xe.includes(t.status), [A, B] = c("overview"), [z, I] = c(""), [M, U] = c(!1), [Q, ne] = c(!1), [X, G] = c(!1), [oe, ae] = c(!1), [K, se] = c(t.title), [Z, ce] = c(t.description), [ee, W] = c(t.check ?? ""), [H, ie] = c(t.depends_on), [N, L] = c(t.trust ?? !0);
+  F(() => {
+    se(t.title), ce(t.description), W(t.check ?? ""), ie(t.depends_on), L(t.trust ?? !0);
+  }, [t.id, r.version, t.title, t.description, t.check, t.depends_on, t.trust]), F(() => {
+    const u = b[b.length - 1] ?? "";
+    I(u);
+  }, [t.id, b.length]), F(() => {
+    if (d && f) {
+      B("edit"), h();
       return;
     }
-    k((i) => i === "edit" && !h || i === "session" && !b || i === "edit" ? "overview" : i);
+    B((u) => u === "edit" && !f || u === "session" && !x || u === "edit" ? "overview" : u);
   }, [t.id]);
-  const N = xe(
+  const V = ye(
     () => [...hn(r.steps, t.id)],
     [r.steps, t.id]
-  ), I = () => {
-    var i;
-    t.result && ((i = navigator.clipboard) == null || i.writeText(t.result), W(!0), z(g("Step report copied"), { type: "success" }), setTimeout(() => W(!1), 1800));
-  }, G = (i) => {
-    E((T) => T.includes(i) ? T.filter((C) => C !== i) : [...T, i]);
+  ), v = () => {
+    var u;
+    t.result && ((u = navigator.clipboard) == null || u.writeText(t.result), U(!0), _(i("Step report copied"), { type: "success" }), setTimeout(() => U(!1), 1800));
+  }, $ = (u) => {
+    ie((C) => C.includes(u) ? C.filter((J) => J !== u) : [...C, u]);
   };
   return /* @__PURE__ */ n("section", { className: "fl-card fl-inspector", children: [
     /* @__PURE__ */ n("div", { className: "fl-inspector-head", children: [
@@ -1744,19 +1761,19 @@ function vn({
             t.id
           ] }),
           t.stage && /* @__PURE__ */ n("span", { className: "fl-lane-badge", children: [
-            g("Stage"),
+            i("Stage"),
             " ",
             t.stage
           ] }),
-          /* @__PURE__ */ e(He, { status: t.status }),
+          /* @__PURE__ */ e(qe, { status: t.status }),
           /* @__PURE__ */ n("span", { className: "pl-muted tabular", children: [
-            g("Attempts:"),
+            i("Attempts:"),
             " ",
             t.attempts,
             " · ",
-            Ce(t.credits),
+            Ne(t.credits),
             " ",
-            g("cr")
+            i("cr")
           ] })
         ] }),
         /* @__PURE__ */ e("h2", { style: { fontSize: 16, lineHeight: 1.35, overflowWrap: "anywhere" }, children: t.title })
@@ -1767,108 +1784,108 @@ function vn({
             "button",
             {
               type: "button",
-              className: x === "overview" ? "on" : "",
-              onClick: () => k("overview"),
+              className: A === "overview" ? "on" : "",
+              onClick: () => B("overview"),
               children: [
                 /* @__PURE__ */ e(en, { size: 13 }),
-                /* @__PURE__ */ e("span", { children: g("Overview") })
+                /* @__PURE__ */ e("span", { children: i("Overview") })
               ]
             }
           ),
-          b && /* @__PURE__ */ n(
+          x && /* @__PURE__ */ n(
             "button",
             {
               type: "button",
-              className: x === "session" ? "on" : "",
-              onClick: () => k("session"),
+              className: A === "session" ? "on" : "",
+              onClick: () => B("session"),
               children: [
-                /* @__PURE__ */ e(Rt, { size: 13 }),
-                /* @__PURE__ */ e("span", { children: g(s ? "Session ●" : "Session") })
+                /* @__PURE__ */ e(jt, { size: 13 }),
+                /* @__PURE__ */ e("span", { children: i(k ? "Session ●" : "Session") })
               ]
             }
           ),
-          h && /* @__PURE__ */ n(
+          f && /* @__PURE__ */ n(
             "button",
             {
               type: "button",
-              className: x === "edit" ? "on" : "",
-              onClick: () => k("edit"),
+              className: A === "edit" ? "on" : "",
+              onClick: () => B("edit"),
               children: [
                 /* @__PURE__ */ e($t, { size: 13 }),
-                /* @__PURE__ */ e("span", { children: g("Editing") })
+                /* @__PURE__ */ e("span", { children: i("Editing") })
               ]
             }
           )
         ] }),
-        y && /* @__PURE__ */ n(
+        s && /* @__PURE__ */ n(
           "button",
           {
             type: "button",
             className: "fl-btn sm subtle",
-            title: g("Restart this step and all steps that depend on it"),
-            onClick: () => J(!0),
+            title: i("Restart this step and all steps that depend on it"),
+            onClick: () => ae(!0),
             children: [
-              /* @__PURE__ */ e(qe, { size: 13 }),
-              /* @__PURE__ */ e("span", { children: g("Restart step") })
+              /* @__PURE__ */ e(Ke, { size: 13 }),
+              /* @__PURE__ */ e("span", { children: i("Restart step") })
             ]
           }
         ),
-        /* @__PURE__ */ e("button", { type: "button", className: "fl-btn sm ghost", onClick: m, title: g("Close panel (Esc)"), children: /* @__PURE__ */ e(ct, { size: 15 }) })
+        /* @__PURE__ */ e("button", { type: "button", className: "fl-btn sm ghost", onClick: g, title: i("Close panel (Esc)"), children: /* @__PURE__ */ e(ct, { size: 15 }) })
       ] })
     ] }),
-    x === "overview" && /* @__PURE__ */ n("div", { className: "stack", style: { marginTop: 14, gap: 12 }, children: [
+    A === "overview" && /* @__PURE__ */ n("div", { className: "stack", style: { marginTop: 14, gap: 12 }, children: [
       /* @__PURE__ */ n("div", { className: "pl-row", style: { gap: 16, flexWrap: "wrap" }, children: [
         /* @__PURE__ */ n("div", { className: "fl-links-row", children: [
-          /* @__PURE__ */ e("span", { className: "pl-muted", children: g("Waits for:") }),
-          t.depends_on.length > 0 ? t.depends_on.map((i) => {
-            var T;
+          /* @__PURE__ */ e("span", { className: "pl-muted", children: i("Waits for:") }),
+          t.depends_on.length > 0 ? t.depends_on.map((u) => {
+            var C;
             return /* @__PURE__ */ n(
               "button",
               {
                 type: "button",
                 className: "fl-link-pill up",
-                onClick: () => v(i),
+                onClick: () => y(u),
                 children: [
                   /* @__PURE__ */ n("span", { children: [
                     "← №",
-                    i
+                    u
                   ] }),
-                  /* @__PURE__ */ e("span", { children: ((T = a.get(i)) == null ? void 0 : T.title) ?? i })
+                  /* @__PURE__ */ e("span", { children: ((C = a.get(u)) == null ? void 0 : C.title) ?? u })
                 ]
               },
-              i
+              u
             );
-          }) : /* @__PURE__ */ e("span", { className: "pl-muted", children: g("nothing (starts in stage 1)") })
+          }) : /* @__PURE__ */ e("span", { className: "pl-muted", children: i("nothing (starts in stage 1)") })
         ] }),
         /* @__PURE__ */ n("div", { className: "fl-links-row", children: [
-          /* @__PURE__ */ e("span", { className: "pl-muted", children: g("Unlocks:") }),
-          o.size > 0 ? [...o].map((i) => {
-            var T;
+          /* @__PURE__ */ e("span", { className: "pl-muted", children: i("Unlocks:") }),
+          o.size > 0 ? [...o].map((u) => {
+            var C;
             return /* @__PURE__ */ n(
               "button",
               {
                 type: "button",
                 className: "fl-link-pill down",
-                onClick: () => v(i),
+                onClick: () => y(u),
                 children: [
                   /* @__PURE__ */ n("span", { children: [
                     "→ №",
-                    i
+                    u
                   ] }),
-                  /* @__PURE__ */ e("span", { children: ((T = a.get(i)) == null ? void 0 : T.title) ?? i })
+                  /* @__PURE__ */ e("span", { children: ((C = a.get(u)) == null ? void 0 : C.title) ?? u })
                 ]
               },
-              i
+              u
             );
-          }) : /* @__PURE__ */ e("span", { className: "pl-muted", children: g("final step of the branch") })
+          }) : /* @__PURE__ */ e("span", { className: "pl-muted", children: i("final step of the branch") })
         ] })
       ] }),
       t.description && /* @__PURE__ */ n("div", { className: "fl-box", children: [
-        /* @__PURE__ */ e("div", { className: "eyebrow", style: { marginBottom: 5 }, children: g("Step task") }),
+        /* @__PURE__ */ e("div", { className: "eyebrow", style: { marginBottom: 5 }, children: i("Step task") }),
         /* @__PURE__ */ e("div", { className: "fl-desc", children: t.description })
       ] }),
       t.check && /* @__PURE__ */ n("div", { className: "fl-box check-box", children: [
-        /* @__PURE__ */ e("div", { className: "eyebrow", style: { marginBottom: 4 }, children: g("Acceptance criterion") }),
+        /* @__PURE__ */ e("div", { className: "eyebrow", style: { marginBottom: 4 }, children: i("Acceptance criterion") }),
         /* @__PURE__ */ e("div", { style: { color: "var(--fl-text-strong)" }, children: t.check })
       ] }),
       t.note && /* @__PURE__ */ n(
@@ -1882,153 +1899,183 @@ function vn({
             color: "var(--fl-text-strong)"
           },
           children: [
-            /* @__PURE__ */ e(Ue, { size: 16, style: { color: "var(--fl-warn)", flexShrink: 0, marginTop: 2 } }),
+            /* @__PURE__ */ e(Ee, { size: 16, style: { color: "var(--fl-warn)", flexShrink: 0, marginTop: 2 } }),
             /* @__PURE__ */ n("div", { style: { flex: 1 }, children: [
-              /* @__PURE__ */ e("b", { style: { display: "block", marginBottom: 2 }, children: g("The session needs attention") }),
+              /* @__PURE__ */ e("b", { style: { display: "block", marginBottom: 2 }, children: i("The session needs attention") }),
               /* @__PURE__ */ e("span", { children: t.note })
             ] }),
-            b && /* @__PURE__ */ e(
+            x && /* @__PURE__ */ e(
               "button",
               {
                 type: "button",
                 className: "fl-btn sm subtle",
-                onClick: () => k("session"),
-                children: g("Open session")
+                onClick: () => B("session"),
+                children: i("Open session")
               }
             )
           ]
         }
       ),
-      t.error && /* @__PURE__ */ n("div", { className: "fl-alert", style: { marginTop: 0 }, children: [
-        /* @__PURE__ */ e(Ue, { size: 16, style: { flexShrink: 0, marginTop: 2 } }),
+      t.status === "review" && /* @__PURE__ */ n("div", { className: "fl-alert", style: { marginTop: 0 }, children: [
+        /* @__PURE__ */ e(Ee, { size: 16, style: { flexShrink: 0, marginTop: 2 } }),
+        /* @__PURE__ */ n("div", { style: { flex: 1 }, children: [
+          /* @__PURE__ */ e("b", { style: { display: "block", marginBottom: 2 }, children: i("Waiting for your check") }),
+          /* @__PURE__ */ e("span", { children: i("The reviewer could not check this step. Check the report yourself, then confirm it or check again. Nothing runs again by itself.") }),
+          t.error && /* @__PURE__ */ e("div", { className: "pl-muted", style: { marginTop: 6, overflowWrap: "anywhere" }, children: t.error }),
+          /* @__PURE__ */ n("div", { className: "pl-row", style: { gap: 8, marginTop: 10, flexWrap: "wrap" }, children: [
+            /* @__PURE__ */ e(
+              "button",
+              {
+                type: "button",
+                className: "fl-btn sm primary",
+                disabled: r.busy,
+                onClick: () => void D(t.id),
+                children: i("Confirm: the step is done")
+              }
+            ),
+            /* @__PURE__ */ e(
+              "button",
+              {
+                type: "button",
+                className: "fl-btn sm subtle",
+                disabled: r.busy,
+                onClick: () => void E(t.id),
+                children: i("Check again")
+              }
+            )
+          ] })
+        ] })
+      ] }),
+      t.error && t.status !== "review" && /* @__PURE__ */ n("div", { className: "fl-alert", style: { marginTop: 0 }, children: [
+        /* @__PURE__ */ e(Ee, { size: 16, style: { flexShrink: 0, marginTop: 2 } }),
         /* @__PURE__ */ n("div", { children: [
-          /* @__PURE__ */ e("b", { style: { display: "block", marginBottom: 2 }, children: g("Execution error") }),
+          /* @__PURE__ */ e("b", { style: { display: "block", marginBottom: 2 }, children: i("Execution error") }),
           /* @__PURE__ */ e("span", { children: t.error })
         ] })
       ] }),
       t.result ? /* @__PURE__ */ n("div", { children: [
         /* @__PURE__ */ n("div", { className: "pl-row spread", style: { marginBottom: 8 }, children: [
-          /* @__PURE__ */ e("span", { className: "eyebrow", children: g("Agent report") }),
+          /* @__PURE__ */ e("span", { className: "eyebrow", children: i("Agent report") }),
           /* @__PURE__ */ n("div", { className: "pl-row", style: { gap: 6 }, children: [
-            /* @__PURE__ */ n("button", { type: "button", className: "fl-btn sm subtle", onClick: I, children: [
-              F ? /* @__PURE__ */ e(Ot, { size: 13 }) : /* @__PURE__ */ e(At, { size: 13 }),
-              /* @__PURE__ */ e("span", { children: g(F ? "Copied" : "Copy") })
+            /* @__PURE__ */ n("button", { type: "button", className: "fl-btn sm subtle", onClick: v, children: [
+              M ? /* @__PURE__ */ e(Ot, { size: 13 }) : /* @__PURE__ */ e(At, { size: 13 }),
+              /* @__PURE__ */ e("span", { children: i(M ? "Copied" : "Copy") })
             ] }),
             /* @__PURE__ */ n(
               "button",
               {
                 type: "button",
                 className: "fl-btn sm subtle",
-                onClick: () => U(!0),
+                onClick: () => ne(!0),
                 children: [
                   /* @__PURE__ */ e(mt, { size: 13 }),
-                  /* @__PURE__ */ e("span", { children: g("Wide view") })
+                  /* @__PURE__ */ e("span", { children: i("Wide view") })
                 ]
               }
             )
           ] })
         ] }),
-        /* @__PURE__ */ e("div", { className: "fl-md-wrap", children: /* @__PURE__ */ e(Ke, { content: t.result }) })
-      ] }) : !t.error && /* @__PURE__ */ e("div", { className: "pl-muted", style: { padding: "6px 2px" }, children: g(s ? "The step is running now. Open the «Session ●» tab to watch the progress in real time." : "The report is still empty: the step has not run yet.") })
+        /* @__PURE__ */ e("div", { className: "fl-md-wrap", children: /* @__PURE__ */ e(Me, { content: t.result }) })
+      ] }) : !t.error && /* @__PURE__ */ e("div", { className: "pl-muted", style: { padding: "6px 2px" }, children: i(k ? "The step is running now. Open the «Session ●» tab to watch the progress in real time." : "The report is still empty: the step has not run yet.") })
     ] }),
-    x === "session" && b && /* @__PURE__ */ n("div", { className: "stack", style: { marginTop: 14, gap: 10 }, children: [
+    A === "session" && x && /* @__PURE__ */ n("div", { className: "stack", style: { marginTop: 14, gap: 10 }, children: [
       /* @__PURE__ */ n("div", { className: "pl-row spread", children: [
         /* @__PURE__ */ n("div", { className: "pl-row", style: { gap: 6 }, children: [
           /* @__PURE__ */ n("span", { className: "pl-muted", children: [
-            g("Session"),
+            i("Session"),
             ":"
           ] }),
-          _.map((i, T) => /* @__PURE__ */ e(
+          b.map((u, C) => /* @__PURE__ */ e(
             "button",
             {
               type: "button",
-              className: `fl-filter-chip${A === i ? " on" : ""}`,
-              onClick: () => V(i),
-              children: _.length > 1 ? g("Attempt {n}", { n: T + 1 }) : i
+              className: `fl-filter-chip${z === u ? " on" : ""}`,
+              onClick: () => I(u),
+              children: b.length > 1 ? i("Attempt {n}", { n: C + 1 }) : u
             },
-            i
+            u
           ))
         ] }),
-        A && /* @__PURE__ */ n(
+        z && /* @__PURE__ */ n(
           "button",
           {
             type: "button",
             className: "fl-btn sm subtle",
-            onClick: () => D(A),
+            onClick: () => P(z),
             children: [
               /* @__PURE__ */ e(mt, { size: 13 }),
-              /* @__PURE__ */ e("span", { children: g("Open in the Chats section") })
+              /* @__PURE__ */ e("span", { children: i("Open in the Chats section") })
             ]
           }
         )
       ] }),
-      !s && /* @__PURE__ */ e("div", { className: "pl-muted", style: { fontSize: 12 }, children: g("Note: if «Temporary sessions» is enabled in the settings, the session is deleted automatically after the reply is received (the final report is kept in the «Overview» tab).") }),
-      A && /* @__PURE__ */ e("div", { className: "fl-embed-box", children: /* @__PURE__ */ e(kt, { slotKey: A, frameless: !0, startAtBottom: !0 }, A) })
+      !k && /* @__PURE__ */ e("div", { className: "pl-muted", style: { fontSize: 12 }, children: i("Note: if «Temporary sessions» is enabled in the settings, the session is deleted automatically after the reply is received (the final report is kept in the «Overview» tab).") }),
+      z && /* @__PURE__ */ e("div", { className: "fl-embed-box", children: /* @__PURE__ */ e(kt, { slotKey: z, frameless: !0, startAtBottom: !0 }, z) })
     ] }),
-    x === "edit" && h && /* @__PURE__ */ n("div", { className: "stack", style: { marginTop: 14, gap: 12 }, children: [
+    A === "edit" && f && /* @__PURE__ */ n("div", { className: "stack", style: { marginTop: 14, gap: 12 }, children: [
       /* @__PURE__ */ n("div", { children: [
-        /* @__PURE__ */ e("label", { className: "fl-label", style: { marginTop: 0 }, children: g("Step name") }),
+        /* @__PURE__ */ e("label", { className: "fl-label", style: { marginTop: 0 }, children: i("Step name") }),
         /* @__PURE__ */ e(
           "input",
           {
-            value: re,
-            onChange: (i) => se(i.target.value),
-            placeholder: g("Short, clear action")
+            value: K,
+            onChange: (u) => se(u.target.value),
+            placeholder: i("Short, clear action")
           }
         )
       ] }),
       /* @__PURE__ */ n("div", { children: [
-        /* @__PURE__ */ e("label", { className: "fl-label", style: { marginTop: 0 }, children: g("Detailed task for the agent") }),
+        /* @__PURE__ */ e("label", { className: "fl-label", style: { marginTop: 0 }, children: i("Detailed task for the agent") }),
         /* @__PURE__ */ e(
           "textarea",
           {
             rows: 5,
-            value: K,
-            onChange: (i) => ie(i.target.value),
-            placeholder: g("What exactly to do, and which files, services or commands to check")
+            value: Z,
+            onChange: (u) => ce(u.target.value),
+            placeholder: i("What exactly to do, and which files, services or commands to check")
           }
         )
       ] }),
       /* @__PURE__ */ n("div", { children: [
-        /* @__PURE__ */ e("label", { className: "fl-label", style: { marginTop: 0 }, children: g("Check criterion (Definition of Done)") }),
+        /* @__PURE__ */ e("label", { className: "fl-label", style: { marginTop: 0 }, children: i("Check criterion (Definition of Done)") }),
         /* @__PURE__ */ e(
           "textarea",
           {
             rows: 2,
-            value: Z,
-            onChange: (i) => de(i.target.value),
-            placeholder: g("How the agent and the reviewer will know the step is done well and without gaps")
+            value: ee,
+            onChange: (u) => W(u.target.value),
+            placeholder: i("How the agent and the reviewer will know the step is done well and without gaps")
           }
         )
       ] }),
       /* @__PURE__ */ n("div", { children: [
-        /* @__PURE__ */ e("label", { className: "fl-label", style: { marginTop: 0 }, children: g("Input dependencies (which steps the result is needed from)") }),
+        /* @__PURE__ */ e("label", { className: "fl-label", style: { marginTop: 0 }, children: i("Input dependencies (which steps the result is needed from)") }),
         /* @__PURE__ */ n("div", { className: "fl-deps-grid", children: [
-          r.steps.filter((i) => i.id !== t.id).map((i) => {
-            const T = ee.includes(i.id);
+          r.steps.filter((u) => u.id !== t.id).map((u) => {
+            const C = H.includes(u.id);
             return /* @__PURE__ */ n(
               "button",
               {
                 type: "button",
-                className: `fl-dep-tog${T ? " on" : ""}`,
-                onClick: () => G(i.id),
+                className: `fl-dep-tog${C ? " on" : ""}`,
+                onClick: () => $(u.id),
                 children: [
                   /* @__PURE__ */ n("span", { children: [
                     "№",
-                    i.id
+                    u.id
                   ] }),
-                  /* @__PURE__ */ e("span", { children: i.title })
+                  /* @__PURE__ */ e("span", { children: u.title })
                 ]
               },
-              i.id
+              u.id
             );
           }),
-          r.steps.length < 2 && /* @__PURE__ */ e("span", { className: "pl-muted", children: g("The plan has no other steps yet") })
+          r.steps.length < 2 && /* @__PURE__ */ e("span", { className: "pl-muted", children: i("The plan has no other steps yet") })
         ] })
       ] }),
       /* @__PURE__ */ n("label", { className: "pl-row", style: { cursor: "pointer", gap: 8 }, children: [
-        /* @__PURE__ */ e("input", { type: "checkbox", checked: H, onChange: (i) => le(i.target.checked) }),
-        /* @__PURE__ */ e("span", { children: g("trust: no permission prompts") })
+        /* @__PURE__ */ e("input", { type: "checkbox", checked: N, onChange: (u) => L(u.target.checked) }),
+        /* @__PURE__ */ e("span", { children: i("trust: no permission prompts") })
       ] }),
       /* @__PURE__ */ n("div", { className: "pl-row spread", style: { marginTop: 4, paddingTop: 12, borderTop: "1px solid var(--fl-border)" }, children: [
         /* @__PURE__ */ n("div", { className: "pl-row", children: [
@@ -2037,71 +2084,71 @@ function vn({
             {
               type: "button",
               className: "fl-btn primary",
-              disabled: !re.trim(),
+              disabled: !K.trim(),
               onClick: async () => {
                 await w(t.id, {
-                  title: re.trim(),
-                  description: K,
-                  check: Z,
-                  depends_on: ee,
-                  trust: H
-                }), k("overview");
+                  title: K.trim(),
+                  description: Z,
+                  check: ee,
+                  depends_on: H,
+                  trust: N
+                }), B("overview");
               },
-              children: g("Save changes")
+              children: i("Save changes")
             }
           ),
-          /* @__PURE__ */ e("button", { type: "button", className: "fl-btn ghost", onClick: () => k("overview"), children: g("Cancel") })
+          /* @__PURE__ */ e("button", { type: "button", className: "fl-btn ghost", onClick: () => B("overview"), children: i("Cancel") })
         ] }),
         /* @__PURE__ */ n(
           "button",
           {
             type: "button",
             className: "fl-btn pl-danger",
-            onClick: () => Q(!0),
+            onClick: () => G(!0),
             children: [
               /* @__PURE__ */ e(zt, { size: 14 }),
-              /* @__PURE__ */ e("span", { children: g("Delete step") })
+              /* @__PURE__ */ e("span", { children: i("Delete step") })
             ]
           }
         )
       ] })
     ] }),
     /* @__PURE__ */ e(
-      Se,
+      Ce,
       {
-        open: M,
-        onClose: () => U(!1),
+        open: Q,
+        onClose: () => ne(!1),
         title: `№${t.id} · ${t.title}`,
         maxWidth: 960,
-        footer: /* @__PURE__ */ n(ne, { children: [
-          /* @__PURE__ */ e(ue, { onClick: I, children: g(F ? "Copied" : "Copy Markdown") }),
-          /* @__PURE__ */ e(ue, { primary: !0, onClick: () => U(!1), children: g("Close") })
+        footer: /* @__PURE__ */ n(re, { children: [
+          /* @__PURE__ */ e(fe, { onClick: v, children: i(M ? "Copied" : "Copy Markdown") }),
+          /* @__PURE__ */ e(fe, { primary: !0, onClick: () => ne(!1), children: i("Close") })
         ] }),
-        children: /* @__PURE__ */ e("div", { className: "fl-portal fl-md-wrap expanded", style: { border: "none", padding: "4px 2px" }, children: /* @__PURE__ */ e(Ke, { content: t.result }) })
+        children: /* @__PURE__ */ e("div", { className: "fl-portal fl-md-wrap expanded", style: { border: "none", padding: "4px 2px" }, children: /* @__PURE__ */ e(Me, { content: t.result }) })
       }
     ),
     /* @__PURE__ */ e(
-      Se,
+      Ce,
       {
-        open: Y,
-        onClose: () => Q(!1),
-        title: g("Delete step №{id}?", { id: t.id }),
+        open: X,
+        onClose: () => G(!1),
+        title: i("Delete step №{id}?", { id: t.id }),
         maxWidth: 440,
-        footer: /* @__PURE__ */ n(ne, { children: [
-          /* @__PURE__ */ e(ue, { onClick: () => Q(!1), children: g("Cancel") }),
+        footer: /* @__PURE__ */ n(re, { children: [
+          /* @__PURE__ */ e(fe, { onClick: () => G(!1), children: i("Cancel") }),
           /* @__PURE__ */ e(
-            ue,
+            fe,
             {
               danger: !0,
               onClick: async () => {
-                Q(!1), await u(t.id);
+                G(!1), await m(t.id);
               },
-              children: g("Delete step")
+              children: i("Delete step")
             }
           )
         ] }),
         children: /* @__PURE__ */ n("p", { style: { margin: 0, fontSize: 13.5, lineHeight: 1.55 }, children: [
-          g("Step"),
+          i("Step"),
           " ",
           /* @__PURE__ */ n("b", { children: [
             "«",
@@ -2109,40 +2156,40 @@ function vn({
             "»"
           ] }),
           " ",
-          g("will be removed from the plan, and links to it in the dependencies of other steps will be cleared automatically.")
+          i("will be removed from the plan, and links to it in the dependencies of other steps will be cleared automatically.")
         ] })
       }
     ),
     /* @__PURE__ */ e(
-      Se,
+      Ce,
       {
-        open: X,
-        onClose: () => J(!1),
-        title: g("Restart from step №{id}?", { id: t.id }),
+        open: oe,
+        onClose: () => ae(!1),
+        title: i("Restart from step №{id}?", { id: t.id }),
         maxWidth: 480,
-        footer: /* @__PURE__ */ n(ne, { children: [
-          /* @__PURE__ */ e(ue, { onClick: () => J(!1), children: g("Cancel") }),
+        footer: /* @__PURE__ */ n(re, { children: [
+          /* @__PURE__ */ e(fe, { onClick: () => ae(!1), children: i("Cancel") }),
           /* @__PURE__ */ e(
-            ue,
+            fe,
             {
               primary: !0,
               onClick: async () => {
-                J(!1), await P(t.id);
+                ae(!1), await T(t.id);
               },
-              children: g("Reset and run")
+              children: i("Reset and run")
             }
           )
         ] }),
         children: /* @__PURE__ */ n("div", { className: "fl-portal", style: { fontSize: 13.5, lineHeight: 1.55 }, children: [
-          /* @__PURE__ */ e("p", { style: { margin: "0 0 8px" }, children: g("The status of the next steps will be reset to «Pending», and the other completed steps keep their results:") }),
-          /* @__PURE__ */ e("div", { className: "pl-row", style: { gap: 6 }, children: N.map((i) => {
-            var T;
+          /* @__PURE__ */ e("p", { style: { margin: "0 0 8px" }, children: i("The status of the next steps will be reset to «Pending», and the other completed steps keep their results:") }),
+          /* @__PURE__ */ e("div", { className: "pl-row", style: { gap: 6 }, children: V.map((u) => {
+            var C;
             return /* @__PURE__ */ n("span", { className: "fl-pill", children: [
               "№",
-              i,
+              u,
               " · ",
-              ((T = a.get(i)) == null ? void 0 : T.title) ?? i
-            ] }, i);
+              ((C = a.get(u)) == null ? void 0 : C.title) ?? u
+            ] }, u);
           }) })
         ] })
       }
@@ -3148,99 +3195,99 @@ const yn = `
 }
 `;
 function xn() {
-  const r = _e(), t = cn(), a = Nt(), o = ot(), h = Ct(), d = St(), [p, v] = c("plans"), [m, w] = c("all"), [u, P] = c([]), [D, z] = c(""), [g, _] = c("all"), [y, b] = c(""), [s, x] = c(null), [k, A] = c(""), [V, F] = c(!1), [W, M] = c(!1), [U, Y] = c(!1), [Q, X] = c(null), [J, re] = c(!1), [se, K] = c(!1), [ie, Z] = c(!1), [de, ee] = c(!1), [E, H] = c({ title: "", request: "", project: "", use_obsidian: !0, max_credits: 0 }), le = dt(null), N = Te(async () => {
+  const r = Pe(), t = cn(), a = Nt(), o = ot(), f = Ct(), d = St(), [h, y] = c("plans"), [g, w] = c("all"), [m, T] = c([]), [D, E] = c(""), [P, _] = c("all"), [i, b] = c(""), [s, x] = c(null), [k, A] = c(""), [B, z] = c(!1), [I, M] = c(!1), [U, Q] = c(!1), [ne, X] = c(null), [G, oe] = c(!1), [ae, K] = c(!1), [se, Z] = c(!1), [ce, ee] = c(!1), [W, H] = c({ title: "", request: "", project: "", use_obsidian: !0, max_credits: 0 }), ie = dt(null), N = Se(async () => {
     try {
-      const l = await a.get(`${ae}/plans`);
-      P(l.plans);
-    } catch (l) {
-      o(String(l), { type: "error" });
+      const p = await a.get(`${te}/plans`);
+      T(p.plans);
+    } catch (p) {
+      o(String(p), { type: "error" });
     }
-  }, [a, o]), I = Te(
-    async (l) => {
-      if (!l) {
+  }, [a, o]), L = Se(
+    async (p) => {
+      if (!p) {
         x(null);
         return;
       }
       try {
-        x(await a.get(`${ae}/plans/${l}`));
-      } catch (R) {
-        o(String(R), { type: "error" });
+        x(await a.get(`${te}/plans/${p}`));
+      } catch (j) {
+        o(String(j), { type: "error" });
       }
     },
     [a, o]
   );
-  L(() => {
+  F(() => {
     N();
-  }, [N]), L(() => {
-    !y && !W && u.length > 0 && b(u[0].id);
-  }, [u, y, W]), L(() => {
-    I(y);
-  }, [y, I]), L(() => {
-    A(""), F(!1);
-  }, [y]), L(() => {
+  }, [N]), F(() => {
+    !i && !I && m.length > 0 && b(m[0].id);
+  }, [m, i, I]), F(() => {
+    L(i);
+  }, [i, L]), F(() => {
+    A(""), z(!1);
+  }, [i]), F(() => {
     if (!k) return;
-    const l = (R) => {
-      R.key === "Escape" && A("");
+    const p = (j) => {
+      j.key === "Escape" && A("");
     };
-    return window.addEventListener("keydown", l), () => window.removeEventListener("keydown", l);
+    return window.addEventListener("keydown", p), () => window.removeEventListener("keydown", p);
   }, [k]);
-  const G = xe(
-    () => u.filter((l) => we.includes(l.status)).length,
-    [u]
+  const V = ye(
+    () => m.filter((p) => xe.includes(p.status)).length,
+    [m]
   );
-  L(() => {
+  F(() => {
     try {
-      d(G);
+      d(V);
     } catch {
     }
-  }, [G, d]);
-  const i = G > 0 || !!(s != null && s.busy) || we.includes((s == null ? void 0 : s.status) ?? "");
-  L(() => {
-    if (!i) return;
-    const l = setInterval(() => {
-      N(), y && I(y);
+  }, [V, d]);
+  const v = V > 0 || !!(s != null && s.busy) || xe.includes((s == null ? void 0 : s.status) ?? "");
+  F(() => {
+    if (!v) return;
+    const p = setInterval(() => {
+      N(), i && L(i);
     }, 2200);
-    return () => clearInterval(l);
-  }, [i, y, I, N]), L(() => {
-    p === "settings" && a.get(`${ae}/settings`).then(X).catch((l) => o(String(l), { type: "error" }));
-  }, [p, a, o]);
-  const T = async (l, R) => {
+    return () => clearInterval(p);
+  }, [v, i, L, N]), F(() => {
+    h === "settings" && a.get(`${te}/settings`).then(X).catch((p) => o(String(p), { type: "error" }));
+  }, [h, a, o]);
+  const $ = async (p, j) => {
     try {
-      await l(), R && o(R, { type: "success" }), await N(), y && await I(y);
-    } catch (B) {
-      o(String(B), { type: "error" }), y && await I(y);
+      await p(), j && o(j, { type: "success" }), await N(), i && await L(i);
+    } catch (l) {
+      o(String(l), { type: "error" }), i && await L(i);
     }
-  }, C = xe(() => {
-    const l = /* @__PURE__ */ new Set();
-    for (const R of u)
-      if (R.project && !l.has(R.project) && l.add(R.project), l.size >= 5) break;
-    return [...l];
-  }, [u]), $ = xe(() => {
-    const l = D.trim().toLowerCase();
-    return u.filter((R) => !(g === "active" && !we.includes(R.status) || g === "done" && R.status !== "done" || g === "issues" && !bt.includes(R.status) || l && !R.title.toLowerCase().includes(l) && !(R.project ?? "").toLowerCase().includes(l)));
-  }, [u, D, g]), te = (l) => {
-    A(l), l && requestAnimationFrame(() => {
-      var R;
-      (R = le.current) == null || R.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, u = ye(() => {
+    const p = /* @__PURE__ */ new Set();
+    for (const j of m)
+      if (j.project && !p.has(j.project) && p.add(j.project), p.size >= 5) break;
+    return [...p];
+  }, [m]), C = ye(() => {
+    const p = D.trim().toLowerCase();
+    return m.filter((j) => !(P === "active" && !xe.includes(j.status) || P === "done" && j.status !== "done" || P === "issues" && !bt.includes(j.status) || p && !j.title.toLowerCase().includes(p) && !(j.project ?? "").toLowerCase().includes(p)));
+  }, [m, D, P]), J = (p) => {
+    A(p), p && requestAnimationFrame(() => {
+      var j;
+      (j = ie.current) == null || j.scrollIntoView({ behavior: "smooth", block: "nearest" });
     });
-  }, S = async (l, R) => {
-    Y(!0);
+  }, S = async (p, j) => {
+    Q(!0);
     try {
-      const B = await a.post(`${ae}/plans`, l);
-      R ? (await a.post(`${ae}/plans/${B.id}/plan`), o(r("Plan created, planner started"), { type: "success" })) : o(r("Draft created"), { type: "success" }), M(!1), b(B.id), await N(), await I(B.id);
-    } catch (B) {
-      o(String(B), { type: "error" });
+      const l = await a.post(`${te}/plans`, p);
+      j ? (await a.post(`${te}/plans/${l.id}/plan`), o(r("Plan created, planner started"), { type: "success" })) : o(r("Draft created"), { type: "success" }), M(!1), b(l.id), await N(), await L(l.id);
+    } catch (l) {
+      o(String(l), { type: "error" });
     } finally {
-      Y(!1);
+      Q(!1);
     }
-  }, ce = async () => {
+  }, pe = async () => {
     if (!s) return;
-    const l = new Set(s.steps.map((f) => f.id));
-    let R = s.steps.length + 1;
-    for (; l.has(`s${R}`); ) R++;
-    const B = `s${R}`, be = {
-      id: B,
-      title: r("New step {n}", { n: R }),
+    const p = new Set(s.steps.map((ke) => ke.id));
+    let j = s.steps.length + 1;
+    for (; p.has(`s${j}`); ) j++;
+    const l = `s${j}`, Y = {
+      id: l,
+      title: r("New step {n}", { n: j }),
       description: "",
       check: "",
       depends_on: [],
@@ -3252,41 +3299,45 @@ function xn() {
       slot_keys: [],
       trust: !0
     };
-    await T(async () => {
-      await a.put(`${ae}/plans/${s.id}`, {
+    await $(async () => {
+      await a.put(`${te}/plans/${s.id}`, {
         version: s.version,
-        steps: [...s.steps, be]
-      }), F(!0), A(B);
+        steps: [...s.steps, Y]
+      }), z(!0), A(l);
     }, r("Step added"));
-  }, ge = async (l, R) => {
-    s && await T(async () => {
-      const B = s.steps.map((be) => be.id === l ? { ...be, ...R } : be);
-      await a.put(`${ae}/plans/${s.id}`, {
-        version: s.version,
-        steps: B
-      });
-    }, r("Step saved"));
-  }, ve = async (l) => {
-    s && await T(async () => {
-      const R = s.steps.filter((B) => B.id !== l).map((B) => ({ ...B, depends_on: B.depends_on.filter((be) => be !== l) }));
-      await a.put(`${ae}/plans/${s.id}`, {
-        version: s.version,
-        steps: R
-      }), A("");
-    }, r("Step deleted"));
-  }, q = async (l) => {
-    s && await T(async () => {
-      await a.post(`${ae}/plans/${s.id}/steps/${l}/retry`);
-    }, r("Pipeline restarted from the selected step"));
-  }, ye = async () => {
-    s && await T(async () => {
-      const l = s.steps.map((R) => ({ ...R, status: "pending", error: "" }));
-      await a.put(`${ae}/plans/${s.id}`, {
+  }, ge = async (p, j) => {
+    s && await $(async () => {
+      const l = s.steps.map((Y) => Y.id === p ? { ...Y, ...j } : Y);
+      await a.put(`${te}/plans/${s.id}`, {
         version: s.version,
         steps: l
-      }), await a.post(`${ae}/plans/${s.id}/run`);
+      });
+    }, r("Step saved"));
+  }, be = async (p) => {
+    s && await $(async () => {
+      const j = s.steps.filter((l) => l.id !== p).map((l) => ({ ...l, depends_on: l.depends_on.filter((Y) => Y !== p) }));
+      await a.put(`${te}/plans/${s.id}`, {
+        version: s.version,
+        steps: j
+      }), A("");
+    }, r("Step deleted"));
+  }, q = async (p) => {
+    s && await $(async () => {
+      await a.post(`${te}/plans/${s.id}/steps/${p}/retry`);
+    }, r("Pipeline restarted from the selected step"));
+  }, ve = async (p) => {
+    s && await $(() => a.post(`${te}/plans/${s.id}/steps/${p}/confirm`), r("Step confirmed"));
+  }, Oe = async (p) => {
+    s && await $(() => a.post(`${te}/plans/${s.id}/steps/${p}/recheck`), r("Check again started"));
+  }, Je = async () => {
+    s && await $(async () => {
+      const p = s.steps.map((j) => ({ ...j, status: "pending", error: "" }));
+      await a.put(`${te}/plans/${s.id}`, {
+        version: s.version,
+        steps: p
+      }), await a.post(`${te}/plans/${s.id}/run`);
     }, r("Pipeline restarted"));
-  }, Ae = () => {
+  }, Ge = () => {
     s && (H({
       title: s.title,
       request: s.request,
@@ -3295,34 +3346,34 @@ function xn() {
       max_credits: s.max_credits
     }), ee(!0));
   }, Ve = async () => {
-    !s || !E.title.trim() || await T(async () => {
-      await a.put(`${ae}/plans/${s.id}`, {
+    !s || !W.title.trim() || await $(async () => {
+      await a.put(`${te}/plans/${s.id}`, {
         version: s.version,
-        title: E.title.trim(),
-        request: E.request,
-        project: E.project,
-        use_obsidian: E.use_obsidian,
-        max_credits: E.max_credits
+        title: W.title.trim(),
+        request: W.request,
+        project: W.project,
+        use_obsidian: W.use_obsidian,
+        max_credits: W.max_credits
       }), ee(!1);
     }, r("Plan description updated"));
-  }, ze = !!s && !s.busy && !we.includes(s.status), Ye = xe(() => {
-    const l = /* @__PURE__ */ new Map();
-    for (const R of (s == null ? void 0 : s.steps) ?? []) {
-      const B = R.stage ?? 1;
-      l.set(B, [...l.get(B) ?? [], R]);
+  }, Ae = !!s && !s.busy && !xe.includes(s.status), Ye = ye(() => {
+    const p = /* @__PURE__ */ new Map();
+    for (const j of (s == null ? void 0 : s.steps) ?? []) {
+      const l = j.stage ?? 1;
+      p.set(l, [...p.get(l) ?? [], j]);
     }
-    return [...l.entries()].sort((R, B) => R[0] - B[0]);
-  }, [s]), Be = xe(
-    () => new Map(((s == null ? void 0 : s.steps) ?? []).map((l) => [l.id, l])),
+    return [...p.entries()].sort((j, l) => j[0] - l[0]);
+  }, [s]), Fe = ye(
+    () => new Map(((s == null ? void 0 : s.steps) ?? []).map((p) => [p.id, p])),
     [s]
-  ), ke = k ? Be.get(k) : void 0, Qe = xe(() => new Set((ke == null ? void 0 : ke.depends_on) ?? []), [ke]), me = xe(
+  ), he = k ? Fe.get(k) : void 0, Be = ye(() => new Set((he == null ? void 0 : he.depends_on) ?? []), [he]), _e = ye(
     () => new Set(
-      ((s == null ? void 0 : s.steps) ?? []).filter((l) => k && l.depends_on.includes(k)).map((l) => l.id)
+      ((s == null ? void 0 : s.steps) ?? []).filter((p) => k && p.depends_on.includes(k)).map((p) => p.id)
     ),
     [s, k]
-  ), Ee = (s == null ? void 0 : s.steps.filter((l) => l.status === "done").length) ?? 0, De = (s == null ? void 0 : s.steps.filter((l) => we.includes(l.status)).length) ?? 0, Me = () => {
-    var l;
-    s != null && s.results_dir && ((l = navigator.clipboard) == null || l.writeText(s.results_dir), re(!0), o(r("Results path copied"), { type: "success" }), setTimeout(() => re(!1), 1800));
+  ), ze = (s == null ? void 0 : s.steps.filter((p) => p.status === "done").length) ?? 0, le = (s == null ? void 0 : s.steps.filter((p) => xe.includes(p.status)).length) ?? 0, Qe = () => {
+    var p;
+    s != null && s.results_dir && ((p = navigator.clipboard) == null || p.writeText(s.results_dir), oe(!0), o(r("Results path copied"), { type: "success" }), setTimeout(() => oe(!1), 1800));
   };
   return /* @__PURE__ */ n("div", { className: "fl", children: [
     /* @__PURE__ */ e("style", { children: yn }),
@@ -3331,9 +3382,9 @@ function xn() {
         "button",
         {
           type: "button",
-          className: `fl-btn icon-only subtle${p === "settings" ? " on" : ""}`,
-          title: r(p === "settings" ? "Back to plans" : "Settings and prompts"),
-          onClick: () => v(p === "settings" ? "plans" : "settings"),
+          className: `fl-btn icon-only subtle${h === "settings" ? " on" : ""}`,
+          title: r(h === "settings" ? "Back to plans" : "Settings and prompts"),
+          onClick: () => y(h === "settings" ? "plans" : "settings"),
           children: /* @__PURE__ */ e(Dt, { size: 15 })
         }
       ) }),
@@ -3344,15 +3395,15 @@ function xn() {
           className: "fl-btn primary",
           style: { width: "100%", padding: "9px 12px" },
           onClick: () => {
-            M(!0), b(""), v("plans");
+            M(!0), b(""), y("plans");
           },
           children: [
-            /* @__PURE__ */ e(Ie, { size: 16 }),
+            /* @__PURE__ */ e(We, { size: 16 }),
             /* @__PURE__ */ e("span", { children: r("New plan") })
           ]
         }
       ),
-      p === "settings" ? /* @__PURE__ */ n("div", { className: "stack", style: { gap: 6, marginTop: 4 }, children: [
+      h === "settings" ? /* @__PURE__ */ n("div", { className: "stack", style: { gap: 6, marginTop: 4 }, children: [
         /* @__PURE__ */ e("div", { className: "eyebrow", style: { padding: "0 4px 2px" }, children: r("Settings sections") }),
         [
           ["all", r("All sections")],
@@ -3360,17 +3411,17 @@ function xn() {
           ["planner", r("Planner prompt")],
           ["step", r("Step prompt")],
           ["analysis", r("Analysis prompt")]
-        ].map(([l, R]) => /* @__PURE__ */ e(
+        ].map(([p, j]) => /* @__PURE__ */ e(
           "div",
           {
-            className: `fl-plan-item${m === l ? " sel" : ""}`,
-            onClick: () => w(l),
+            className: `fl-plan-item${g === p ? " sel" : ""}`,
+            onClick: () => w(p),
             children: /* @__PURE__ */ n("div", { className: "pl-row spread", children: [
-              /* @__PURE__ */ e("span", { style: { fontWeight: 550, color: "var(--fl-text-strong)" }, children: R }),
-              l !== "all" && l !== "execution" && Q && !Q.prompts[l].default && /* @__PURE__ */ e("span", { className: "fl-chip", style: { color: "var(--fl-accent)" }, children: r("changed") })
+              /* @__PURE__ */ e("span", { style: { fontWeight: 550, color: "var(--fl-text-strong)" }, children: j }),
+              p !== "all" && p !== "execution" && ne && !ne.prompts[p].default && /* @__PURE__ */ e("span", { className: "fl-chip", style: { color: "var(--fl-accent)" }, children: r("changed") })
             ] })
           },
-          l
+          p
         )),
         /* @__PURE__ */ e(
           "button",
@@ -3378,19 +3429,19 @@ function xn() {
             type: "button",
             className: "fl-btn subtle",
             style: { marginTop: 8, width: "100%" },
-            onClick: () => v("plans"),
+            onClick: () => y("plans"),
             children: r("← Back to plans")
           }
         )
-      ] }) : /* @__PURE__ */ n(ne, { children: [
-        u.length > 0 && /* @__PURE__ */ n(ne, { children: [
+      ] }) : /* @__PURE__ */ n(re, { children: [
+        m.length > 0 && /* @__PURE__ */ n(re, { children: [
           /* @__PURE__ */ n("div", { className: "fl-search", children: [
             /* @__PURE__ */ e(tn, { size: 14, className: "ic" }),
             /* @__PURE__ */ e(
               "input",
               {
                 value: D,
-                onChange: (l) => z(l.target.value),
+                onChange: (p) => E(p.target.value),
                 placeholder: r("Search plan or folder…")
               }
             ),
@@ -3399,61 +3450,61 @@ function xn() {
               {
                 type: "button",
                 className: "fl-btn fl-search-clear",
-                onClick: () => z(""),
+                onClick: () => E(""),
                 title: r("Clear search"),
                 children: /* @__PURE__ */ e(ct, { size: 13 })
               }
             )
           ] }),
           /* @__PURE__ */ e("div", { className: "fl-filters", children: [
-            ["all", r("All"), u.length],
-            ["active", r("In progress"), G],
-            ["done", r("Finished"), u.filter((l) => l.status === "done").length],
+            ["all", r("All"), m.length],
+            ["active", r("In progress"), V],
+            ["done", r("Finished"), m.filter((p) => p.status === "done").length],
             [
               "issues",
               r("Problems"),
-              u.filter((l) => bt.includes(l.status)).length
+              m.filter((p) => bt.includes(p.status)).length
             ]
-          ].map(([l, R, B]) => /* @__PURE__ */ n(
+          ].map(([p, j, l]) => /* @__PURE__ */ n(
             "button",
             {
               type: "button",
-              className: `fl-filter-chip${g === l ? " on" : ""}`,
-              onClick: () => _(l),
+              className: `fl-filter-chip${P === p ? " on" : ""}`,
+              onClick: () => _(p),
               children: [
-                /* @__PURE__ */ e("span", { children: R }),
-                B > 0 && /* @__PURE__ */ e("span", { className: "cnt", children: B })
+                /* @__PURE__ */ e("span", { children: j }),
+                l > 0 && /* @__PURE__ */ e("span", { className: "cnt", children: l })
               ]
             },
-            l
+            p
           )) })
         ] }),
         /* @__PURE__ */ n("div", { className: "fl-plan-list", children: [
-          u.length === 0 && /* @__PURE__ */ e("div", { className: "pl-muted", style: { padding: "12px 4px", textAlign: "center" }, children: r("No plans yet. Press «New plan» to create the first pipeline.") }),
-          u.length > 0 && $.length === 0 && /* @__PURE__ */ e("div", { className: "pl-muted", style: { padding: "12px 4px", textAlign: "center" }, children: r("Nothing matches the filter.") }),
-          $.map((l) => {
-            const R = l.steps_total ? Math.round(l.steps_done / l.steps_total * 100) : 0, B = $e(l.status);
+          m.length === 0 && /* @__PURE__ */ e("div", { className: "pl-muted", style: { padding: "12px 4px", textAlign: "center" }, children: r("No plans yet. Press «New plan» to create the first pipeline.") }),
+          m.length > 0 && C.length === 0 && /* @__PURE__ */ e("div", { className: "pl-muted", style: { padding: "12px 4px", textAlign: "center" }, children: r("Nothing matches the filter.") }),
+          C.map((p) => {
+            const j = p.steps_total ? Math.round(p.steps_done / p.steps_total * 100) : 0, l = je(p.status);
             return /* @__PURE__ */ n(
               "div",
               {
-                className: `fl-plan-item${!W && l.id === y ? " sel" : ""}`,
+                className: `fl-plan-item${!I && p.id === i ? " sel" : ""}`,
                 onClick: () => {
-                  M(!1), b(l.id);
+                  M(!1), b(p.id);
                 },
                 children: [
-                  /* @__PURE__ */ e("div", { className: "fl-plan-title", children: l.title }),
+                  /* @__PURE__ */ e("div", { className: "fl-plan-title", children: p.title }),
                   /* @__PURE__ */ n("div", { className: "fl-plan-sub", children: [
-                    /* @__PURE__ */ e("span", { className: "truncate", title: l.project || r("home folder"), children: l.project ? at(l.project, r("home folder")) : "~" }),
-                    /* @__PURE__ */ e("span", { children: pn(l.updated_at, r, t) })
+                    /* @__PURE__ */ e("span", { className: "truncate", title: p.project || r("home folder"), children: p.project ? at(p.project, r("home folder")) : "~" }),
+                    /* @__PURE__ */ e("span", { children: pn(p.updated_at, r, t) })
                   ] }),
                   /* @__PURE__ */ n("div", { className: "pl-row spread", style: { marginBottom: 7, gap: 6 }, children: [
-                    /* @__PURE__ */ e(He, { status: l.status }),
+                    /* @__PURE__ */ e(qe, { status: p.status }),
                     /* @__PURE__ */ n("span", { className: "pl-muted tabular", style: { fontSize: 11.5 }, children: [
-                      l.steps_done,
+                      p.steps_done,
                       "/",
-                      l.steps_total,
+                      p.steps_total,
                       " · ",
-                      Ce(l.credits),
+                      Ne(p.credits),
                       " ",
                       r("cr")
                     ] })
@@ -3463,42 +3514,42 @@ function xn() {
                     {
                       className: "fl-bar-seg",
                       style: {
-                        width: `${R}%`,
-                        background: B.color
+                        width: `${j}%`,
+                        background: l.color
                       }
                     }
                   ) })
                 ]
               },
-              l.id
+              p.id
             );
           })
         ] })
       ] })
     ] }),
     /* @__PURE__ */ e("main", { className: "fl-main", children: /* @__PURE__ */ n("div", { className: "fl-main-inner", children: [
-      p === "settings" && Q && /* @__PURE__ */ e(
+      h === "settings" && ne && /* @__PURE__ */ e(
         mn,
         {
           api: a,
-          cfg: Q,
-          activeSection: m,
+          cfg: ne,
+          activeSection: g,
           setCfg: X,
           notify: o
         }
       ),
-      p === "plans" && W && /* @__PURE__ */ e(
+      h === "plans" && I && /* @__PURE__ */ e(
         un,
         {
-          recentProjects: C,
+          recentProjects: u,
           submitting: U,
           onCreate: S,
           onCancel: () => {
-            M(!1), !y && u.length > 0 && b(u[0].id);
+            M(!1), !i && m.length > 0 && b(m[0].id);
           }
         }
       ),
-      p === "plans" && !W && !s && /* @__PURE__ */ n("div", { className: "fl-empty", children: [
+      h === "plans" && !I && !s && /* @__PURE__ */ n("div", { className: "fl-empty", children: [
         /* @__PURE__ */ e("div", { className: "fl-empty-icon", children: /* @__PURE__ */ e(nn, { size: 22 }) }),
         /* @__PURE__ */ e("b", { children: r("Pick a plan on the left or start a new pipeline") }),
         /* @__PURE__ */ e("div", { style: { maxWidth: 420 }, children: r("Flowline splits a complex task into independent stages, runs them in parallel in Kiro sessions and builds a verifiable report.") }),
@@ -3510,36 +3561,36 @@ function xn() {
             style: { marginTop: 6 },
             onClick: () => M(!0),
             children: [
-              /* @__PURE__ */ e(Ie, { size: 16 }),
+              /* @__PURE__ */ e(We, { size: 16 }),
               /* @__PURE__ */ e("span", { children: r("Create a new plan") })
             ]
           }
         )
       ] }),
-      p === "plans" && !W && s && /* @__PURE__ */ n(ne, { children: [
+      h === "plans" && !I && s && /* @__PURE__ */ n(re, { children: [
         /* @__PURE__ */ n(
           "section",
           {
             className: "fl-card hero-card",
             style: {
-              "--hero-accent": $e(s.status).color
+              "--hero-accent": je(s.status).color
             },
             children: [
               /* @__PURE__ */ n("div", { className: "fl-hero", children: [
                 /* @__PURE__ */ n("div", { style: { minWidth: 0 }, children: [
                   /* @__PURE__ */ n("div", { className: "pl-row", style: { gap: 8 }, children: [
-                    /* @__PURE__ */ e(He, { status: s.status }),
-                    De > 0 && /* @__PURE__ */ n("span", { className: "fl-lane-badge", children: [
+                    /* @__PURE__ */ e(qe, { status: s.status }),
+                    le > 0 && /* @__PURE__ */ n("span", { className: "fl-lane-badge", children: [
                       r("Active sessions:"),
                       " ",
-                      De
+                      le
                     ] }),
-                    ze && /* @__PURE__ */ n(
+                    Ae && /* @__PURE__ */ n(
                       "button",
                       {
                         type: "button",
                         className: "fl-btn sm ghost",
-                        onClick: Ae,
+                        onClick: Ge,
                         title: r("Edit the title, goal or project folder"),
                         children: [
                           /* @__PURE__ */ e($t, { size: 12 }),
@@ -3579,21 +3630,21 @@ function xn() {
                       ),
                       /* @__PURE__ */ e("span", { children: s.use_obsidian ? r("Obsidian connected") : r("No Obsidian") })
                     ] }),
-                    /* @__PURE__ */ e("span", { className: "fl-meta-tag tabular", children: /* @__PURE__ */ e("span", { children: r("Finished {done} of {total}", { done: Ee, total: s.steps.length }) }) })
+                    /* @__PURE__ */ e("span", { className: "fl-meta-tag tabular", children: /* @__PURE__ */ e("span", { children: r("Finished {done} of {total}", { done: ze, total: s.steps.length }) }) })
                   ] })
                 ] }),
                 /* @__PURE__ */ n("div", { className: "fl-stats", children: [
                   /* @__PURE__ */ n("div", { className: "fl-stat total", children: [
                     /* @__PURE__ */ e("span", { className: "pl-muted", children: r("Total cr.") }),
-                    /* @__PURE__ */ e("b", { children: Ce(s.credits.total) })
+                    /* @__PURE__ */ e("b", { children: Ne(s.credits.total) })
                   ] }),
                   /* @__PURE__ */ n("div", { className: "fl-stat", children: [
                     /* @__PURE__ */ e("span", { className: "pl-muted", children: r("Plan") }),
-                    /* @__PURE__ */ e("b", { children: Ce(s.credits.planning) })
+                    /* @__PURE__ */ e("b", { children: Ne(s.credits.planning) })
                   ] }),
                   /* @__PURE__ */ n("div", { className: "fl-stat", children: [
                     /* @__PURE__ */ e("span", { className: "pl-muted", children: r("Steps") }),
-                    /* @__PURE__ */ e("b", { children: Ce(s.credits.steps) })
+                    /* @__PURE__ */ e("b", { children: Ne(s.credits.steps) })
                   ] })
                 ] })
               ] }),
@@ -3603,20 +3654,20 @@ function xn() {
                   steps: s.steps,
                   large: !0,
                   focusId: k,
-                  onSelectStep: (l) => te(k === l ? "" : l)
+                  onSelectStep: (p) => J(k === p ? "" : p)
                 }
               ) }),
               s.error && /* @__PURE__ */ n("div", { className: "fl-alert", children: [
-                /* @__PURE__ */ e(Ue, { size: 16, style: { flexShrink: 0, marginTop: 1 } }),
+                /* @__PURE__ */ e(Ee, { size: 16, style: { flexShrink: 0, marginTop: 1 } }),
                 /* @__PURE__ */ e("span", { children: s.error })
               ] }),
               s.results_dir && s.steps.length > 0 && /* @__PURE__ */ n("div", { className: "fl-results-strip", children: [
                 /* @__PURE__ */ e(nt, { size: 14, style: { color: "var(--fl-muted)", flexShrink: 0 } }),
                 /* @__PURE__ */ e("span", { className: "pl-muted", children: r("Artifacts and report.md:") }),
                 /* @__PURE__ */ e("code", { children: s.results_dir }),
-                /* @__PURE__ */ n("button", { type: "button", className: "fl-btn sm subtle", onClick: Me, children: [
-                  J ? /* @__PURE__ */ e(Ot, { size: 12 }) : /* @__PURE__ */ e(At, { size: 12 }),
-                  /* @__PURE__ */ e("span", { children: r(J ? "Copied" : "Copy path") })
+                /* @__PURE__ */ n("button", { type: "button", className: "fl-btn sm subtle", onClick: Qe, children: [
+                  G ? /* @__PURE__ */ e(Ot, { size: 12 }) : /* @__PURE__ */ e(At, { size: 12 }),
+                  /* @__PURE__ */ e("span", { children: r(G ? "Copied" : "Copy path") })
                 ] })
               ] }),
               /* @__PURE__ */ n("div", { className: "fl-actions-bar", children: [
@@ -3625,8 +3676,8 @@ function xn() {
                   {
                     type: "button",
                     className: "fl-btn primary",
-                    onClick: () => T(
-                      () => a.post(`${ae}/plans/${s.id}/plan`),
+                    onClick: () => $(
+                      () => a.post(`${te}/plans/${s.id}/plan`),
                       r("Planner started")
                     ),
                     children: [
@@ -3635,13 +3686,13 @@ function xn() {
                     ]
                   }
                 ),
-                !s.busy && s.steps.length > 0 && s.status !== "done" && /* @__PURE__ */ n(
+                !s.busy && s.steps.length > 0 && s.status !== "done" && s.status !== "review" && /* @__PURE__ */ n(
                   "button",
                   {
                     type: "button",
                     className: "fl-btn primary",
-                    onClick: () => T(
-                      () => a.post(`${ae}/plans/${s.id}/run`),
+                    onClick: () => $(
+                      () => a.post(`${te}/plans/${s.id}/run`),
                       Xe.includes(s.status) ? r("Run resumed") : r("Pipeline started")
                     ),
                     children: [
@@ -3657,19 +3708,19 @@ function xn() {
                     className: "fl-btn subtle",
                     onClick: () => Z(!0),
                     children: [
-                      /* @__PURE__ */ e(qe, { size: 14 }),
+                      /* @__PURE__ */ e(Ke, { size: 14 }),
                       /* @__PURE__ */ e("span", { children: r("Run again") })
                     ]
                   }
                 ),
-                !s.busy && s.steps.length > 0 && Xe.includes(s.status) && Ee > 0 && /* @__PURE__ */ n(
+                !s.busy && s.steps.length > 0 && Xe.includes(s.status) && ze > 0 && /* @__PURE__ */ n(
                   "button",
                   {
                     type: "button",
                     className: "fl-btn subtle",
                     onClick: () => Z(!0),
                     children: [
-                      /* @__PURE__ */ e(qe, { size: 14 }),
+                      /* @__PURE__ */ e(Ke, { size: 14 }),
                       /* @__PURE__ */ e("span", { children: r("Restart from scratch") })
                     ]
                   }
@@ -3679,8 +3730,8 @@ function xn() {
                   {
                     type: "button",
                     className: "fl-btn subtle",
-                    onClick: () => T(
-                      () => a.post(`${ae}/plans/${s.id}/plan`),
+                    onClick: () => $(
+                      () => a.post(`${te}/plans/${s.id}/plan`),
                       r("Planner restarted")
                     ),
                     children: [
@@ -3694,8 +3745,8 @@ function xn() {
                   {
                     type: "button",
                     className: "fl-btn pl-danger",
-                    onClick: () => T(
-                      () => a.post(`${ae}/plans/${s.id}/cancel`),
+                    onClick: () => $(
+                      () => a.post(`${te}/plans/${s.id}/cancel`),
                       r("Pipeline stopped")
                     ),
                     children: [
@@ -3712,16 +3763,16 @@ function xn() {
                     title: r("Open a persistent chat session with the report.md path and the criteria of all steps"),
                     onClick: async () => {
                       try {
-                        const l = await a.post(
-                          `${ae}/plans/${s.id}/analyze`
+                        const p = await a.post(
+                          `${te}/plans/${s.id}/analyze`
                         );
-                        h(l.url);
-                      } catch (l) {
-                        o(String(l), { type: "error" });
+                        f(p.url);
+                      } catch (p) {
+                        o(String(p), { type: "error" });
                       }
                     },
                     children: [
-                      /* @__PURE__ */ e(Rt, { size: 14 }),
+                      /* @__PURE__ */ e(jt, { size: 14 }),
                       /* @__PURE__ */ e("span", { children: r("Analysis in chat") }),
                       /* @__PURE__ */ e(sn, { size: 13 })
                     ]
@@ -3751,57 +3802,59 @@ function xn() {
             steps: s.steps,
             stages: Ye,
             focusId: k,
-            upIds: Qe,
-            downIds: me,
-            editable: ze,
-            busy: s.busy || we.includes(s.status),
-            onFocus: te,
-            onAddStep: ce,
-            onStartPlanning: () => void T(
-              () => a.post(`${ae}/plans/${s.id}/plan`),
+            upIds: Be,
+            downIds: _e,
+            editable: Ae,
+            busy: s.busy || xe.includes(s.status),
+            onFocus: J,
+            onAddStep: pe,
+            onStartPlanning: () => void $(
+              () => a.post(`${te}/plans/${s.id}/plan`),
               r("Planner started")
             )
           }
         ),
-        /* @__PURE__ */ e("div", { ref: le, children: ke && /* @__PURE__ */ e(
+        /* @__PURE__ */ e("div", { ref: ie, children: he && /* @__PURE__ */ e(
           vn,
           {
             plan: s,
-            step: ke,
-            byId: Be,
-            downIds: me,
-            editable: ze,
-            startInEdit: V,
-            onClearEditFlag: () => F(!1),
-            onSelectStep: te,
+            step: he,
+            byId: Fe,
+            downIds: _e,
+            editable: Ae,
+            startInEdit: B,
+            onClearEditFlag: () => z(!1),
+            onSelectStep: J,
             onClose: () => A(""),
             onSaveStep: ge,
-            onDeleteStep: ve,
+            onDeleteStep: be,
             onRerunFromStep: q,
-            onOpenChat: (l) => h(`/chat?sid=${l}`),
+            onConfirmStep: ve,
+            onRecheckStep: Oe,
+            onOpenChat: (p) => f(`/chat?sid=${p}`),
             notify: o
           }
         ) })
       ] })
     ] }) }),
     /* @__PURE__ */ e(
-      Se,
+      Ce,
       {
-        open: se,
+        open: ae,
         onClose: () => K(!1),
         title: r("Delete plan?"),
         maxWidth: 440,
-        footer: /* @__PURE__ */ n(ne, { children: [
-          /* @__PURE__ */ e(ue, { onClick: () => K(!1), children: r("Cancel") }),
+        footer: /* @__PURE__ */ n(re, { children: [
+          /* @__PURE__ */ e(fe, { onClick: () => K(!1), children: r("Cancel") }),
           /* @__PURE__ */ e(
-            ue,
+            fe,
             {
               danger: !0,
               onClick: async () => {
                 if (!s) return;
-                const l = s.id;
-                K(!1), await T(
-                  () => a.del(`${ae}/plans/${l}`),
+                const p = s.id;
+                K(!1), await $(
+                  () => a.del(`${te}/plans/${p}`),
                   r("Plan deleted")
                 ), b("");
               },
@@ -3823,20 +3876,20 @@ function xn() {
       }
     ),
     /* @__PURE__ */ e(
-      Se,
+      Ce,
       {
-        open: ie,
+        open: se,
         onClose: () => Z(!1),
         title: r("Run all steps from the start?"),
         maxWidth: 460,
-        footer: /* @__PURE__ */ n(ne, { children: [
-          /* @__PURE__ */ e(ue, { onClick: () => Z(!1), children: r("Cancel") }),
+        footer: /* @__PURE__ */ n(re, { children: [
+          /* @__PURE__ */ e(fe, { onClick: () => Z(!1), children: r("Cancel") }),
           /* @__PURE__ */ e(
-            ue,
+            fe,
             {
               primary: !0,
               onClick: async () => {
-                Z(!1), await ye();
+                Z(!1), await Je();
               },
               children: r("Reset and run")
             }
@@ -3846,23 +3899,23 @@ function xn() {
       }
     ),
     /* @__PURE__ */ e(
-      Se,
+      Ce,
       {
-        open: de,
+        open: ce,
         onClose: () => ee(!1),
         title: r("Plan settings"),
         maxWidth: 560,
-        footer: /* @__PURE__ */ n(ne, { children: [
-          /* @__PURE__ */ e(ue, { onClick: () => ee(!1), children: r("Cancel") }),
-          /* @__PURE__ */ e(ue, { primary: !0, disabled: !E.title.trim(), onClick: Ve, children: r("Save") })
+        footer: /* @__PURE__ */ n(re, { children: [
+          /* @__PURE__ */ e(fe, { onClick: () => ee(!1), children: r("Cancel") }),
+          /* @__PURE__ */ e(fe, { primary: !0, disabled: !W.title.trim(), onClick: Ve, children: r("Save") })
         ] }),
         children: /* @__PURE__ */ n("div", { className: "fl-portal", children: [
           /* @__PURE__ */ e("label", { className: "fl-label", style: { marginTop: 0 }, children: r("Plan name") }),
           /* @__PURE__ */ e(
             "input",
             {
-              value: E.title,
-              onChange: (l) => H({ ...E, title: l.target.value })
+              value: W.title,
+              onChange: (p) => H({ ...W, title: p.target.value })
             }
           ),
           /* @__PURE__ */ e("label", { className: "fl-label", children: r("Goal / request") }),
@@ -3870,16 +3923,16 @@ function xn() {
             "textarea",
             {
               rows: 5,
-              value: E.request,
-              onChange: (l) => H({ ...E, request: l.target.value })
+              value: W.request,
+              onChange: (p) => H({ ...W, request: p.target.value })
             }
           ),
           /* @__PURE__ */ e("label", { className: "fl-label", children: r("Project working folder") }),
           /* @__PURE__ */ e(
             "input",
             {
-              value: E.project,
-              onChange: (l) => H({ ...E, project: l.target.value }),
+              value: W.project,
+              onChange: (p) => H({ ...W, project: p.target.value }),
               placeholder: r("Empty means the home folder (~)")
             }
           ),
@@ -3890,8 +3943,8 @@ function xn() {
               type: "number",
               min: 0,
               step: "any",
-              value: E.max_credits,
-              onChange: (l) => H({ ...E, max_credits: Wt(l.target.value) })
+              value: W.max_credits,
+              onChange: (p) => H({ ...W, max_credits: Wt(p.target.value) })
             }
           ),
           /* @__PURE__ */ n("label", { className: "pl-row", style: { marginTop: 14, cursor: "pointer", gap: 8 }, children: [
@@ -3899,8 +3952,8 @@ function xn() {
               "input",
               {
                 type: "checkbox",
-                checked: E.use_obsidian,
-                onChange: (l) => H({ ...E, use_obsidian: l.target.checked })
+                checked: W.use_obsidian,
+                onChange: (p) => H({ ...W, use_obsidian: p.target.checked })
               }
             ),
             /* @__PURE__ */ e("span", { children: r("Use Obsidian notes when planning") })
@@ -3910,14 +3963,14 @@ function xn() {
     )
   ] });
 }
-const j = "/api/apps/task-dashboard", oe = "", ht = ["open", "running", "verifying", "done", "blocked", "cancelled"], Le = {
+const R = "/api/apps/task-dashboard", de = "", ht = ["open", "running", "verifying", "done", "blocked", "cancelled"], Ie = {
   open: "Open",
   running: "In progress",
   verifying: "On review",
   done: "Done",
   blocked: "Blocked",
   cancelled: "Cancelled"
-}, Oe = {
+}, $e = {
   open: "#e0b84f",
   running: "#6c9fff",
   verifying: "#b58cff",
@@ -3931,16 +3984,16 @@ const j = "/api/apps/task-dashboard", oe = "", ht = ["open", "running", "verifyi
   idle: "Waiting for you",
   gone: "Session missing",
   stalled: "Stalled: no new output"
-}, Fe = { working: "#6c9fff", approval: "#ec6f6f", question: "#e0b84f", idle: "#4fd1c5", gone: "#8b919c", stalled: "#f0a04b" }, Ze = 4e3, vt = (r) => r.split(`
-`).map((t) => t.trim()).filter(Boolean), st = ["#6c9fff", "#6fcf97", "#e0b84f", "#ec6f6f", "#b58cff", "#4fd1c5", "#f08c5a", "#8b919c"], it = ["📁", "🚀", "🛠", "📊", "🧪", "📦", "🎯", "🌐", "🔒", "📚", "⚙️", "💡"], et = "tdb.lastProject", je = "not_delivered", tt = "tdb.summaryPanel", Lt = Pt(() => {
+}, Le = { working: "#6c9fff", approval: "#ec6f6f", question: "#e0b84f", idle: "#4fd1c5", gone: "#8b919c", stalled: "#f0a04b" }, Ze = 4e3, vt = (r) => r.split(`
+`).map((t) => t.trim()).filter(Boolean), st = ["#6c9fff", "#6fcf97", "#e0b84f", "#ec6f6f", "#b58cff", "#4fd1c5", "#f08c5a", "#8b919c"], it = ["📁", "🚀", "🛠", "📊", "🧪", "📦", "🎯", "🌐", "🔒", "📚", "⚙️", "💡"], et = "tdb.lastProject", De = "not_delivered", tt = "tdb.summaryPanel", Lt = Pt(() => {
 });
 function Ft(r, t) {
-  L(() => {
+  F(() => {
     const a = r.current;
     if (!a) return;
-    const o = a.closest(".tdb"), h = () => o == null ? void 0 : o.style.setProperty(t, `${a.offsetHeight}px`);
-    h();
-    const d = new ResizeObserver(h);
+    const o = a.closest(".tdb"), f = () => o == null ? void 0 : o.style.setProperty(t, `${a.offsetHeight}px`);
+    f();
+    const d = new ResizeObserver(f);
     return d.observe(a), () => d.disconnect();
   }, [r, t]);
 }
@@ -4028,13 +4081,13 @@ function Bt(r) {
 function Mt(r) {
   return r.status === "blocked" || !!r.live && r.live !== "working" || Bt(r) || !!r.description && !!r.draft_description;
 }
-function Ne(r) {
+function we(r) {
   return r instanceof Error ? r.message : String(r);
 }
-function Pe(r, t) {
+function Te(r, t) {
   return r ? t && r === t ? "~" : t && r.startsWith(t + "/") ? "~" + r.slice(t.length) : r : "";
 }
-function he(r) {
+function ue(r) {
   const t = r.on ? { background: r.color ?? "#e8e8ea" } : void 0;
   return /* @__PURE__ */ n("button", { type: "button", className: `chip${r.on ? " on" : ""}`, style: t, disabled: r.disabled, onClick: r.onClick, children: [
     r.label,
@@ -4042,9 +4095,9 @@ function he(r) {
   ] });
 }
 function ut({ todo: r }) {
-  const t = fe(), a = Fe[r.live ?? "idle"];
+  const t = me(), a = Le[r.live ?? "idle"];
   return /* @__PURE__ */ n("span", { style: { display: "inline-flex", gap: 6, flexWrap: "wrap", alignItems: "center" }, children: [
-    /* @__PURE__ */ e("span", { className: "pill", style: { color: Oe[r.status], borderColor: Oe[r.status] }, children: t(Le[r.status]) }),
+    /* @__PURE__ */ e("span", { className: "pill", style: { color: $e[r.status], borderColor: $e[r.status] }, children: t(Ie[r.status]) }),
     r.live && /* @__PURE__ */ n("span", { className: "pill", title: t("Session state:"), style: { color: a, borderColor: a }, children: [
       "● ",
       t(rt[r.live])
@@ -4057,24 +4110,24 @@ function xt(r) {
   return Math.max(r.updated_at ?? 0, t);
 }
 function Kt({ todos: r }) {
-  const t = fe(), a = r.length, o = r.filter((d) => d.status === "done").length, h = a ? Math.round(o / a * 100) : 0;
+  const t = me(), a = r.length, o = r.filter((d) => d.status === "done").length, f = a ? Math.round(o / a * 100) : 0;
   return /* @__PURE__ */ n("div", { style: { display: "grid", gap: 6 }, children: [
-    /* @__PURE__ */ e("div", { className: "bar", children: /* @__PURE__ */ e("span", { style: { width: `${h}%` } }) }),
+    /* @__PURE__ */ e("div", { className: "bar", children: /* @__PURE__ */ e("span", { style: { width: `${f}%` } }) }),
     /* @__PURE__ */ e("div", { className: "muted", children: t("{done} of {total} done", { done: o, total: a }) })
   ] });
 }
 function Nn({ todos: r }) {
-  const t = fe(), a = ht.map((o) => ({ s: o, n: r.filter((h) => h.status === o).length })).filter((o) => o.n > 0);
-  return a.length === 0 ? /* @__PURE__ */ e("span", { className: "muted", children: t("no tasks") }) : /* @__PURE__ */ e("div", { style: { display: "flex", gap: 12, flexWrap: "wrap", fontSize: 13 }, children: a.map(({ s: o, n: h }) => /* @__PURE__ */ n("span", { style: { color: Oe[o] }, children: [
+  const t = me(), a = ht.map((o) => ({ s: o, n: r.filter((f) => f.status === o).length })).filter((o) => o.n > 0);
+  return a.length === 0 ? /* @__PURE__ */ e("span", { className: "muted", children: t("no tasks") }) : /* @__PURE__ */ e("div", { style: { display: "flex", gap: 12, flexWrap: "wrap", fontSize: 13 }, children: a.map(({ s: o, n: f }) => /* @__PURE__ */ n("span", { style: { color: $e[o] }, children: [
     "● ",
-    h,
+    f,
     " ",
-    t(Le[o]).toLowerCase()
+    t(Ie[o]).toLowerCase()
   ] }, o)) });
 }
 const Cn = { pass: "#6fcf97", fail: "#ec6f6f", unknown: "#e0b84f" }, Sn = { pass: "✓", fail: "✗", unknown: "?" };
 function Tn(r) {
-  const t = fe(), a = r.verdict;
+  const t = me(), a = r.verdict;
   return a.mode === "forced" ? /* @__PURE__ */ e("span", { className: "muted", children: t("Closed without the check: {reason}", { reason: a.reason }) }) : a.mode === "manual" ? /* @__PURE__ */ e("span", { className: "muted", children: t("Closed by hand") }) : /* @__PURE__ */ n("div", { style: { display: "grid", gap: 4, fontSize: 13 }, children: [
     /* @__PURE__ */ n("span", { className: "muted", children: [
       t(a.mode === "human" ? "Confirmed by you" : "Last check"),
@@ -4123,21 +4176,21 @@ const ft = {
   unpushed: "Commits not on origin",
   jira_done_not_delivered: "Jira says Done, but the code is not in develop",
   not_a_repo: "The project folder is not a git repository"
-}, jn = ["готово", "done", "closed", "resolved", "выполнено", "закрито", "закрыто"];
-function Rn(r) {
-  return !!r.jira_status && jn.includes(r.jira_status.trim().toLowerCase());
+}, Rn = ["готово", "done", "closed", "resolved", "выполнено", "закрито", "закрыто"];
+function jn(r) {
+  return !!r.jira_status && Rn.includes(r.jira_status.trim().toLowerCase());
 }
 function lt(r) {
   const t = r.delivery;
-  return !t || r.status === "cancelled" || t.warnings.includes("not_a_repo") || t.stage === "in_develop" || t.stage === "in_main" || t.stage === "no_branch" && !t.key ? !1 : r.status === "done" || Rn(t);
+  return !t || r.status === "cancelled" || t.warnings.includes("not_a_repo") || t.stage === "in_develop" || t.stage === "in_main" || t.stage === "no_branch" && !t.key ? !1 : r.status === "done" || jn(t);
 }
 const $n = ["open", "merged", "closed", "unknown"];
 function wt(r) {
-  const t = fe(), [a, o] = c(!1), { todo: h, api: d, interactive: p } = r, v = h.delivery;
-  if (!v || v.stage === "no_branch" && !v.key && h.status !== "done") return null;
-  const m = ft[v.stage], w = [t(_n[v.stage]), ...v.warnings.map((P) => t(Dn[P] ?? P))].join(`
-`), u = `⎇ ${t(Pn[v.stage])}${v.warnings.length ? " ⚠" : ""}`;
-  return p ? /* @__PURE__ */ n("span", { style: { display: "inline-flex", flexDirection: "column", gap: 6, alignItems: "flex-start" }, children: [
+  const t = me(), [a, o] = c(!1), { todo: f, api: d, interactive: h } = r, y = f.delivery;
+  if (!y || y.stage === "no_branch" && !y.key && f.status !== "done") return null;
+  const g = ft[y.stage], w = [t(_n[y.stage]), ...y.warnings.map((T) => t(Dn[T] ?? T))].join(`
+`), m = `⎇ ${t(Pn[y.stage])}${y.warnings.length ? " ⚠" : ""}`;
+  return h ? /* @__PURE__ */ n("span", { style: { display: "inline-flex", flexDirection: "column", gap: 6, alignItems: "flex-start" }, children: [
     /* @__PURE__ */ e(
       "button",
       {
@@ -4145,137 +4198,137 @@ function wt(r) {
         className: "pill",
         title: w,
         "aria-expanded": a,
-        onClick: () => o((P) => !P),
-        style: { color: m, borderColor: m, background: "transparent", cursor: "pointer" },
-        children: u
+        onClick: () => o((T) => !T),
+        style: { color: g, borderColor: g, background: "transparent", cursor: "pointer" },
+        children: m
       }
     ),
-    a && /* @__PURE__ */ e(On, { todoId: h.id, api: d })
-  ] }) : /* @__PURE__ */ e("span", { className: "pill", title: w, style: { color: m, borderColor: m }, children: u });
+    a && /* @__PURE__ */ e(On, { todoId: f.id, api: d })
+  ] }) : /* @__PURE__ */ e("span", { className: "pill", title: w, style: { color: g, borderColor: g }, children: m });
 }
 function On(r) {
-  const t = fe(), { todoId: a, api: o } = r, [h, d] = c(null), [p, v] = c("");
-  if (L(() => {
-    let w = !0, u;
-    const P = () => {
-      o.get(`${j}/todos/${a}/delivery`).then((D) => {
-        w && (d(D), v(""), D.refreshing && (u = setTimeout(P, 3e3)));
+  const t = me(), { todoId: a, api: o } = r, [f, d] = c(null), [h, y] = c("");
+  if (F(() => {
+    let w = !0, m;
+    const T = () => {
+      o.get(`${R}/todos/${a}/delivery`).then((D) => {
+        w && (d(D), y(""), D.refreshing && (m = setTimeout(T, 3e3)));
       }).catch((D) => {
-        w && v(Ne(D));
+        w && y(we(D));
       });
     };
-    return P(), () => {
-      w = !1, u && clearTimeout(u);
+    return T(), () => {
+      w = !1, m && clearTimeout(m);
     };
-  }, [o, a]), p) return /* @__PURE__ */ e("span", { className: "danger", children: p });
-  if (!h) return /* @__PURE__ */ e("span", { className: "muted", children: t("Checking…") });
-  const m = h.repos.flatMap((w) => w.branches.map((u) => ({ repo: w.name, b: u })));
+  }, [o, a]), h) return /* @__PURE__ */ e("span", { className: "danger", children: h });
+  if (!f) return /* @__PURE__ */ e("span", { className: "muted", children: t("Checking…") });
+  const g = f.repos.flatMap((w) => w.branches.map((m) => ({ repo: w.name, b: m })));
   return /* @__PURE__ */ n("div", { className: "panel", style: { display: "grid", gap: 8, fontSize: 13, minWidth: 280 }, children: [
-    m.length === 0 && /* @__PURE__ */ e("span", { className: "muted", children: h.not_repo ? t("The project folder is not a git repository.") : t("No branch with this Jira key was found.") }),
-    m.map(({ repo: w, b: u }) => {
-      const P = [
-        u.dirty ? t("uncommitted changes") : "",
-        u.unpushed ? t("{n} commits not on origin", { n: u.unpushed }) : "",
-        u.in_main ? t("in main") : u.in_develop ? t("in develop") : ""
+    g.length === 0 && /* @__PURE__ */ e("span", { className: "muted", children: f.not_repo ? t("The project folder is not a git repository.") : t("No branch with this Jira key was found.") }),
+    g.map(({ repo: w, b: m }) => {
+      const T = [
+        m.dirty ? t("uncommitted changes") : "",
+        m.unpushed ? t("{n} commits not on origin", { n: m.unpushed }) : "",
+        m.in_main ? t("in main") : m.in_develop ? t("in develop") : ""
       ].filter(Boolean).join(" · ");
       return /* @__PURE__ */ n("div", { style: { display: "grid", gap: 2 }, children: [
         /* @__PURE__ */ n("span", { children: [
           "⎇ ",
-          /* @__PURE__ */ e("b", { children: u.branch }),
+          /* @__PURE__ */ e("b", { children: m.branch }),
           " ",
           /* @__PURE__ */ e("span", { className: "muted", children: w })
         ] }),
-        P && /* @__PURE__ */ e("span", { className: "muted", children: P }),
-        u.mr.state !== "none" && /* @__PURE__ */ n("span", { children: [
+        T && /* @__PURE__ */ e("span", { className: "muted", children: T }),
+        m.mr.state !== "none" && /* @__PURE__ */ n("span", { children: [
           t("Merge request"),
           ": ",
-          t($n.includes(u.mr.state) ? u.mr.state : "unknown"),
-          u.mr.target ? ` → ${u.mr.target}` : "",
+          t($n.includes(m.mr.state) ? m.mr.state : "unknown"),
+          m.mr.target ? ` → ${m.mr.target}` : "",
           " ",
-          u.mr.url && /* @__PURE__ */ e("a", { href: u.mr.url, target: "_blank", rel: "noreferrer", children: t("Open link") }),
-          u.mr.error && /* @__PURE__ */ n("span", { className: "muted", children: [
+          m.mr.url && /* @__PURE__ */ e("a", { href: m.mr.url, target: "_blank", rel: "noreferrer", children: t("Open link") }),
+          m.mr.error && /* @__PURE__ */ n("span", { className: "muted", children: [
             " · ",
-            u.mr.error
+            m.mr.error
           ] })
         ] })
-      ] }, `${w}:${u.branch}`);
+      ] }, `${w}:${m.branch}`);
     }),
-    h.jira && /* @__PURE__ */ n("span", { className: "muted", children: [
+    f.jira && /* @__PURE__ */ n("span", { className: "muted", children: [
       "Jira: ",
-      h.jira.status ?? t("unknown"),
-      h.jira.error ? ` · ${h.jira.error}` : ""
+      f.jira.status ?? t("unknown"),
+      f.jira.error ? ` · ${f.jira.error}` : ""
     ] }),
-    h.stale && /* @__PURE__ */ e("span", { className: "muted", children: t("Data is older than its check interval; it is being refreshed.") })
+    f.stale && /* @__PURE__ */ e("span", { className: "muted", children: t("Data is older than its check interval; it is being refreshed.") })
   ] });
 }
 function Jn() {
-  var T;
-  const [r, t] = c("en"), a = (C, $) => Et(r, C, $), o = Nt(), h = ot(), d = Ct(), [p, v] = c([]), [m, w] = c([]), [u, P] = c(""), [D, z] = c({ updated_at: null, running: !1, projects: {} }), [g, _] = c(null), [y, b] = c(() => {
+  var $;
+  const [r, t] = c("en"), a = (u, C) => Et(r, u, C), o = Nt(), f = ot(), d = Ct(), [h, y] = c([]), [g, w] = c([]), [m, T] = c(""), [D, E] = c({ updated_at: null, running: !1, projects: {} }), [P, _] = c(null), [i, b] = c(() => {
     try {
       return localStorage.getItem(et);
     } catch {
       return null;
     }
-  }), [s, x] = c(!1), [k, A] = c("tasks"), [V, F] = c("ok"), [W, M] = c(null), U = Te((C) => {
-    b(C);
+  }), [s, x] = c(!1), [k, A] = c("tasks"), [B, z] = c("ok"), [I, M] = c(null), U = Se((u) => {
+    b(u);
     try {
-      C === null ? localStorage.removeItem(et) : localStorage.setItem(et, C);
+      u === null ? localStorage.removeItem(et) : localStorage.setItem(et, u);
     } catch {
     }
   }, []);
-  L(() => {
-    s && y && y !== oe && !m.some((C) => C.path === y) && U(null);
-  }, [s, y, m, U]);
-  const [Y, Q] = c(null), [X, J] = c(!1), [re, se] = c(!1), [K, ie] = c(() => {
+  F(() => {
+    s && i && i !== de && !g.some((u) => u.path === i) && U(null);
+  }, [s, i, g, U]);
+  const [Q, ne] = c(null), [X, G] = c(!1), [oe, ae] = c(!1), [K, se] = c(() => {
     try {
       return localStorage.getItem(tt) === "1";
     } catch {
       return !1;
     }
-  }), [Z, de] = c(null), ee = dt(null);
+  }), [Z, ce] = c(null), ee = dt(null);
   Ft(ee, "--tdb-top-h");
-  const E = Te((C) => {
-    de(C), ie(!0);
+  const W = Se((u) => {
+    ce(u), se(!0);
     try {
       localStorage.setItem(tt, "1");
     } catch {
     }
   }, []), H = () => {
-    const C = !K;
-    ie(C);
+    const u = !K;
+    se(u);
     try {
-      localStorage.setItem(tt, C ? "1" : "0");
+      localStorage.setItem(tt, u ? "1" : "0");
     } catch {
     }
-  }, le = Te(async () => {
+  }, ie = Se(async () => {
     try {
-      const C = await o.get(`${j}/todos`);
-      v(C.todos), w(C.projects), P(C.home), z(C.delivery), Q(null), x(!0), F(C.gateway ?? "ok"), C.language && t(C.language);
-    } catch (C) {
-      Q(Ne(C));
+      const u = await o.get(`${R}/todos`);
+      y(u.todos), w(u.projects), T(u.home), E(u.delivery), ne(null), x(!0), z(u.gateway ?? "ok"), u.language && t(u.language);
+    } catch (u) {
+      ne(we(u));
     }
   }, [o]), N = Jt().active !== !1;
-  L(() => {
+  F(() => {
     if (!N) return;
-    le();
-    const C = setInterval(() => void le(), 5e3);
-    return () => clearInterval(C);
-  }, [le, N]);
-  const I = St(), G = p.filter(Mt).length;
-  L(() => {
-    I(G);
-  }, [G, I]);
-  const i = async (C, $) => {
-    J(!0);
+    ie();
+    const u = setInterval(() => void ie(), 5e3);
+    return () => clearInterval(u);
+  }, [ie, N]);
+  const L = St(), V = h.filter(Mt).length;
+  F(() => {
+    L(V);
+  }, [V, L]);
+  const v = async (u, C) => {
+    G(!0);
     try {
-      await C(), $ && h($, { type: "success" }), await le();
-    } catch (te) {
-      h(Ne(te), { type: "error" });
+      await u(), C && f(C, { type: "success" }), await ie();
+    } catch (J) {
+      f(we(J), { type: "error" });
     } finally {
-      J(!1);
+      G(!1);
     }
   };
-  return /* @__PURE__ */ e(Ge.Provider, { value: { lang: r, t: a }, children: /* @__PURE__ */ e(Lt.Provider, { value: E, children: /* @__PURE__ */ n("div", { className: "tdb", style: { padding: "4px 24px 24px", display: "grid", gap: 16, width: "100%", boxSizing: "border-box" }, children: [
+  return /* @__PURE__ */ e(He.Provider, { value: { lang: r, t: a }, children: /* @__PURE__ */ e(Lt.Provider, { value: W, children: /* @__PURE__ */ n("div", { className: "tdb", style: { padding: "4px 24px 24px", display: "grid", gap: 16, width: "100%", boxSizing: "border-box" }, children: [
     /* @__PURE__ */ e("style", { children: wn }),
     /* @__PURE__ */ n("div", { ref: ee, className: "tdb-top", style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }, children: [
       /* @__PURE__ */ e("span", { style: { fontSize: 22, fontWeight: 650, letterSpacing: "-0.01em" }, children: "Task Dashboard" }),
@@ -4303,10 +4356,10 @@ function Jn() {
           )
         ] }),
         /* @__PURE__ */ e("span", { className: "muted", children: a("Language") }),
-        /* @__PURE__ */ e("select", { value: r, onChange: (C) => {
-          const $ = C.target.value;
-          t($), i(() => o.put(`${j}/settings`, { language: $ }));
-        }, children: pt.map((C) => /* @__PURE__ */ e("option", { value: C.code, children: C.label }, C.code)) }),
+        /* @__PURE__ */ e("select", { value: r, onChange: (u) => {
+          const C = u.target.value;
+          t(C), v(() => o.put(`${R}/settings`, { language: C }));
+        }, children: pt.map((u) => /* @__PURE__ */ e("option", { value: u.code, children: u.label }, u.code)) }),
         /* @__PURE__ */ e(
           "button",
           {
@@ -4327,97 +4380,97 @@ function Jn() {
             className: "link",
             title: a("Application settings"),
             "aria-label": a("Application settings"),
-            onClick: () => se(!0),
+            onClick: () => ae(!0),
             style: { fontSize: 18, lineHeight: 1 },
             children: "⚙"
           }
         )
       ] })
     ] }),
-    re && /* @__PURE__ */ e(
+    oe && /* @__PURE__ */ e(
       En,
       {
         api: o,
-        run: i,
-        home: u,
+        run: v,
+        home: m,
         lang: r,
-        onClose: () => se(!1),
-        onSaved: (C) => {
-          t(C), se(!1);
+        onClose: () => ae(!1),
+        onSaved: (u) => {
+          t(u), ae(!1);
         }
       }
     ),
     k === "plan" ? /* @__PURE__ */ e(xn, {}) : /* @__PURE__ */ n("div", { style: { display: "flex", gap: 16, alignItems: "flex-start", minWidth: 0 }, children: [
       /* @__PURE__ */ n("div", { style: { flex: 1, minWidth: 0, display: "grid", gap: 16 }, children: [
-        Y && /* @__PURE__ */ e("div", { className: "danger", children: a("Could not load data: {error}", { error: Y }) }),
-        V === "unresponsive" && /* @__PURE__ */ e("div", { className: "danger", children: a("KiroCrew gateway does not respond: session states are not updated.") }),
-        y === null ? /* @__PURE__ */ e(
+        Q && /* @__PURE__ */ e("div", { className: "danger", children: a("Could not load data: {error}", { error: Q }) }),
+        B === "unresponsive" && /* @__PURE__ */ e("div", { className: "danger", children: a("KiroCrew gateway does not respond: session states are not updated.") }),
+        i === null ? /* @__PURE__ */ e(
           zn,
           {
-            todos: p,
-            projects: m,
-            home: u,
+            todos: h,
+            projects: g,
+            home: m,
             busy: X,
-            run: i,
+            run: v,
             api: o,
             delivery: D,
-            onOpen: (C, $) => {
-              _($ ?? null), U(C);
+            onOpen: (u, C) => {
+              _(C ?? null), U(u);
             },
-            onOpenTask: (C, $) => {
-              M({ key: C, id: $ }), _(null), U(C);
+            onOpenTask: (u, C) => {
+              M({ key: u, id: C }), _(null), U(u);
             }
           }
         ) : /* @__PURE__ */ e(
           Fn,
           {
-            projectKey: y,
-            todos: p.filter((C) => C.project === y),
-            projects: m,
-            home: u,
+            projectKey: i,
+            todos: h.filter((u) => u.project === i),
+            projects: g,
+            home: m,
             busy: X,
-            run: i,
+            run: v,
             onPathChange: U,
             api: o,
             navigate: d,
             onBack: () => {
               M(null), _(null), U(null);
             },
-            initialTaskId: W && W.key === y ? W.id : null,
-            initialFilter: g,
-            notRepo: !!((T = D.projects[y]) != null && T.not_repo)
+            initialTaskId: I && I.key === i ? I.id : null,
+            initialFilter: P,
+            notRepo: !!(($ = D.projects[i]) != null && $.not_repo)
           },
-          y
+          i
         )
       ] }),
-      K && /* @__PURE__ */ e(An, { api: o, onClose: H, filePath: Z, onFilePath: de })
+      K && /* @__PURE__ */ e(An, { api: o, onClose: H, filePath: Z, onFilePath: ce })
     ] })
   ] }) }) });
 }
 function An(r) {
-  const { api: t, onClose: a, filePath: o, onFilePath: h } = r, d = fe(), [p, v] = c(null), [m, w] = c(null), [u, P] = c(""), [D, z] = c(""), g = Te(async () => {
+  const { api: t, onClose: a, filePath: o, onFilePath: f } = r, d = me(), [h, y] = c(null), [g, w] = c(null), [m, T] = c(""), [D, E] = c(""), P = Se(async () => {
     try {
-      v(await t.get(`${j}/summaries`)), P("");
-    } catch (y) {
-      P(Ne(y));
+      y(await t.get(`${R}/summaries`)), T("");
+    } catch (i) {
+      T(we(i));
     }
   }, [t]);
-  L(() => {
-    g();
-    const y = setInterval(() => void g(), 1e4);
-    return () => clearInterval(y);
-  }, [g]), L(() => {
-    if (w(null), z(""), o === null) return;
-    let y = !0;
-    return t.get(`${j}/file?path=${encodeURIComponent(o)}`).then((b) => {
-      y && w(b);
+  F(() => {
+    P();
+    const i = setInterval(() => void P(), 1e4);
+    return () => clearInterval(i);
+  }, [P]), F(() => {
+    if (w(null), E(""), o === null) return;
+    let i = !0;
+    return t.get(`${R}/file?path=${encodeURIComponent(o)}`).then((b) => {
+      i && w(b);
     }).catch((b) => {
-      y && z(Ne(b));
+      i && E(we(b));
     }), () => {
-      y = !1;
+      i = !1;
     };
   }, [t, o]);
-  const _ = (y) => new Date(y * 1e3).toLocaleString();
+  const _ = (i) => new Date(i * 1e3).toLocaleString();
   return /* @__PURE__ */ n("aside", { "aria-label": d("Summary files"), style: {
     width: 380,
     maxWidth: "45%",
@@ -4450,17 +4503,17 @@ function An(r) {
         }
       )
     ] }),
-    u && /* @__PURE__ */ e("div", { className: "danger", children: u }),
-    o !== null ? /* @__PURE__ */ n(ne, { children: [
-      /* @__PURE__ */ e("div", { children: /* @__PURE__ */ n("button", { type: "button", className: "link", onClick: () => h(null), children: [
+    m && /* @__PURE__ */ e("div", { className: "danger", children: m }),
+    o !== null ? /* @__PURE__ */ n(re, { children: [
+      /* @__PURE__ */ e("div", { children: /* @__PURE__ */ n("button", { type: "button", className: "link", onClick: () => f(null), children: [
         "← ",
         d("Back to the list")
       ] }) }),
       D && /* @__PURE__ */ e("div", { className: "danger", children: d("Could not open the file: {error}", { error: D }) }),
-      m && /* @__PURE__ */ e("div", { className: "muted", style: { fontSize: 11, overflowWrap: "anywhere" }, children: m.path }),
-      m && m.truncated && /* @__PURE__ */ e("div", { className: "muted", children: d("Only the first part is shown: the file is larger than 512 KB.") }),
-      m && /* @__PURE__ */ e("div", { style: { overflowY: "auto", minHeight: 0, lineHeight: 1.55, overflowWrap: "anywhere" }, children: /* @__PURE__ */ e(Ke, { content: m.content }) })
-    ] }) : p && p.files.length === 0 ? /* @__PURE__ */ e("div", { className: "muted", children: d("No summary files yet. They appear here when a session finishes.") }) : /* @__PURE__ */ e("ul", { style: { listStyle: "none", margin: 0, padding: 0, overflowY: "auto", minHeight: 0, display: "grid", gap: 4 }, children: ((p == null ? void 0 : p.files) ?? []).map((y) => /* @__PURE__ */ e("li", { children: /* @__PURE__ */ n("button", { type: "button", className: "link", onClick: () => h(`${(p == null ? void 0 : p.dir) ?? ""}/${y.name}`), style: {
+      g && /* @__PURE__ */ e("div", { className: "muted", style: { fontSize: 11, overflowWrap: "anywhere" }, children: g.path }),
+      g && g.truncated && /* @__PURE__ */ e("div", { className: "muted", children: d("Only the first part is shown: the file is larger than 512 KB.") }),
+      g && /* @__PURE__ */ e("div", { style: { overflowY: "auto", minHeight: 0, lineHeight: 1.55, overflowWrap: "anywhere" }, children: /* @__PURE__ */ e(Me, { content: g.content }) })
+    ] }) : h && h.files.length === 0 ? /* @__PURE__ */ e("div", { className: "muted", children: d("No summary files yet. They appear here when a session finishes.") }) : /* @__PURE__ */ e("ul", { style: { listStyle: "none", margin: 0, padding: 0, overflowY: "auto", minHeight: 0, display: "grid", gap: 4 }, children: ((h == null ? void 0 : h.files) ?? []).map((i) => /* @__PURE__ */ e("li", { children: /* @__PURE__ */ n("button", { type: "button", className: "link", onClick: () => f(`${(h == null ? void 0 : h.dir) ?? ""}/${i.name}`), style: {
       display: "block",
       width: "100%",
       textAlign: "left",
@@ -4469,71 +4522,71 @@ function An(r) {
       color: "#e8e8ea",
       overflowWrap: "anywhere"
     }, children: [
-      /* @__PURE__ */ e("div", { children: y.name }),
-      /* @__PURE__ */ e("div", { className: "muted", children: _(y.modified) })
-    ] }) }, y.name)) }),
-    p && o === null && /* @__PURE__ */ e("div", { className: "muted", style: { fontSize: 11, overflowWrap: "anywhere" }, children: d("Folder: {dir}", { dir: p.dir }) })
+      /* @__PURE__ */ e("div", { children: i.name }),
+      /* @__PURE__ */ e("div", { className: "muted", children: _(i.modified) })
+    ] }) }, i.name)) }),
+    h && o === null && /* @__PURE__ */ e("div", { className: "muted", style: { fontSize: 11, overflowWrap: "anywhere" }, children: d("Folder: {dir}", { dir: h.dir }) })
   ] });
 }
 function qt(r) {
-  const t = fe(), { api: a, onPick: o, initial: h } = r, [d, p] = c(null), [v, m] = c(""), w = Te(async (P) => {
+  const t = me(), { api: a, onPick: o, initial: f } = r, [d, h] = c(null), [y, g] = c(""), w = Se(async (T) => {
     try {
-      const D = await a.get(`${j}/dirs${P ? `?path=${encodeURIComponent(P)}` : ""}`);
-      p(D), m("");
+      const D = await a.get(`${R}/dirs${T ? `?path=${encodeURIComponent(T)}` : ""}`);
+      h(D), g("");
     } catch (D) {
-      m(Ne(D));
+      g(we(D));
     }
   }, [a]);
-  if (L(() => {
-    w(h || void 0);
-  }, [w, h]), !d) return /* @__PURE__ */ e("div", { className: "muted", children: v || t("Opening folders…") });
-  const u = d.path.replace(d.home, "").split("/").filter(Boolean);
+  if (F(() => {
+    w(f || void 0);
+  }, [w, f]), !d) return /* @__PURE__ */ e("div", { className: "muted", children: y || t("Opening folders…") });
+  const m = d.path.replace(d.home, "").split("/").filter(Boolean);
   return /* @__PURE__ */ n("div", { style: { display: "grid", gap: 10 }, children: [
     /* @__PURE__ */ n("div", { style: { display: "flex", gap: 4, flexWrap: "wrap", alignItems: "center" }, children: [
       /* @__PURE__ */ e("button", { type: "button", className: "link", onClick: () => void w(d.home), children: t("home") }),
-      u.map((P, D) => {
-        const z = d.home + "/" + u.slice(0, D + 1).join("/");
+      m.map((T, D) => {
+        const E = d.home + "/" + m.slice(0, D + 1).join("/");
         return /* @__PURE__ */ n("span", { style: { display: "flex", gap: 4, alignItems: "center" }, children: [
           /* @__PURE__ */ e("span", { className: "muted", children: "/" }),
-          /* @__PURE__ */ e("button", { type: "button", className: "link", onClick: () => void w(z), children: P })
-        ] }, z);
+          /* @__PURE__ */ e("button", { type: "button", className: "link", onClick: () => void w(E), children: T })
+        ] }, E);
       })
     ] }),
     /* @__PURE__ */ n("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", maxHeight: 220, overflow: "auto" }, children: [
-      d.parent && /* @__PURE__ */ e(he, { label: t("↑ up"), onClick: () => void w(d.parent) }),
+      d.parent && /* @__PURE__ */ e(ue, { label: t("↑ up"), onClick: () => void w(d.parent) }),
       d.dirs.length === 0 && /* @__PURE__ */ e("span", { className: "muted", children: t("no folders inside") }),
-      d.dirs.map((P) => /* @__PURE__ */ e(he, { label: `📁 ${P}`, onClick: () => void w(d.path + "/" + P) }, P))
+      d.dirs.map((T) => /* @__PURE__ */ e(ue, { label: `📁 ${T}`, onClick: () => void w(d.path + "/" + T) }, T))
     ] }),
     /* @__PURE__ */ n("div", { style: { display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }, children: [
       /* @__PURE__ */ e(O, { primary: !0, onClick: () => o(d.path), children: t("Choose this folder") }),
-      /* @__PURE__ */ e("span", { className: "muted", children: Pe(d.path, d.home) })
+      /* @__PURE__ */ e("span", { className: "muted", children: Te(d.path, d.home) })
     ] }),
-    v && /* @__PURE__ */ e("div", { className: "danger", children: v })
+    y && /* @__PURE__ */ e("div", { className: "danger", children: y })
   ] });
 }
 function zn(r) {
-  const t = fe(), { todos: a, projects: o, home: h, busy: d, run: p, api: v, delivery: m, onOpen: w, onOpenTask: u } = r, [P, D] = c(null), [z, g] = c(null), [_, y] = c(!1), [b, s] = c(""), x = (i, T) => {
-    const C = o.map((S) => S.path), $ = C.indexOf(i), te = C.indexOf(T);
-    $ < 0 || te < 0 || $ === te || (C.splice($, 1), C.splice(te, 0, i), p(() => v.put(`${j}/projects/order`, { paths: C })));
-  }, [k, A] = c("none"), [V, F] = c(""), [W, M] = c(""), [U, Y] = c(!1), [Q, X] = c(st[0]), [J, re] = c(it[0]), [se, K] = c(""), [ie, Z] = c(""), [de, ee] = c(""), [E, H] = c(oe), le = xe(() => [
-    { key: oe, name: t("Standalone tasks"), path: "", color: "", icon: "", todos: a.filter((i) => i.project === oe) },
-    ...o.map((i) => ({ key: i.path, name: i.name, path: i.path, color: i.color, icon: i.icon, todos: a.filter((T) => T.project === i.path) }))
-  ], [a, o, t]), N = (i) => {
-    i.preventDefault(), !(!W || d) && p(async () => {
-      await v.post(`${j}/projects`, { name: V, path: W, color: Q, icon: J }), F(""), M(""), A("none");
+  const t = me(), { todos: a, projects: o, home: f, busy: d, run: h, api: y, delivery: g, onOpen: w, onOpenTask: m } = r, [T, D] = c(null), [E, P] = c(null), [_, i] = c(!1), [b, s] = c(""), x = (v, $) => {
+    const u = o.map((S) => S.path), C = u.indexOf(v), J = u.indexOf($);
+    C < 0 || J < 0 || C === J || (u.splice(C, 1), u.splice(J, 0, v), h(() => y.put(`${R}/projects/order`, { paths: u })));
+  }, [k, A] = c("none"), [B, z] = c(""), [I, M] = c(""), [U, Q] = c(!1), [ne, X] = c(st[0]), [G, oe] = c(it[0]), [ae, K] = c(""), [se, Z] = c(""), [ce, ee] = c(""), [W, H] = c(de), ie = ye(() => [
+    { key: de, name: t("Standalone tasks"), path: "", color: "", icon: "", todos: a.filter((v) => v.project === de) },
+    ...o.map((v) => ({ key: v.path, name: v.name, path: v.path, color: v.color, icon: v.icon, todos: a.filter(($) => $.project === v.path) }))
+  ], [a, o, t]), N = (v) => {
+    v.preventDefault(), !(!I || d) && h(async () => {
+      await y.post(`${R}/projects`, { name: B, path: I, color: ne, icon: G }), z(""), M(""), A("none");
     }, t("Project created"));
-  }, I = (i) => {
-    i.preventDefault(), !(!se.trim() || d) && p(async () => {
-      await v.post(`${j}/todos`, { title: se, description: ie, project: E, jira_key: de }), K(""), Z(""), ee(""), A("none");
+  }, L = (v) => {
+    v.preventDefault(), !(!ae.trim() || d) && h(async () => {
+      await y.post(`${R}/todos`, { title: ae, description: se, project: W, jira_key: ce }), K(""), Z(""), ee(""), A("none");
     }, t("Task created"));
-  }, G = le.filter((i) => {
-    const T = b.trim().toLowerCase();
-    return !T || i.name.toLowerCase().includes(T) || i.path.toLowerCase().includes(T);
+  }, V = ie.filter((v) => {
+    const $ = b.trim().toLowerCase();
+    return !$ || v.name.toLowerCase().includes($) || v.path.toLowerCase().includes($);
   });
-  return /* @__PURE__ */ n(ne, { children: [
+  return /* @__PURE__ */ n(re, { children: [
     /* @__PURE__ */ n("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }, children: [
       /* @__PURE__ */ e(O, { primary: !0, onClick: () => {
-        Y(!1), A(k === "project" ? "none" : "project");
+        Q(!1), A(k === "project" ? "none" : "project");
       }, children: t("New project") }),
       /* @__PURE__ */ e(O, { onClick: () => A(k === "task" ? "none" : "task"), children: t("New task") }),
       /* @__PURE__ */ e(
@@ -4542,38 +4595,38 @@ function zn(r) {
           className: "search",
           style: { marginLeft: "auto", maxWidth: 320 },
           value: b,
-          onChange: (i) => s(i.target.value),
+          onChange: (v) => s(v.target.value),
           placeholder: t("Search projects…")
         }
       )
     ] }),
     (() => {
-      const i = (q) => {
-        var ye;
-        return q === oe ? t("Standalone tasks") : ((ye = o.find((Ae) => Ae.path === q)) == null ? void 0 : ye.name) ?? q;
-      }, T = Bt, C = a.filter(Mt), $ = Date.now() / 1e3 - 7 * 24 * 3600, te = a.filter((q) => (q.status === "done" || q.status === "cancelled") && (q.updated_at ?? 0) >= $).sort((q, ye) => (ye.updated_at ?? 0) - (q.updated_at ?? 0)).slice(0, 15), S = a.filter(T).length, ce = b.trim().toLowerCase(), ge = ce ? a.filter((q) => `${q.title} ${q.jira_key} ${q.description}`.toLowerCase().includes(ce)) : [], ve = (q) => /* @__PURE__ */ n(
+      const v = (q) => {
+        var ve;
+        return q === de ? t("Standalone tasks") : ((ve = o.find((Oe) => Oe.path === q)) == null ? void 0 : ve.name) ?? q;
+      }, $ = Bt, u = a.filter(Mt), C = Date.now() / 1e3 - 7 * 24 * 3600, J = a.filter((q) => (q.status === "done" || q.status === "cancelled") && (q.updated_at ?? 0) >= C).sort((q, ve) => (ve.updated_at ?? 0) - (q.updated_at ?? 0)).slice(0, 15), S = a.filter($).length, pe = b.trim().toLowerCase(), ge = pe ? a.filter((q) => `${q.title} ${q.jira_key} ${q.description}`.toLowerCase().includes(pe)) : [], be = (q) => /* @__PURE__ */ n(
         "button",
         {
           type: "button",
           className: "taskline",
           onClick: () => {
-            p(() => v.post(`${j}/todos/${q.id}/seen`, {})), u(q.project, q.id);
+            h(() => y.post(`${R}/todos/${q.id}/seen`, {})), m(q.project, q.id);
           },
           children: [
             /* @__PURE__ */ e(ut, { todo: q }),
             /* @__PURE__ */ e("span", { className: "tl-title", children: q.title }),
-            /* @__PURE__ */ e("span", { className: "muted", children: i(q.project) })
+            /* @__PURE__ */ e("span", { className: "muted", children: v(q.project) })
           ]
         },
         q.id
       );
-      return /* @__PURE__ */ n(ne, { children: [
-        C.length > 0 && !ce && /* @__PURE__ */ n("div", { className: "panel waiting", children: [
+      return /* @__PURE__ */ n(re, { children: [
+        u.length > 0 && !pe && /* @__PURE__ */ n("div", { className: "panel waiting", children: [
           /* @__PURE__ */ n("div", { className: "label", style: { display: "flex", alignItems: "center", gap: 8 }, children: [
             /* @__PURE__ */ n("span", { children: [
               t("Needs attention"),
               " · ",
-              C.length
+              u.length
             ] }),
             S > 0 && /* @__PURE__ */ e(
               "button",
@@ -4581,14 +4634,14 @@ function zn(r) {
                 type: "button",
                 className: "link",
                 style: { marginLeft: "auto" },
-                onClick: () => void p(() => v.post(`${j}/todos/seen-all`, {})),
+                onClick: () => void h(() => y.post(`${R}/todos/seen-all`, {})),
                 children: t("Mark all seen")
               }
             )
           ] }),
-          C.map(ve)
+          u.map(be)
         ] }),
-        te.length > 0 && !ce && /* @__PURE__ */ n("div", { className: "panel waiting", children: [
+        J.length > 0 && !pe && /* @__PURE__ */ n("div", { className: "panel waiting", children: [
           /* @__PURE__ */ e(
             "button",
             {
@@ -4596,198 +4649,198 @@ function zn(r) {
               className: "link",
               "aria-expanded": _,
               style: { textAlign: "left", padding: 0 },
-              onClick: () => y((q) => !q),
+              onClick: () => i((q) => !q),
               children: /* @__PURE__ */ n("span", { className: "label", children: [
                 _ ? "▾" : "▸",
                 " ",
                 t("Recently finished"),
                 " · ",
-                te.length
+                J.length
               ] })
             }
           ),
-          _ && te.map(ve)
+          _ && J.map(be)
         ] }),
-        ce && /* @__PURE__ */ n("div", { className: "panel waiting", children: [
+        pe && /* @__PURE__ */ n("div", { className: "panel waiting", children: [
           /* @__PURE__ */ n("div", { className: "label", children: [
             t("Tasks"),
             " · ",
             ge.length
           ] }),
-          ge.length === 0 ? /* @__PURE__ */ e("span", { className: "muted", children: t("No tasks match the search") }) : ge.map(ve)
+          ge.length === 0 ? /* @__PURE__ */ e("span", { className: "muted", children: t("No tasks match the search") }) : ge.map(be)
         ] })
       ] });
     })(),
     k === "project" && /* @__PURE__ */ n("form", { onSubmit: N, className: "panel", style: { display: "grid", gap: 14 }, children: [
       /* @__PURE__ */ n("div", { children: [
         /* @__PURE__ */ e("div", { className: "label", children: t("Name") }),
-        /* @__PURE__ */ e("input", { autoFocus: !0, value: V, onChange: (i) => F(i.target.value), placeholder: t("For example, Payments") })
+        /* @__PURE__ */ e("input", { autoFocus: !0, value: B, onChange: (v) => z(v.target.value), placeholder: t("For example, Payments") })
       ] }),
       /* @__PURE__ */ n("div", { children: [
         /* @__PURE__ */ e("div", { className: "label", children: t("Colour and icon") }),
         /* @__PURE__ */ n("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }, children: [
-          st.map((i) => /* @__PURE__ */ e(
+          st.map((v) => /* @__PURE__ */ e(
             "button",
             {
               type: "button",
-              onClick: () => X(i),
-              "aria-label": i,
-              style: { width: 22, height: 22, borderRadius: 11, background: i, border: Q === i ? "2px solid #fff" : "2px solid transparent", cursor: "pointer" }
+              onClick: () => X(v),
+              "aria-label": v,
+              style: { width: 22, height: 22, borderRadius: 11, background: v, border: ne === v ? "2px solid #fff" : "2px solid transparent", cursor: "pointer" }
             },
-            i
+            v
           )),
           /* @__PURE__ */ e("span", { style: { width: 12 } }),
-          it.map((i) => /* @__PURE__ */ e(
+          it.map((v) => /* @__PURE__ */ e(
             "button",
             {
               type: "button",
-              onClick: () => re(i),
-              style: { fontSize: 18, background: J === i ? "#262a33" : "transparent", border: "1px solid " + (J === i ? "#3d4350" : "transparent"), borderRadius: 8, cursor: "pointer", padding: "2px 5px" },
-              children: i
+              onClick: () => oe(v),
+              style: { fontSize: 18, background: G === v ? "#262a33" : "transparent", border: "1px solid " + (G === v ? "#3d4350" : "transparent"), borderRadius: 8, cursor: "pointer", padding: "2px 5px" },
+              children: v
             },
-            i
+            v
           ))
         ] })
       ] }),
       /* @__PURE__ */ n("div", { children: [
         /* @__PURE__ */ e("div", { className: "label", children: t("Project folder") }),
-        W && !U ? /* @__PURE__ */ n("div", { style: { display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }, children: [
-          /* @__PURE__ */ e("span", { children: Pe(W, h) }),
-          /* @__PURE__ */ e("button", { type: "button", className: "link", onClick: () => Y(!0), children: t("change") })
-        ] }) : /* @__PURE__ */ e(qt, { api: v, initial: h, onPick: (i) => {
-          M(i), Y(!1);
+        I && !U ? /* @__PURE__ */ n("div", { style: { display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }, children: [
+          /* @__PURE__ */ e("span", { children: Te(I, f) }),
+          /* @__PURE__ */ e("button", { type: "button", className: "link", onClick: () => Q(!0), children: t("change") })
+        ] }) : /* @__PURE__ */ e(qt, { api: y, initial: f, onPick: (v) => {
+          M(v), Q(!1);
         } })
       ] }),
-      /* @__PURE__ */ e("div", { children: /* @__PURE__ */ e(O, { primary: !0, type: "submit", disabled: !W || d, children: t("Create project") }) })
+      /* @__PURE__ */ e("div", { children: /* @__PURE__ */ e(O, { primary: !0, type: "submit", disabled: !I || d, children: t("Create project") }) })
     ] }),
-    k === "task" && /* @__PURE__ */ n("form", { onSubmit: I, className: "panel", style: { display: "grid", gap: 14 }, children: [
+    k === "task" && /* @__PURE__ */ n("form", { onSubmit: L, className: "panel", style: { display: "grid", gap: 14 }, children: [
       /* @__PURE__ */ n("div", { children: [
         /* @__PURE__ */ e("div", { className: "label", children: t("Title *") }),
-        /* @__PURE__ */ e("input", { autoFocus: !0, value: se, onChange: (i) => K(i.target.value), placeholder: t("What needs to be done") })
+        /* @__PURE__ */ e("input", { autoFocus: !0, value: ae, onChange: (v) => K(v.target.value), placeholder: t("What needs to be done") })
       ] }),
       /* @__PURE__ */ n("div", { children: [
         /* @__PURE__ */ e("div", { className: "label", children: t("Project") }),
         /* @__PURE__ */ n("div", { style: { display: "flex", gap: 6, flexWrap: "wrap" }, children: [
-          /* @__PURE__ */ e(he, { label: t("Standalone tasks"), on: E === oe, onClick: () => H(oe) }),
-          o.map((i) => /* @__PURE__ */ e(he, { label: i.name, on: E === i.path, onClick: () => H(i.path) }, i.path))
+          /* @__PURE__ */ e(ue, { label: t("Standalone tasks"), on: W === de, onClick: () => H(de) }),
+          o.map((v) => /* @__PURE__ */ e(ue, { label: v.name, on: W === v.path, onClick: () => H(v.path) }, v.path))
         ] })
       ] }),
       /* @__PURE__ */ n("div", { children: [
         /* @__PURE__ */ e("div", { className: "label", children: t("Short text (the description can be generated from it)") }),
-        /* @__PURE__ */ e("textarea", { rows: 3, value: ie, onChange: (i) => Z(i.target.value) })
+        /* @__PURE__ */ e("textarea", { rows: 3, value: se, onChange: (v) => Z(v.target.value) })
       ] }),
       /* @__PURE__ */ n("div", { children: [
         /* @__PURE__ */ e("div", { className: "label", children: "Jira" }),
-        /* @__PURE__ */ e("input", { value: de, onChange: (i) => ee(i.target.value), placeholder: t("IDA-1234 (optional)") })
+        /* @__PURE__ */ e("input", { value: ce, onChange: (v) => ee(v.target.value), placeholder: t("IDA-1234 (optional)") })
       ] }),
-      /* @__PURE__ */ e("div", { children: /* @__PURE__ */ e(O, { primary: !0, type: "submit", disabled: !se.trim() || d, children: t("Create task") }) })
+      /* @__PURE__ */ e("div", { children: /* @__PURE__ */ e(O, { primary: !0, type: "submit", disabled: !ae.trim() || d, children: t("Create task") }) })
     ] }),
-    le.length === 0 && /* @__PURE__ */ e(Tt, { title: t("No projects yet") }),
+    ie.length === 0 && /* @__PURE__ */ e(Tt, { title: t("No projects yet") }),
     /* @__PURE__ */ n("div", { className: "muted", style: { display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }, children: [
       /* @__PURE__ */ n("span", { children: [
         t("Delivery check"),
         ": ",
-        m.updated_at ? t("updated {time}", { time: new Date(m.updated_at * 1e3).toLocaleString() }) : t("not checked yet")
+        g.updated_at ? t("updated {time}", { time: new Date(g.updated_at * 1e3).toLocaleString() }) : t("not checked yet")
       ] }),
       /* @__PURE__ */ e(
         "button",
         {
           type: "button",
           className: "link",
-          disabled: d || m.running,
-          onClick: () => void p(() => v.post(`${j}/delivery/refresh`, {})),
-          children: m.running ? t("Refreshing…") : t("Refresh")
+          disabled: d || g.running,
+          onClick: () => void h(() => y.post(`${R}/delivery/refresh`, {})),
+          children: g.running ? t("Refreshing…") : t("Refresh")
         }
       )
     ] }),
     o.length > 1 && /* @__PURE__ */ e("div", { className: "muted", children: t("Drag a project card onto another to change the order.") }),
-    /* @__PURE__ */ e("div", { style: { display: "grid", gap: 14, gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))" }, children: G.map((i) => {
-      var C;
-      const T = i.key !== oe;
+    /* @__PURE__ */ e("div", { style: { display: "grid", gap: 14, gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))" }, children: V.map((v) => {
+      var u;
+      const $ = v.key !== de;
       return /* @__PURE__ */ n(
         "div",
         {
           role: "button",
           tabIndex: 0,
-          draggable: T,
-          className: `card glow${i.key === oe ? " dashed" : ""}${P === i.key ? " dragging" : ""}${z === i.key && P && P !== i.key ? " drop" : ""}`,
-          style: { "--c": i.color || "#6f7581" },
-          onDragStart: T ? ($) => {
-            D(i.key), $.dataTransfer.effectAllowed = "move", $.dataTransfer.setData("text/plain", i.key);
+          draggable: $,
+          className: `card glow${v.key === de ? " dashed" : ""}${T === v.key ? " dragging" : ""}${E === v.key && T && T !== v.key ? " drop" : ""}`,
+          style: { "--c": v.color || "#6f7581" },
+          onDragStart: $ ? (C) => {
+            D(v.key), C.dataTransfer.effectAllowed = "move", C.dataTransfer.setData("text/plain", v.key);
           } : void 0,
-          onDragOver: T && P ? ($) => {
-            $.preventDefault(), g(i.key);
+          onDragOver: $ && T ? (C) => {
+            C.preventDefault(), P(v.key);
           } : void 0,
-          onDragLeave: () => g(($) => $ === i.key ? null : $),
-          onDrop: T && P ? ($) => {
-            $.preventDefault();
-            const te = P;
-            D(null), g(null), x(te, i.key);
+          onDragLeave: () => P((C) => C === v.key ? null : C),
+          onDrop: $ && T ? (C) => {
+            C.preventDefault();
+            const J = T;
+            D(null), P(null), x(J, v.key);
           } : void 0,
           onDragEnd: () => {
-            D(null), g(null);
+            D(null), P(null);
           },
-          onClick: () => w(i.key),
-          onKeyDown: ($) => {
-            $.key === "Enter" && w(i.key);
+          onClick: () => w(v.key),
+          onKeyDown: (C) => {
+            C.key === "Enter" && w(v.key);
           },
           children: [
             /* @__PURE__ */ n("div", { children: [
-              /* @__PURE__ */ n("div", { style: { fontSize: 16, fontWeight: 600, color: i.color || void 0 }, children: [
-                i.icon ? `${i.icon} ` : "",
-                i.name
+              /* @__PURE__ */ n("div", { style: { fontSize: 16, fontWeight: 600, color: v.color || void 0 }, children: [
+                v.icon ? `${v.icon} ` : "",
+                v.name
               ] }),
-              /* @__PURE__ */ e("div", { className: "muted", style: { wordBreak: "break-all" }, children: i.path ? Pe(i.path, h) : t("no folder, launched in the home folder") })
+              /* @__PURE__ */ e("div", { className: "muted", style: { wordBreak: "break-all" }, children: v.path ? Te(v.path, f) : t("no folder, launched in the home folder") })
             ] }),
-            /* @__PURE__ */ e(Kt, { todos: i.todos }),
-            /* @__PURE__ */ e(Nn, { todos: i.todos }),
-            i.key !== oe && ((C = m.projects[i.key]) == null ? void 0 : C.not_repo) && /* @__PURE__ */ n("span", { className: "muted", children: [
+            /* @__PURE__ */ e(Kt, { todos: v.todos }),
+            /* @__PURE__ */ e(Nn, { todos: v.todos }),
+            v.key !== de && ((u = g.projects[v.key]) == null ? void 0 : u.not_repo) && /* @__PURE__ */ n("span", { className: "muted", children: [
               "⚠ ",
               t("Not a git repository: delivery is not checked.")
             ] }),
             (() => {
-              const $ = i.todos.filter(lt).length;
-              return $ > 0 ? /* @__PURE__ */ e(
+              const C = v.todos.filter(lt).length;
+              return C > 0 ? /* @__PURE__ */ e(
                 "button",
                 {
                   type: "button",
                   className: "chip",
                   style: { justifySelf: "start", color: ft.unpushed },
-                  onClick: (te) => {
-                    te.stopPropagation(), w(i.key, je);
+                  onClick: (J) => {
+                    J.stopPropagation(), w(v.key, De);
                   },
-                  onKeyDown: (te) => te.stopPropagation(),
-                  children: t("Done, not delivered: {n}", { n: $ })
+                  onKeyDown: (J) => J.stopPropagation(),
+                  children: t("Done, not delivered: {n}", { n: C })
                 }
               ) : null;
             })()
           ]
         },
-        i.key || "standalone"
+        v.key || "standalone"
       );
     }) })
   ] });
 }
 function En(r) {
-  const t = fe(), { api: a, run: o, home: h, lang: d, onClose: p, onSaved: v } = r, [m, w] = c(null), [u, P] = c(null), [D, z] = c(d), [g, _] = c(""), [y, b] = c(null);
-  return L(() => {
+  const t = me(), { api: a, run: o, home: f, lang: d, onClose: h, onSaved: y } = r, [g, w] = c(null), [m, T] = c(null), [D, E] = c(d), [P, _] = c(""), [i, b] = c(null);
+  return F(() => {
     const x = (k) => {
-      k.key === "Escape" && !y && p();
+      k.key === "Escape" && !i && h();
     };
     return window.addEventListener("keydown", x), () => window.removeEventListener("keydown", x);
-  }, [p, y]), L(() => {
-    a.get(`${j}/settings`).then((x) => {
+  }, [h, i]), F(() => {
+    a.get(`${R}/settings`).then((x) => {
       w(x), _(x.summary_dir_is_default ? "" : x.summary_dir);
-    }).catch((x) => P(Ne(x)));
-  }, []), /* @__PURE__ */ n("div", { onClick: p, style: { position: "fixed", inset: 0, background: "rgba(0,0,0,0.55)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1e3, padding: 16 }, children: [
+    }).catch((x) => T(we(x)));
+  }, []), /* @__PURE__ */ n("div", { onClick: h, style: { position: "fixed", inset: 0, background: "rgba(0,0,0,0.55)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1e3, padding: 16 }, children: [
     /* @__PURE__ */ n(
       "form",
       {
         onClick: (x) => x.stopPropagation(),
         onSubmit: (x) => {
           x.preventDefault(), o(async () => {
-            const k = await a.put(`${j}/settings`, { language: D, summary_dir: g.trim() });
-            w(k), _(k.summary_dir_is_default ? "" : k.summary_dir), v(D);
+            const k = await a.put(`${R}/settings`, { language: D, summary_dir: P.trim() });
+            w(k), _(k.summary_dir_is_default ? "" : k.summary_dir), y(D);
           }, t("Settings saved"));
         },
         className: "panel",
@@ -4795,12 +4848,12 @@ function En(r) {
         children: [
           /* @__PURE__ */ n("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" }, children: [
             /* @__PURE__ */ e("span", { style: { fontSize: 16, fontWeight: 600 }, children: t("Application settings") }),
-            /* @__PURE__ */ e("button", { type: "button", className: "link", onClick: p, children: t("Close (Esc)") })
+            /* @__PURE__ */ e("button", { type: "button", className: "link", onClick: h, children: t("Close (Esc)") })
           ] }),
-          u && /* @__PURE__ */ e("div", { className: "danger", children: t("Could not load data: {error}", { error: u }) }),
+          m && /* @__PURE__ */ e("div", { className: "danger", children: t("Could not load data: {error}", { error: m }) }),
           /* @__PURE__ */ n("div", { children: [
             /* @__PURE__ */ e("div", { className: "label", children: t("Language") }),
-            /* @__PURE__ */ e("select", { value: D, onChange: (x) => z(x.target.value), children: pt.map((x) => /* @__PURE__ */ e("option", { value: x.code, children: x.label }, x.code)) }),
+            /* @__PURE__ */ e("select", { value: D, onChange: (x) => E(x.target.value), children: pt.map((x) => /* @__PURE__ */ e("option", { value: x.code, children: x.label }, x.code)) }),
             /* @__PURE__ */ e("div", { className: "muted", style: { marginTop: 4 }, children: t("Also used for the prompts sent to agent sessions.") })
           ] }),
           /* @__PURE__ */ n("div", { children: [
@@ -4808,19 +4861,19 @@ function En(r) {
             /* @__PURE__ */ e(
               "input",
               {
-                value: g,
+                value: P,
                 onChange: (x) => _(x.target.value),
-                disabled: !m,
-                placeholder: (m == null ? void 0 : m.summary_dir_default) ?? "",
+                disabled: !g,
+                placeholder: (g == null ? void 0 : g.summary_dir_default) ?? "",
                 style: { width: "100%", boxSizing: "border-box" }
               }
             ),
             /* @__PURE__ */ n("div", { className: "muted", style: { marginTop: 4, wordBreak: "break-all" }, children: [
               t("Where the end-of-session summary file is written. Empty means the default folder:"),
               " ",
-              m && Pe(m.summary_dir_default, h)
+              g && Te(g.summary_dir_default, f)
             ] }),
-            /* @__PURE__ */ e("div", { style: { marginTop: 6 }, children: /* @__PURE__ */ e(O, { type: "button", onClick: () => _(""), disabled: !m, children: t("Reset to default") }) })
+            /* @__PURE__ */ e("div", { style: { marginTop: 6 }, children: /* @__PURE__ */ e(O, { type: "button", onClick: () => _(""), disabled: !g, children: t("Reset to default") }) })
           ] }),
           /* @__PURE__ */ n("div", { children: [
             /* @__PURE__ */ e("div", { className: "label", children: t("Prompts") }),
@@ -4832,17 +4885,17 @@ function En(r) {
           ] }),
           /* @__PURE__ */ n("div", { children: [
             /* @__PURE__ */ e("div", { className: "label", children: t("Data folder") }),
-            /* @__PURE__ */ e("div", { className: "muted", style: { wordBreak: "break-all" }, children: m ? Pe(m.data_dir, h) : "…" }),
+            /* @__PURE__ */ e("div", { className: "muted", style: { wordBreak: "break-all" }, children: g ? Te(g.data_dir, f) : "…" }),
             /* @__PURE__ */ e("div", { className: "muted", style: { marginTop: 4 }, children: t("Read-only. Tasks and this file are stored here; do not share it.") })
           ] }),
           /* @__PURE__ */ n("div", { style: { display: "flex", gap: 8, justifyContent: "flex-end" }, children: [
-            /* @__PURE__ */ e(O, { type: "button", onClick: p, children: t("Cancel") }),
-            /* @__PURE__ */ e(O, { type: "submit", primary: !0, disabled: !m, children: t("Save") })
+            /* @__PURE__ */ e(O, { type: "button", onClick: h, children: t("Cancel") }),
+            /* @__PURE__ */ e(O, { type: "submit", primary: !0, disabled: !g, children: t("Save") })
           ] })
         ]
       }
     ),
-    y && /* @__PURE__ */ e(In, { api: a, run: o, kind: y, lang: d, onClose: () => b(null) })
+    i && /* @__PURE__ */ e(In, { api: a, run: o, kind: i, lang: d, onClose: () => b(null) })
   ] });
 }
 const Wn = ["launch", "draft"], Ut = {
@@ -4850,25 +4903,25 @@ const Wn = ["launch", "draft"], Ut = {
   draft: "Description generation prompt"
 };
 function In(r) {
-  const t = fe(), { api: a, run: o, kind: h, onClose: d } = r, [p, v] = c(r.lang), [m, w] = c(null), [u, P] = c(""), [D, z] = c(null);
-  L(() => {
+  const t = me(), { api: a, run: o, kind: f, onClose: d } = r, [h, y] = c(r.lang), [g, w] = c(null), [m, T] = c(""), [D, E] = c(null);
+  F(() => {
     const b = (s) => {
       s.key === "Escape" && d();
     };
     return window.addEventListener("keydown", b), () => window.removeEventListener("keydown", b);
-  }, [d]), L(() => {
-    w(null), z(null), a.get(`${j}/prompts/${h}/${p}`).then((b) => {
-      w(b), P(b.text);
-    }).catch((b) => z(Ne(b)));
-  }, [h, p]);
-  const g = (b, s) => {
+  }, [d]), F(() => {
+    w(null), E(null), a.get(`${R}/prompts/${f}/${h}`).then((b) => {
+      w(b), T(b.text);
+    }).catch((b) => E(we(b)));
+  }, [f, h]);
+  const P = (b, s) => {
     o(async () => {
-      const x = await a.put(`${j}/prompts/${h}/${p}`, b);
-      w(x), P(x.text);
+      const x = await a.put(`${R}/prompts/${f}/${h}`, b);
+      w(x), T(x.text);
     }, s);
   }, _ = () => {
-    window.confirm(t("Reset this prompt to the built-in text?")) && g({ text: "" }, t("Prompt reset"));
-  }, y = m !== null && u !== m.text;
+    window.confirm(t("Reset this prompt to the built-in text?")) && P({ text: "" }, t("Prompt reset"));
+  }, i = g !== null && m !== g.text;
   return /* @__PURE__ */ e(
     "div",
     {
@@ -4881,53 +4934,53 @@ function In(r) {
         {
           onClick: (b) => b.stopPropagation(),
           onSubmit: (b) => {
-            b.preventDefault(), y && g({ text: u }, t("Prompt saved"));
+            b.preventDefault(), i && P({ text: m }, t("Prompt saved"));
           },
           className: "panel",
           style: { display: "grid", gap: 12, width: "100%", maxWidth: 760, maxHeight: "90vh", overflowY: "auto", background: "#161920" },
           children: [
             /* @__PURE__ */ n("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }, children: [
-              /* @__PURE__ */ e("span", { style: { fontSize: 16, fontWeight: 600 }, children: t(Ut[h]) }),
+              /* @__PURE__ */ e("span", { style: { fontSize: 16, fontWeight: 600 }, children: t(Ut[f]) }),
               /* @__PURE__ */ e("button", { type: "button", className: "link", onClick: d, children: t("Close (Esc)") })
             ] }),
             /* @__PURE__ */ n("div", { style: { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }, children: [
               /* @__PURE__ */ e("span", { className: "muted", children: t("Language") }),
-              /* @__PURE__ */ e("select", { value: p, onChange: (b) => v(b.target.value), children: pt.map((b) => /* @__PURE__ */ e("option", { value: b.code, children: b.label }, b.code)) }),
-              m && /* @__PURE__ */ e("span", { className: "muted", children: m.custom ? t("Customised") : t("Built-in default") })
+              /* @__PURE__ */ e("select", { value: h, onChange: (b) => y(b.target.value), children: pt.map((b) => /* @__PURE__ */ e("option", { value: b.code, children: b.label }, b.code)) }),
+              g && /* @__PURE__ */ e("span", { className: "muted", children: g.custom ? t("Customised") : t("Built-in default") })
             ] }),
             D && /* @__PURE__ */ e("div", { className: "danger", children: t("Could not load data: {error}", { error: D }) }),
             /* @__PURE__ */ n("div", { className: "muted", children: [
               t("Placeholders in {braces} are filled in when the prompt is sent."),
               " ",
-              m && /* @__PURE__ */ n(ne, { children: [
+              g && /* @__PURE__ */ n(re, { children: [
                 t("Placeholders:"),
                 " ",
-                m.placeholders.map((b) => `{${b}}`).join(" "),
+                g.placeholders.map((b) => `{${b}}`).join(" "),
                 ". "
               ] }),
-              m && m.required.length > 0 && /* @__PURE__ */ n(ne, { children: [
+              g && g.required.length > 0 && /* @__PURE__ */ n(re, { children: [
                 t("Must stay in the text:"),
                 " ",
-                m.required.map((b) => `{${b}}`).join(" "),
+                g.required.map((b) => `{${b}}`).join(" "),
                 "."
               ] })
             ] }),
             /* @__PURE__ */ e(
               "textarea",
               {
-                value: u,
-                onChange: (b) => P(b.target.value),
-                disabled: !m,
+                value: m,
+                onChange: (b) => T(b.target.value),
+                disabled: !g,
                 rows: 20,
                 spellCheck: !1,
                 style: { width: "100%", boxSizing: "border-box", fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace", fontSize: 13, lineHeight: 1.5, resize: "vertical" }
               }
             ),
             /* @__PURE__ */ n("div", { style: { display: "flex", gap: 8, justifyContent: "space-between", alignItems: "center", flexWrap: "wrap" }, children: [
-              /* @__PURE__ */ e(O, { type: "button", onClick: _, disabled: !m || !m.custom, children: t("Reset to built-in") }),
+              /* @__PURE__ */ e(O, { type: "button", onClick: _, disabled: !g || !g.custom, children: t("Reset to built-in") }),
               /* @__PURE__ */ n("div", { style: { display: "flex", gap: 8 }, children: [
                 /* @__PURE__ */ e(O, { type: "button", onClick: d, children: t("Cancel") }),
-                /* @__PURE__ */ e(O, { type: "submit", primary: !0, disabled: !y, children: t("Save") })
+                /* @__PURE__ */ e(O, { type: "submit", primary: !0, disabled: !i, children: t("Save") })
               ] })
             ] })
           ]
@@ -4937,49 +4990,49 @@ function In(r) {
   );
 }
 function Ln(r) {
-  const t = fe(), { api: a, run: o, project: h, home: d, taskCount: p, onClose: v, onMoved: m, onDeleted: w } = r, [u, P] = c(h.name), [D, z] = c(h.color), [g, _] = c(h.icon), [y, b] = c(h.path), [s, x] = c(!1), k = h.playbook, [A, V] = c(((k == null ? void 0 : k.standards) ?? []).join(`
-`)), [F, W] = c((k == null ? void 0 : k.output_template) ?? ""), [M, U] = c((k == null ? void 0 : k.default_trust) == null ? "task" : k.default_trust ? "on" : "off"), [Y, Q] = c(((k == null ? void 0 : k.mcp_allowed) ?? []).join(`
-`)), [X, J] = c(null), [re, se] = c([]), K = vt(A), ie = vt(Y), Z = F.length + K.reduce((N, I) => N + I.length + 3, 0) > Ze, de = () => {
-    const N = F.trim();
-    return !K.length && !N && M === "task" && !ie.length ? null : { standards: K, output_template: F, default_trust: M === "task" ? null : M === "on", mcp_allowed: ie };
+  const t = me(), { api: a, run: o, project: f, home: d, taskCount: h, onClose: y, onMoved: g, onDeleted: w } = r, [m, T] = c(f.name), [D, E] = c(f.color), [P, _] = c(f.icon), [i, b] = c(f.path), [s, x] = c(!1), k = f.playbook, [A, B] = c(((k == null ? void 0 : k.standards) ?? []).join(`
+`)), [z, I] = c((k == null ? void 0 : k.output_template) ?? ""), [M, U] = c((k == null ? void 0 : k.default_trust) == null ? "task" : k.default_trust ? "on" : "off"), [Q, ne] = c(((k == null ? void 0 : k.mcp_allowed) ?? []).join(`
+`)), [X, G] = c(null), [oe, ae] = c([]), K = vt(A), se = vt(Q), Z = z.length + K.reduce((N, L) => N + L.length + 3, 0) > Ze, ce = () => {
+    const N = z.trim();
+    return !K.length && !N && M === "task" && !se.length ? null : { standards: K, output_template: z, default_trust: M === "task" ? null : M === "on", mcp_allowed: se };
   }, ee = (N) => N.code === "missing_path" ? t("Not found in the vault: {path}", { path: N.path ?? "" }) : N.code === "no_vault" ? t("The vault folder does not exist: {path}", { path: N.path ?? "" }) : t("The format and the standards are longer than the first message allows: the format goes to a file, and the message refers to it.");
-  L(() => {
-    const N = (I) => {
-      I.key === "Escape" && v();
+  F(() => {
+    const N = (L) => {
+      L.key === "Escape" && y();
     };
     return window.addEventListener("keydown", N), () => window.removeEventListener("keydown", N);
-  }, [v]);
-  const E = (N) => {
-    if (N.preventDefault(), !u.trim()) return;
-    const I = { name: u.trim(), color: D, icon: g, playbook: de() }, G = y !== h.path;
-    G && (I.path = y), o(async () => {
-      const i = await a.patch(`${j}/projects?path=${encodeURIComponent(h.path)}`, I), T = (i == null ? void 0 : i.warnings) ?? [];
-      G && m(y), T.length ? se(T) : v();
+  }, [y]);
+  const W = (N) => {
+    if (N.preventDefault(), !m.trim()) return;
+    const L = { name: m.trim(), color: D, icon: P, playbook: ce() }, V = i !== f.path;
+    V && (L.path = i), o(async () => {
+      const v = await a.patch(`${R}/projects?path=${encodeURIComponent(f.path)}`, L), $ = (v == null ? void 0 : v.warnings) ?? [];
+      V && g(i), $.length ? ae($) : y();
     }, t("Settings saved"));
   }, H = () => {
     o(async () => {
-      J(await a.post(`${j}/projects/playbook/check`, { standards: K }));
+      G(await a.post(`${R}/projects/playbook/check`, { standards: K }));
     });
-  }, le = () => {
-    p > 0 || !window.confirm(t("Delete project “{name}”?", { name: h.name })) || o(async () => {
-      await a.del(`${j}/projects?path=${encodeURIComponent(h.path)}`), v(), w();
+  }, ie = () => {
+    h > 0 || !window.confirm(t("Delete project “{name}”?", { name: f.name })) || o(async () => {
+      await a.del(`${R}/projects?path=${encodeURIComponent(f.path)}`), y(), w();
     }, t("Project deleted"));
   };
-  return /* @__PURE__ */ e("div", { onClick: v, style: { position: "fixed", inset: 0, background: "rgba(0,0,0,0.55)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1e3, padding: 16 }, children: /* @__PURE__ */ n(
+  return /* @__PURE__ */ e("div", { onClick: y, style: { position: "fixed", inset: 0, background: "rgba(0,0,0,0.55)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1e3, padding: 16 }, children: /* @__PURE__ */ n(
     "form",
     {
       onClick: (N) => N.stopPropagation(),
-      onSubmit: E,
+      onSubmit: W,
       className: "panel",
       style: { display: "grid", gap: 14, width: "100%", maxWidth: 560, maxHeight: "85vh", overflowY: "auto", background: "#161920" },
       children: [
         /* @__PURE__ */ n("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" }, children: [
           /* @__PURE__ */ e("span", { style: { fontSize: 16, fontWeight: 600 }, children: t("Project settings") }),
-          /* @__PURE__ */ e("button", { type: "button", className: "link", onClick: v, children: t("Close (Esc)") })
+          /* @__PURE__ */ e("button", { type: "button", className: "link", onClick: y, children: t("Close (Esc)") })
         ] }),
         /* @__PURE__ */ n("div", { children: [
           /* @__PURE__ */ e("div", { className: "label", children: t("Name") }),
-          /* @__PURE__ */ e("input", { autoFocus: !0, value: u, onChange: (N) => P(N.target.value) })
+          /* @__PURE__ */ e("input", { autoFocus: !0, value: m, onChange: (N) => T(N.target.value) })
         ] }),
         /* @__PURE__ */ n("div", { children: [
           /* @__PURE__ */ e("div", { className: "label", children: t("Colour and icon") }),
@@ -4988,7 +5041,7 @@ function Ln(r) {
               "button",
               {
                 type: "button",
-                onClick: () => z(N),
+                onClick: () => E(N),
                 "aria-label": N,
                 style: { width: 22, height: 22, borderRadius: 11, background: N, border: D === N ? "2px solid #fff" : "2px solid transparent", cursor: "pointer" }
               },
@@ -5000,7 +5053,7 @@ function Ln(r) {
               {
                 type: "button",
                 onClick: () => _(N),
-                style: { fontSize: 18, background: g === N ? "#262a33" : "transparent", border: "1px solid " + (g === N ? "#3d4350" : "transparent"), borderRadius: 8, cursor: "pointer", padding: "2px 5px" },
+                style: { fontSize: 18, background: P === N ? "#262a33" : "transparent", border: "1px solid " + (P === N ? "#3d4350" : "transparent"), borderRadius: 8, cursor: "pointer", padding: "2px 5px" },
                 children: N
               },
               N
@@ -5009,17 +5062,17 @@ function Ln(r) {
         ] }),
         /* @__PURE__ */ n("div", { children: [
           /* @__PURE__ */ e("div", { className: "label", children: t("Project folder") }),
-          /* @__PURE__ */ n("div", { className: "muted", style: { wordBreak: "break-all", color: y !== h.path ? "#e0b84f" : void 0 }, children: [
-            Pe(y, d),
-            y !== h.path && "  " + t("(will be changed)")
+          /* @__PURE__ */ n("div", { className: "muted", style: { wordBreak: "break-all", color: i !== f.path ? "#e0b84f" : void 0 }, children: [
+            Te(i, d),
+            i !== f.path && "  " + t("(will be changed)")
           ] }),
           s ? /* @__PURE__ */ n("div", { style: { marginTop: 8 }, children: [
-            /* @__PURE__ */ e(qt, { api: a, initial: y || d, onPick: (N) => {
+            /* @__PURE__ */ e(qt, { api: a, initial: i || d, onPick: (N) => {
               b(N), x(!1);
             } }),
             /* @__PURE__ */ e("div", { style: { marginTop: 6 }, children: /* @__PURE__ */ e(O, { onClick: () => x(!1), children: t("Cancel choice") }) })
           ] }) : /* @__PURE__ */ e("div", { style: { marginTop: 6 }, children: /* @__PURE__ */ e(O, { onClick: () => x(!0), children: t("Change folder") }) }),
-          y !== h.path && /* @__PURE__ */ e("div", { className: "muted", style: { marginTop: 6 }, children: t("Project tasks will move to the new folder. Sessions already running stay in the old one.") })
+          i !== f.path && /* @__PURE__ */ e("div", { className: "muted", style: { marginTop: 6 }, children: t("Project tasks will move to the new folder. Sessions already running stay in the old one.") })
         ] }),
         /* @__PURE__ */ n("div", { style: { display: "grid", gap: 10, borderTop: "1px solid #262a33", paddingTop: 12 }, children: [
           /* @__PURE__ */ e("div", { style: { fontSize: 14, fontWeight: 600 }, children: t("Playbook") }),
@@ -5027,7 +5080,7 @@ function Ln(r) {
           /* @__PURE__ */ n("div", { children: [
             /* @__PURE__ */ e("div", { className: "label", children: t("Standards: note paths in the Obsidian vault, one per line") }),
             /* @__PURE__ */ e("textarea", { rows: 4, value: A, onChange: (N) => {
-              V(N.target.value), J(null);
+              B(N.target.value), G(null);
             } }),
             /* @__PURE__ */ n("div", { style: { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 6 }, children: [
               /* @__PURE__ */ e(O, { onClick: H, children: t("Check paths") }),
@@ -5041,8 +5094,8 @@ function Ln(r) {
           ] }),
           /* @__PURE__ */ n("div", { children: [
             /* @__PURE__ */ e("div", { className: "label", children: t("Response format") }),
-            /* @__PURE__ */ e("textarea", { rows: 6, maxLength: Ze, value: F, onChange: (N) => W(N.target.value) }),
-            /* @__PURE__ */ e("div", { className: "muted", children: t("{count} of {max} characters", { count: F.length, max: Ze }) }),
+            /* @__PURE__ */ e("textarea", { rows: 6, maxLength: Ze, value: z, onChange: (N) => I(N.target.value) }),
+            /* @__PURE__ */ e("div", { className: "muted", children: t("{count} of {max} characters", { count: z.length, max: Ze }) }),
             Z && /* @__PURE__ */ e("div", { style: { color: "#e0b84f" }, children: t("The format and the standards are longer than the first message allows: the format goes to a file, and the message refers to it.") })
           ] }),
           /* @__PURE__ */ n("div", { children: [
@@ -5056,166 +5109,166 @@ function Ln(r) {
           ] }),
           /* @__PURE__ */ n("div", { children: [
             /* @__PURE__ */ e("div", { className: "label", children: t("MCP servers the project needs, one per line") }),
-            /* @__PURE__ */ e("textarea", { rows: 2, value: Y, onChange: (N) => Q(N.target.value) }),
+            /* @__PURE__ */ e("textarea", { rows: 2, value: Q, onChange: (N) => ne(N.target.value) }),
             /* @__PURE__ */ e("div", { className: "muted", children: t("Allow them in KiroCrew at the first launch.") })
           ] }),
-          re.length > 0 && /* @__PURE__ */ n("div", { style: { display: "grid", gap: 4, color: "#e0b84f" }, children: [
+          oe.length > 0 && /* @__PURE__ */ n("div", { style: { display: "grid", gap: 4, color: "#e0b84f" }, children: [
             /* @__PURE__ */ e("div", { children: t("Saved. Check the warnings below.") }),
-            re.map((N, I) => /* @__PURE__ */ e("div", { children: ee(N) }, I))
+            oe.map((N, L) => /* @__PURE__ */ e("div", { children: ee(N) }, L))
           ] })
         ] }),
         /* @__PURE__ */ n("div", { style: { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }, children: [
-          /* @__PURE__ */ e(O, { primary: !0, type: "submit", disabled: !u.trim(), children: t("Save") }),
-          /* @__PURE__ */ e(O, { onClick: v, children: t("Cancel") }),
+          /* @__PURE__ */ e(O, { primary: !0, type: "submit", disabled: !m.trim(), children: t("Save") }),
+          /* @__PURE__ */ e(O, { onClick: y, children: t("Cancel") }),
           /* @__PURE__ */ e("span", { style: { marginLeft: "auto" } }),
-          p === 0 ? /* @__PURE__ */ e("button", { type: "button", className: "link danger", onClick: le, children: t("Delete project") }) : /* @__PURE__ */ e("span", { className: "muted", children: t("You can delete it once the project has no tasks ({count})", { count: p }) })
+          h === 0 ? /* @__PURE__ */ e("button", { type: "button", className: "link danger", onClick: ie, children: t("Delete project") }) : /* @__PURE__ */ e("span", { className: "muted", children: t("You can delete it once the project has no tasks ({count})", { count: h }) })
         ] })
       ]
     }
   ) });
 }
 function Fn(r) {
-  const t = fe(), { projectKey: a, todos: o, projects: h, home: d, busy: p, run: v, api: m, navigate: w, onBack: u, onPathChange: P, initialTaskId: D, initialFilter: z, notRepo: g } = r, _ = h.find((S) => S.path === a), [y, b] = c(!1), s = a === oe ? t("Standalone tasks") : (_ == null ? void 0 : _.name) ?? a, x = (_ == null ? void 0 : _.color) || void 0, [k, A] = c(
-    z === je ? je : "all"
-  ), [V, F] = c("all"), [W, M] = c(!1), [U, Y] = c(""), [Q, X] = c(""), [J, re] = c(""), [se, K] = c(D ?? null), ie = dt(null);
-  Ft(ie, "--pp-head-h"), L(() => {
-    if (a === oe) return;
+  const t = me(), { projectKey: a, todos: o, projects: f, home: d, busy: h, run: y, api: g, navigate: w, onBack: m, onPathChange: T, initialTaskId: D, initialFilter: E, notRepo: P } = r, _ = f.find((S) => S.path === a), [i, b] = c(!1), s = a === de ? t("Standalone tasks") : (_ == null ? void 0 : _.name) ?? a, x = (_ == null ? void 0 : _.color) || void 0, [k, A] = c(
+    E === De ? De : "all"
+  ), [B, z] = c("all"), [I, M] = c(!1), [U, Q] = c(""), [ne, X] = c(""), [G, oe] = c(""), [ae, K] = c(D ?? null), se = dt(null);
+  Ft(se, "--pp-head-h"), F(() => {
+    if (a === de) return;
     let S = !0;
-    const ce = () => m.get(`${j}/projects/usage?path=${encodeURIComponent(a)}`).then((ve) => {
-      S && de(ve);
+    const pe = () => g.get(`${R}/projects/usage?path=${encodeURIComponent(a)}`).then((be) => {
+      S && ce(be);
     }).catch(() => {
     });
-    ce();
-    const ge = setInterval(() => void ce(), 3e4);
+    pe();
+    const ge = setInterval(() => void pe(), 3e4);
     return () => {
       S = !1, clearInterval(ge);
     };
-  }, [m, a]);
-  const [Z, de] = c(null), [ee, E] = c(""), [H, le] = c(!1), N = Date.now() / 1e3, I = o.filter((S) => yt(S, N)).length, G = H ? o : o.filter((S) => !yt(S, N)), i = k === "all" ? G : k === je ? G.filter(lt) : G.filter((S) => S.status === k), C = (k !== "running" || V === "all" ? i : V === "working" ? i.filter((S) => S.live === "working") : i.filter((S) => !!S.live && S.live !== "working")).filter((S) => !ee.trim() || S.title.toLowerCase().includes(ee.trim().toLowerCase())).sort((S, ce) => xt(ce) - xt(S)), $ = C.find((S) => S.id === se) ?? C[0] ?? null, te = (S) => {
-    S.preventDefault(), !(!U.trim() || p) && v(async () => {
-      await m.post(`${j}/todos`, { title: U, description: Q, jira_key: J, project: a }), Y(""), X(""), re(""), M(!1);
+  }, [g, a]);
+  const [Z, ce] = c(null), [ee, W] = c(""), [H, ie] = c(!1), N = Date.now() / 1e3, L = o.filter((S) => yt(S, N)).length, V = H ? o : o.filter((S) => !yt(S, N)), v = k === "all" ? V : k === De ? V.filter(lt) : V.filter((S) => S.status === k), u = (k !== "running" || B === "all" ? v : B === "working" ? v.filter((S) => S.live === "working") : v.filter((S) => !!S.live && S.live !== "working")).filter((S) => !ee.trim() || S.title.toLowerCase().includes(ee.trim().toLowerCase())).sort((S, pe) => xt(pe) - xt(S)), C = u.find((S) => S.id === ae) ?? u[0] ?? null, J = (S) => {
+    S.preventDefault(), !(!U.trim() || h) && y(async () => {
+      await g.post(`${R}/todos`, { title: U, description: ne, jira_key: G, project: a }), Q(""), X(""), oe(""), M(!1);
     }, t("Task created"));
   };
-  return /* @__PURE__ */ n(ne, { children: [
-    y && _ && /* @__PURE__ */ e(
+  return /* @__PURE__ */ n(re, { children: [
+    i && _ && /* @__PURE__ */ e(
       Ln,
       {
-        api: m,
-        run: v,
+        api: g,
+        run: y,
         project: _,
         home: d,
         taskCount: o.length,
         onClose: () => b(!1),
-        onMoved: P,
-        onDeleted: u
+        onMoved: T,
+        onDeleted: m
       }
     ),
-    /* @__PURE__ */ n("div", { ref: ie, className: "pp-head", style: { display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }, children: [
-      /* @__PURE__ */ e("button", { type: "button", className: "back-btn", onClick: u, children: t("← All projects") }),
+    /* @__PURE__ */ n("div", { ref: se, className: "pp-head", style: { display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }, children: [
+      /* @__PURE__ */ e("button", { type: "button", className: "back-btn", onClick: m, children: t("← All projects") }),
       /* @__PURE__ */ n("span", { style: { fontSize: 20, fontWeight: 600, color: x }, children: [
         _ != null && _.icon ? `${_.icon} ` : "",
         s
       ] }),
-      a !== oe && /* @__PURE__ */ e("span", { className: "muted", children: Pe(a, d) }),
-      g && /* @__PURE__ */ n("span", { className: "muted", children: [
+      a !== de && /* @__PURE__ */ e("span", { className: "muted", children: Te(a, d) }),
+      P && /* @__PURE__ */ n("span", { className: "muted", children: [
         "⚠ ",
         t("Not a git repository: delivery is not checked.")
       ] }),
-      a !== oe && Z && Z.sessions > 0 && /* @__PURE__ */ e("span", { className: "muted", children: t("Spent: {credits} credits in {sessions} sessions", { credits: Z.credits.toFixed(2), sessions: Z.sessions }) }),
-      a !== oe && _ && /* @__PURE__ */ e("button", { type: "button", className: "link", style: { marginLeft: "auto" }, onClick: () => b(!0), children: t("Project settings") })
+      a !== de && Z && Z.sessions > 0 && /* @__PURE__ */ e("span", { className: "muted", children: t("Spent: {credits} credits in {sessions} sessions", { credits: Z.credits.toFixed(2), sessions: Z.sessions }) }),
+      a !== de && _ && /* @__PURE__ */ e("button", { type: "button", className: "link", style: { marginLeft: "auto" }, onClick: () => b(!0), children: t("Project settings") })
     ] }),
     /* @__PURE__ */ n("div", { className: "pp-layout", children: [
       /* @__PURE__ */ n("aside", { className: "pp-side", children: [
         /* @__PURE__ */ e(Kt, { todos: o }),
-        /* @__PURE__ */ e("input", { className: "search", value: ee, onChange: (S) => E(S.target.value), placeholder: t("Search tasks…") }),
+        /* @__PURE__ */ e("input", { className: "search", value: ee, onChange: (S) => W(S.target.value), placeholder: t("Search tasks…") }),
         /* @__PURE__ */ n("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }, children: [
-          /* @__PURE__ */ e(he, { label: t("All"), count: G.length, on: k === "all", color: "#e8e8ea", onClick: () => {
-            A("all"), F("all");
+          /* @__PURE__ */ e(ue, { label: t("All"), count: V.length, on: k === "all", color: "#e8e8ea", onClick: () => {
+            A("all"), z("all");
           } }),
           ht.map((S) => /* @__PURE__ */ e(
-            he,
+            ue,
             {
-              label: t(Le[S]),
-              count: G.filter((ce) => ce.status === S).length,
+              label: t(Ie[S]),
+              count: V.filter((pe) => pe.status === S).length,
               on: k === S,
-              color: Oe[S],
+              color: $e[S],
               onClick: () => {
-                A(S), F("all");
+                A(S), z("all");
               }
             },
             S
           )),
           /* @__PURE__ */ e(
-            he,
+            ue,
             {
               label: t("Not delivered"),
-              count: G.filter(lt).length,
+              count: V.filter(lt).length,
               color: ft.unpushed,
-              on: k === je,
+              on: k === De,
               onClick: () => {
-                A(je), F("all");
+                A(De), z("all");
               }
             }
           ),
-          (I > 0 || H) && /* @__PURE__ */ e(
-            he,
+          (L > 0 || H) && /* @__PURE__ */ e(
+            ue,
             {
               label: t("Show cancelled"),
-              count: I,
-              color: Oe.cancelled,
+              count: L,
+              color: $e.cancelled,
               on: H,
-              onClick: () => le(!H)
+              onClick: () => ie(!H)
             }
           )
         ] }),
         k === "running" && /* @__PURE__ */ n("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }, children: [
           /* @__PURE__ */ e("span", { className: "muted", children: t("Session state:") }),
-          /* @__PURE__ */ e(he, { label: t("All"), count: i.length, on: V === "all", color: "#e8e8ea", onClick: () => F("all") }),
+          /* @__PURE__ */ e(ue, { label: t("All"), count: v.length, on: B === "all", color: "#e8e8ea", onClick: () => z("all") }),
           /* @__PURE__ */ e(
-            he,
+            ue,
             {
               label: t("Thinking"),
-              count: i.filter((S) => S.live === "working").length,
-              on: V === "working",
-              color: Fe.working,
-              onClick: () => F("working")
+              count: v.filter((S) => S.live === "working").length,
+              on: B === "working",
+              color: Le.working,
+              onClick: () => z("working")
             }
           ),
           /* @__PURE__ */ e(
-            he,
+            ue,
             {
               label: t("Waiting for you"),
-              count: i.filter((S) => !!S.live && S.live !== "working").length,
-              on: V === "attention",
-              color: Fe.idle,
-              onClick: () => F("attention")
+              count: v.filter((S) => !!S.live && S.live !== "working").length,
+              on: B === "attention",
+              color: Le.idle,
+              onClick: () => z("attention")
             }
           )
         ] }),
-        /* @__PURE__ */ e(O, { primary: !0, onClick: () => M(!W), children: t(W ? "Close" : "New task") }),
-        W && /* @__PURE__ */ n("form", { onSubmit: te, className: "panel", style: { display: "grid", gap: 12 }, children: [
+        /* @__PURE__ */ e(O, { primary: !0, onClick: () => M(!I), children: t(I ? "Close" : "New task") }),
+        I && /* @__PURE__ */ n("form", { onSubmit: J, className: "panel", style: { display: "grid", gap: 12 }, children: [
           /* @__PURE__ */ n("div", { children: [
             /* @__PURE__ */ e("div", { className: "label", children: t("Title *") }),
-            /* @__PURE__ */ e("input", { autoFocus: !0, value: U, onChange: (S) => Y(S.target.value), placeholder: t("What needs to be done") })
+            /* @__PURE__ */ e("input", { autoFocus: !0, value: U, onChange: (S) => Q(S.target.value), placeholder: t("What needs to be done") })
           ] }),
           /* @__PURE__ */ n("div", { children: [
             /* @__PURE__ */ e("div", { className: "label", children: t("Short text (the description can be generated from it)") }),
-            /* @__PURE__ */ e("textarea", { rows: 3, value: Q, onChange: (S) => X(S.target.value) })
+            /* @__PURE__ */ e("textarea", { rows: 3, value: ne, onChange: (S) => X(S.target.value) })
           ] }),
           /* @__PURE__ */ n("div", { children: [
             /* @__PURE__ */ e("div", { className: "label", children: "Jira" }),
-            /* @__PURE__ */ e("input", { value: J, onChange: (S) => re(S.target.value), placeholder: t("IDA-1234 (optional)") })
+            /* @__PURE__ */ e("input", { value: G, onChange: (S) => oe(S.target.value), placeholder: t("IDA-1234 (optional)") })
           ] }),
-          /* @__PURE__ */ e("div", { children: /* @__PURE__ */ e(O, { primary: !0, type: "submit", disabled: !U.trim() || p, children: t("Create task") }) })
+          /* @__PURE__ */ e("div", { children: /* @__PURE__ */ e(O, { primary: !0, type: "submit", disabled: !U.trim() || h, children: t("Create task") }) })
         ] }),
         /* @__PURE__ */ e("span", { className: "muted", children: t("Latest activity first") }),
         /* @__PURE__ */ n("div", { className: "tlist", children: [
-          C.length === 0 && /* @__PURE__ */ e("span", { className: "muted", children: o.length === 0 ? t("No tasks yet") : t("No tasks with this status") }),
-          C.map((S) => /* @__PURE__ */ n(
+          u.length === 0 && /* @__PURE__ */ e("span", { className: "muted", children: o.length === 0 ? t("No tasks yet") : t("No tasks with this status") }),
+          u.map((S) => /* @__PURE__ */ n(
             "button",
             {
               type: "button",
-              className: `tcard${($ == null ? void 0 : $.id) === S.id ? " sel" : ""}`,
+              className: `tcard${(C == null ? void 0 : C.id) === S.id ? " sel" : ""}`,
               style: { "--accent": x || "#6c9fff" },
               onClick: () => K(S.id),
               children: [
@@ -5230,111 +5283,111 @@ function Fn(r) {
           ))
         ] })
       ] }),
-      /* @__PURE__ */ e("section", { className: "pp-main", children: $ ? /* @__PURE__ */ e(Bn, { todo: $, open: !0, detail: !0, onToggle: () => {
-      }, projects: h, busy: p, run: v, api: m, navigate: w, siblings: o }, $.id) : /* @__PURE__ */ e(Tt, { title: o.length === 0 ? t("No tasks yet") : t("No tasks with this status") }) })
+      /* @__PURE__ */ e("section", { className: "pp-main", children: C ? /* @__PURE__ */ e(Bn, { todo: C, open: !0, detail: !0, onToggle: () => {
+      }, projects: f, busy: h, run: y, api: g, navigate: w, siblings: o }, C.id) : /* @__PURE__ */ e(Tt, { title: o.length === 0 ? t("No tasks yet") : t("No tasks with this status") }) })
     ] })
   ] });
 }
 function Bn(r) {
-  var B, be;
-  const t = fe(), { todo: a, open: o, onToggle: h, projects: d, busy: p, run: v, api: m, navigate: w, detail: u, siblings: P } = r, [D, z] = c(""), [g, _] = c(null), y = a.worktree_path ?? "";
-  L(() => {
-    if (!u || !y) {
+  var p, j;
+  const t = me(), { todo: a, open: o, onToggle: f, projects: d, busy: h, run: y, api: g, navigate: w, detail: m, siblings: T } = r, [D, E] = c(""), [P, _] = c(null), i = a.worktree_path ?? "";
+  F(() => {
+    if (!m || !i) {
       _(null);
       return;
     }
-    let f = !0;
-    return m.get(`${j}/todos/${a.id}/worktree`).then((pe) => {
-      f && _(pe);
+    let l = !0;
+    return g.get(`${R}/todos/${a.id}/worktree`).then((Y) => {
+      l && _(Y);
     }).catch(() => {
     }), () => {
-      f = !1;
+      l = !1;
     };
-  }, [u, a.id, y, a.status, a.version, m]);
-  const b = ot(), [s, x] = c(!1), [k, A] = c(a.blocked_reason), [V, F] = c(!1), [W, M] = c(a.title), [U, Y] = c(a.description), [Q, X] = c(a.jira_key), [J, re] = c(a.draft_description || a.description), [se, K] = c(!1), [ie, Z] = c((a.draft_acceptance ?? []).join(`
-`)), [de, ee] = c(!1), [E, H] = c(""), [le, N] = c(!1), [I, G] = c(""), [i, T] = c(""), [C, $] = c(""), [te, S] = c(!1), ce = Je(Lt);
-  L(() => {
-    re(a.draft_description || a.description);
-  }, [a.draft_description, a.description]), L(() => {
+  }, [m, a.id, i, a.status, a.version, g]);
+  const b = ot(), [s, x] = c(!1), [k, A] = c(a.blocked_reason), [B, z] = c(!1), [I, M] = c(a.title), [U, Q] = c(a.description), [ne, X] = c(a.jira_key), [G, oe] = c(a.draft_description || a.description), [ae, K] = c(!1), [se, Z] = c((a.draft_acceptance ?? []).join(`
+`)), [ce, ee] = c(!1), [W, H] = c(""), [ie, N] = c(!1), [L, V] = c(""), [v, $] = c(""), [u, C] = c(""), [J, S] = c(!1), pe = Ue(Lt);
+  F(() => {
+    oe(a.draft_description || a.description);
+  }, [a.draft_description, a.description]), F(() => {
     Z((a.draft_acceptance ?? []).join(`
 `));
-  }, [a.draft_acceptance]), L(() => {
-    const f = (a.status === "done" || a.status === "blocked") && (!a.seen_at || (a.updated_at ?? 0) > a.seen_at);
-    u && f && m.post(`${j}/todos/${a.id}/seen`, {}).catch(() => {
+  }, [a.draft_acceptance]), F(() => {
+    const l = (a.status === "done" || a.status === "blocked") && (!a.seen_at || (a.updated_at ?? 0) > a.seen_at);
+    m && l && g.post(`${R}/todos/${a.id}/seen`, {}).catch(() => {
     });
-  }, [u, a.id, a.status, a.updated_at, a.seen_at, m]);
-  const ge = (f, pe = {}) => v(() => m.post(`${j}/todos/${a.id}/status`, { version: a.version, status: f, ...pe }), t("Status updated")), ve = (f) => {
-    if (f === "blocked") {
+  }, [m, a.id, a.status, a.updated_at, a.seen_at, g]);
+  const ge = (l, Y = {}) => y(() => g.post(`${R}/todos/${a.id}/status`, { version: a.version, status: l, ...Y }), t("Status updated")), be = (l) => {
+    if (l === "blocked") {
       x(!0);
       return;
     }
-    x(!1), ge(f, f === "done" ? { by_hand: !0 } : {});
-  }, q = (f) => {
-    f.preventDefault(), k.trim() && (x(!1), ge("blocked", { reason: k }));
-  }, ye = (f) => {
-    S(!1), f !== a.project && v(() => m.patch(`${j}/todos/${a.id}`, { version: a.version, project: f }), t("Task moved"));
-  }, Ae = (f) => {
-    f.preventDefault(), !(!W.trim() || p) && v(async () => {
-      await m.patch(`${j}/todos/${a.id}`, { version: a.version, title: W, description: U, jira_key: Q }), F(!1);
+    x(!1), ge(l, l === "done" ? { by_hand: !0 } : {});
+  }, q = (l) => {
+    l.preventDefault(), k.trim() && (x(!1), ge("blocked", { reason: k }));
+  }, ve = (l) => {
+    S(!1), l !== a.project && y(() => g.patch(`${R}/todos/${a.id}`, { version: a.version, project: l }), t("Task moved"));
+  }, Oe = (l) => {
+    l.preventDefault(), !(!I.trim() || h) && y(async () => {
+      await g.patch(`${R}/todos/${a.id}`, { version: a.version, title: I, description: U, jira_key: ne }), z(!1);
     }, t("Saved"));
-  }, Ve = (f) => {
-    f.preventDefault(), !(!i.trim() || p) && v(async () => {
-      await m.post(`${j}/todos/${a.id}/notes`, { text: i }), T("");
+  }, Je = (l) => {
+    l.preventDefault(), !(!v.trim() || h) && y(async () => {
+      await g.post(`${R}/todos/${a.id}/notes`, { text: v }), $("");
     }, t("Note added"));
-  }, ze = (f) => {
-    f.preventDefault(), !(!D.trim() || p) && v(async () => {
-      await m.post(`${j}/todos/${a.id}/reply`, { version: a.version, text: D }), z("");
+  }, Ge = (l) => {
+    l.preventDefault(), !(!D.trim() || h) && y(async () => {
+      await g.post(`${R}/todos/${a.id}/reply`, { version: a.version, text: D }), E("");
     }, t("Reply sent"));
-  }, Ye = () => {
-    const f = J.trim();
-    if (!f || p) return;
-    const pe = ie.split(`
-`).map((We) => We.trim()).filter(Boolean);
-    v(() => m.post(`${j}/todos/${a.id}/approve`, { description: f, acceptance: pe }), t("Description approved")), K(!1);
-  }, Be = (f) => {
-    f.preventDefault();
-    const pe = E.split(`
-`).map((We) => We.trim()).filter(Boolean);
-    v(() => m.patch(`${j}/todos/${a.id}`, { version: a.version, acceptance: pe }), t("Saved")), ee(!1);
-  }, ke = (f) => {
-    f.preventDefault(), I.trim() && (N(!1), v(() => m.post(`${j}/todos/${a.id}/force-done`, { version: a.version, reason: I }), t("Closed without the check")), G(""));
-  }, Qe = !!a.description && a.status !== "running", [me, Ee] = c(null);
-  L(() => {
+  }, Ve = () => {
+    const l = G.trim();
+    if (!l || h) return;
+    const Y = se.split(`
+`).map((ke) => ke.trim()).filter(Boolean);
+    y(() => g.post(`${R}/todos/${a.id}/approve`, { description: l, acceptance: Y }), t("Description approved")), K(!1);
+  }, Ae = (l) => {
+    l.preventDefault();
+    const Y = W.split(`
+`).map((ke) => ke.trim()).filter(Boolean);
+    y(() => g.patch(`${R}/todos/${a.id}`, { version: a.version, acceptance: Y }), t("Saved")), ee(!1);
+  }, Ye = (l) => {
+    l.preventDefault(), L.trim() && (N(!1), y(() => g.post(`${R}/todos/${a.id}/force-done`, { version: a.version, reason: L }), t("Closed without the check")), V(""));
+  }, Fe = !!a.description && a.status !== "running", [he, Be] = c(null);
+  F(() => {
     if (!o || !a.launched_session_id) return;
-    let f = !0;
-    return m.get(`${j}/todos/${a.id}/usage`).then((pe) => {
-      f && Ee(pe);
+    let l = !0;
+    return g.get(`${R}/todos/${a.id}/usage`).then((Y) => {
+      l && Be(Y);
     }).catch(() => {
-      f && Ee({ available: !1 });
+      l && Be({ available: !1 });
     }), () => {
-      f = !1;
+      l = !1;
     };
   }, [o, a.id, a.launched_session_id]);
-  const [De, Me] = c(null);
-  L(() => {
-    if (u || !o || !a.launched_session_id) return;
-    let f = !0;
-    const pe = () => m.get(`${j}/todos/${a.id}/session`).then((Ht) => {
-      f && Me(Ht.turns ?? []);
+  const [_e, ze] = c(null);
+  F(() => {
+    if (m || !o || !a.launched_session_id) return;
+    let l = !0;
+    const Y = () => g.get(`${R}/todos/${a.id}/session`).then((Ht) => {
+      l && ze(Ht.turns ?? []);
     }).catch(() => {
-      f && Me([]);
+      l && ze([]);
     });
-    pe();
-    const We = setInterval(() => void pe(), 1e4);
+    Y();
+    const ke = setInterval(() => void Y(), 1e4);
     return () => {
-      f = !1, clearInterval(We);
+      l = !1, clearInterval(ke);
     };
-  }, [o, u, a.id, a.launched_session_id, a.live, m]);
-  const l = d.find((f) => f.path === a.project), R = (l == null ? void 0 : l.name) ?? (a.project ? a.project : t("Standalone"));
+  }, [o, m, a.id, a.launched_session_id, a.live, g]);
+  const le = d.find((l) => l.path === a.project), Qe = (le == null ? void 0 : le.name) ?? (a.project ? a.project : t("Standalone"));
   return /* @__PURE__ */ n("div", { className: "row", children: [
-    !u && /* @__PURE__ */ n("div", { className: "rowline", children: [
-      /* @__PURE__ */ e("button", { type: "button", onClick: h, style: { background: "transparent", border: "none", padding: 0, cursor: "pointer" }, children: /* @__PURE__ */ e(ut, { todo: a }) }),
-      /* @__PURE__ */ e(wt, { todo: a, api: m }),
-      /* @__PURE__ */ e("span", { className: "title", onClick: h, style: { flexShrink: 0, maxWidth: 360, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: a.title }),
+    !m && /* @__PURE__ */ n("div", { className: "rowline", children: [
+      /* @__PURE__ */ e("button", { type: "button", onClick: f, style: { background: "transparent", border: "none", padding: 0, cursor: "pointer" }, children: /* @__PURE__ */ e(ut, { todo: a }) }),
+      /* @__PURE__ */ e(wt, { todo: a, api: g }),
+      /* @__PURE__ */ e("span", { className: "title", onClick: f, style: { flexShrink: 0, maxWidth: 360, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: a.title }),
       /* @__PURE__ */ e(
         "span",
         {
-          onClick: h,
+          onClick: f,
           className: "muted",
           style: { flex: "1 1 0%", width: 0, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", cursor: "pointer" },
           children: a.summary ? t("Summary: {summary}", { summary: a.summary }) : a.description ? a.description.split(`
@@ -5342,9 +5395,9 @@ function Bn(r) {
         }
       ),
       a.jira_key && /* @__PURE__ */ e("span", { className: "muted", children: a.jira_key }),
-      /* @__PURE__ */ n("span", { className: "pill", style: { color: (l == null ? void 0 : l.color) || "#aab0bb", borderColor: (l == null ? void 0 : l.color) || "#3a3f4b", maxWidth: 180, overflow: "hidden", textOverflow: "ellipsis" }, children: [
-        l != null && l.icon ? `${l.icon} ` : "",
-        R
+      /* @__PURE__ */ n("span", { className: "pill", style: { color: (le == null ? void 0 : le.color) || "#aab0bb", borderColor: (le == null ? void 0 : le.color) || "#3a3f4b", maxWidth: 180, overflow: "hidden", textOverflow: "ellipsis" }, children: [
+        le != null && le.icon ? `${le.icon} ` : "",
+        Qe
       ] }),
       a.launched_session_id && /* @__PURE__ */ e(
         "button",
@@ -5356,12 +5409,12 @@ function Bn(r) {
           children: t("Open session →")
         }
       ),
-      /* @__PURE__ */ e("button", { type: "button", className: "link", onClick: h, children: t(o ? "collapse" : "details") })
+      /* @__PURE__ */ e("button", { type: "button", className: "link", onClick: f, children: t(o ? "collapse" : "details") })
     ] }),
-    u && /* @__PURE__ */ n("div", { className: "detail-head", children: [
+    m && /* @__PURE__ */ n("div", { className: "detail-head", children: [
       /* @__PURE__ */ e("span", { children: a.title }),
       a.jira_key && /* @__PURE__ */ e("span", { className: "muted", children: a.jira_key }),
-      /* @__PURE__ */ e(wt, { todo: a, api: m, interactive: !0 }),
+      /* @__PURE__ */ e(wt, { todo: a, api: g, interactive: !0 }),
       a.launched_session_id && /* @__PURE__ */ e(
         "button",
         {
@@ -5373,10 +5426,10 @@ function Bn(r) {
         }
       )
     ] }),
-    (o || u) && /* @__PURE__ */ n("div", { className: "fold", children: [
+    (o || m) && /* @__PURE__ */ n("div", { className: "fold", children: [
       /* @__PURE__ */ n("div", { className: "section", children: [
         /* @__PURE__ */ e("div", { className: "label", children: t("Status") }),
-        a.live && /* @__PURE__ */ n("div", { style: { color: Fe[a.live], fontSize: 13 }, children: [
+        a.live && /* @__PURE__ */ n("div", { style: { color: Le[a.live], fontSize: 13 }, children: [
           t("Session:"),
           " ",
           t(rt[a.live])
@@ -5387,38 +5440,38 @@ function Bn(r) {
             type: "button",
             className: "sessbtn",
             title: t("Stops the turn that runs in the session. The task keeps its status."),
-            onClick: () => void v(() => m.post(`${j}/todos/${a.id}/stop`, {}), t("Turn stopped")),
+            onClick: () => void y(() => g.post(`${R}/todos/${a.id}/stop`, {}), t("Turn stopped")),
             children: t("Stop turn")
           }
         ),
-        /* @__PURE__ */ e("div", { style: { display: "flex", gap: 6, flexWrap: "wrap" }, children: ht.filter((f) => f !== "verifying" || a.status === "verifying").map((f) => /* @__PURE__ */ e(
-          he,
+        /* @__PURE__ */ e("div", { style: { display: "flex", gap: 6, flexWrap: "wrap" }, children: ht.filter((l) => l !== "verifying" || a.status === "verifying").map((l) => /* @__PURE__ */ e(
+          ue,
           {
-            label: t(Le[f]),
-            on: a.status === f,
-            color: Oe[f],
-            disabled: p,
-            onClick: () => ve(f)
+            label: t(Ie[l]),
+            on: a.status === l,
+            color: $e[l],
+            disabled: h,
+            onClick: () => be(l)
           },
-          f
+          l
         )) }),
         a.status === "verifying" && /* @__PURE__ */ n("div", { className: "muted", children: [
           /* @__PURE__ */ e("span", { style: { display: "inline-block", animation: "tdb-spin 1s linear infinite" }, children: "◌" }),
           " ",
           t("Checking the acceptance criteria…")
         ] }),
-        a.status !== "done" && a.status !== "cancelled" && (le ? /* @__PURE__ */ n("form", { onSubmit: ke, style: { display: "flex", gap: 8, flexWrap: "wrap" }, children: [
+        a.status !== "done" && a.status !== "cancelled" && (ie ? /* @__PURE__ */ n("form", { onSubmit: Ye, style: { display: "flex", gap: 8, flexWrap: "wrap" }, children: [
           /* @__PURE__ */ e(
             "input",
             {
               autoFocus: !0,
               style: { flex: 1, minWidth: 200 },
-              value: I,
-              onChange: (f) => G(f.target.value),
+              value: L,
+              onChange: (l) => V(l.target.value),
               placeholder: t("Why it is closed without the check")
             }
           ),
-          /* @__PURE__ */ e(O, { primary: !0, type: "submit", disabled: !I.trim() || p, children: t("Close without the check") }),
+          /* @__PURE__ */ e(O, { primary: !0, type: "submit", disabled: !L.trim() || h, children: t("Close without the check") }),
           /* @__PURE__ */ e(O, { onClick: () => N(!1), children: t("Cancel") })
         ] }) : /* @__PURE__ */ e("div", { children: /* @__PURE__ */ e("button", { type: "button", className: "link", onClick: () => N(!0), children: t("Close by force") }) })),
         s && /* @__PURE__ */ n("form", { onSubmit: q, style: { display: "flex", gap: 8 }, children: [
@@ -5429,10 +5482,10 @@ function Bn(r) {
               style: { flex: 1 },
               placeholder: t("Reason for blocking (Enter to save)"),
               value: k,
-              onChange: (f) => A(f.target.value)
+              onChange: (l) => A(l.target.value)
             }
           ),
-          /* @__PURE__ */ e(O, { primary: !0, type: "submit", disabled: !k.trim() || p, children: t("Block") }),
+          /* @__PURE__ */ e(O, { primary: !0, type: "submit", disabled: !k.trim() || h, children: t("Block") }),
           /* @__PURE__ */ e(O, { onClick: () => x(!1), children: t("Cancel") })
         ] }),
         a.blocked_reason && a.status === "blocked" && /* @__PURE__ */ e("div", { className: "danger", children: t("Reason: {reason}", { reason: a.blocked_reason }) })
@@ -5440,9 +5493,9 @@ function Bn(r) {
       /* @__PURE__ */ n("div", { className: "section", children: [
         /* @__PURE__ */ e("div", { className: "label", children: t("Project") }),
         /* @__PURE__ */ n("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }, children: [
-          /* @__PURE__ */ e(he, { label: t("Standalone tasks"), on: a.project === oe, disabled: p, onClick: () => ye(oe) }),
-          d.map((f) => /* @__PURE__ */ e(he, { label: f.name, on: a.project === f.path, disabled: p, onClick: () => ye(f.path) }, f.path)),
-          !te && /* @__PURE__ */ e("button", { type: "button", className: "link", onClick: () => S(!0), children: t("move…") })
+          /* @__PURE__ */ e(ue, { label: t("Standalone tasks"), on: a.project === de, disabled: h, onClick: () => ve(de) }),
+          d.map((l) => /* @__PURE__ */ e(ue, { label: l.name, on: a.project === l.path, disabled: h, onClick: () => ve(l.path) }, l.path)),
+          !J && /* @__PURE__ */ e("button", { type: "button", className: "link", onClick: () => S(!0), children: t("move…") })
         ] })
       ] }),
       a.summary && /* @__PURE__ */ n("div", { className: "section", children: [
@@ -5454,136 +5507,136 @@ function Bn(r) {
             value: a.summary,
             rows: 3,
             className: "resizable",
-            onFocus: (f) => f.currentTarget.select()
+            onFocus: (l) => l.currentTarget.select()
           }
         ),
         /* @__PURE__ */ e("div", { children: /* @__PURE__ */ e(O, { onClick: () => {
-          var f;
-          (f = navigator.clipboard) == null || f.writeText(a.summary), b(t("Summary copied"), { type: "success" });
+          var l;
+          (l = navigator.clipboard) == null || l.writeText(a.summary), b(t("Summary copied"), { type: "success" });
         }, children: t("Copy summary") }) })
       ] }),
       /* @__PURE__ */ n("div", { className: "section", children: [
         /* @__PURE__ */ e("div", { className: "label", children: t("Description") }),
-        V ? /* @__PURE__ */ n("form", { onSubmit: Ae, style: { display: "grid", gap: 8 }, children: [
-          /* @__PURE__ */ e("input", { autoFocus: !0, value: W, onChange: (f) => M(f.target.value), placeholder: t("Name") }),
-          /* @__PURE__ */ e("textarea", { rows: 5, value: U, onChange: (f) => Y(f.target.value) }),
-          /* @__PURE__ */ e("input", { value: Q, onChange: (f) => X(f.target.value), placeholder: "Jira" }),
+        B ? /* @__PURE__ */ n("form", { onSubmit: Oe, style: { display: "grid", gap: 8 }, children: [
+          /* @__PURE__ */ e("input", { autoFocus: !0, value: I, onChange: (l) => M(l.target.value), placeholder: t("Name") }),
+          /* @__PURE__ */ e("textarea", { rows: 5, value: U, onChange: (l) => Q(l.target.value) }),
+          /* @__PURE__ */ e("input", { value: ne, onChange: (l) => X(l.target.value), placeholder: "Jira" }),
           /* @__PURE__ */ n("div", { style: { display: "flex", gap: 8 }, children: [
-            /* @__PURE__ */ e(O, { primary: !0, type: "submit", disabled: !W.trim() || p, children: t("Save") }),
-            /* @__PURE__ */ e(O, { onClick: () => F(!1), children: t("Cancel") })
+            /* @__PURE__ */ e(O, { primary: !0, type: "submit", disabled: !I.trim() || h, children: t("Save") }),
+            /* @__PURE__ */ e(O, { onClick: () => z(!1), children: t("Cancel") })
           ] })
-        ] }) : /* @__PURE__ */ n(ne, { children: [
-          /* @__PURE__ */ e("div", { style: { lineHeight: 1.55, overflowWrap: "anywhere" }, children: a.description ? /* @__PURE__ */ e(Ke, { content: a.description }) : /* @__PURE__ */ e("span", { className: "muted", children: t("Not approved yet") }) }),
+        ] }) : /* @__PURE__ */ n(re, { children: [
+          /* @__PURE__ */ e("div", { style: { lineHeight: 1.55, overflowWrap: "anywhere" }, children: a.description ? /* @__PURE__ */ e(Me, { content: a.description }) : /* @__PURE__ */ e("span", { className: "muted", children: t("Not approved yet") }) }),
           /* @__PURE__ */ e("div", { children: /* @__PURE__ */ e("button", { type: "button", className: "link", onClick: () => {
-            M(a.title), Y(a.description), X(a.jira_key), F(!0);
+            M(a.title), Q(a.description), X(a.jira_key), z(!0);
           }, children: t("edit") }) })
         ] })
       ] }),
       /* @__PURE__ */ n("div", { className: "section", children: [
         /* @__PURE__ */ e("div", { className: "label", children: t("Acceptance criteria") }),
-        de ? /* @__PURE__ */ n("form", { onSubmit: Be, style: { display: "grid", gap: 8 }, children: [
-          /* @__PURE__ */ e("textarea", { rows: 4, value: E, onChange: (f) => H(f.target.value), placeholder: t("One criterion per line") }),
+        ce ? /* @__PURE__ */ n("form", { onSubmit: Ae, style: { display: "grid", gap: 8 }, children: [
+          /* @__PURE__ */ e("textarea", { rows: 4, value: W, onChange: (l) => H(l.target.value), placeholder: t("One criterion per line") }),
           /* @__PURE__ */ n("div", { style: { display: "flex", gap: 8 }, children: [
-            /* @__PURE__ */ e(O, { primary: !0, type: "submit", disabled: p, children: t("Save") }),
+            /* @__PURE__ */ e(O, { primary: !0, type: "submit", disabled: h, children: t("Save") }),
             /* @__PURE__ */ e(O, { onClick: () => ee(!1), children: t("Cancel") })
           ] })
-        ] }) : /* @__PURE__ */ n(ne, { children: [
-          (a.acceptance ?? []).length === 0 ? /* @__PURE__ */ e("span", { className: "muted", children: t("No criteria yet: done needs them, or close the task by force.") }) : /* @__PURE__ */ e("ol", { style: { margin: 0, paddingLeft: 20, display: "grid", gap: 3 }, children: (a.acceptance ?? []).map((f, pe) => /* @__PURE__ */ e("li", { style: { overflowWrap: "anywhere" }, children: f }, pe)) }),
+        ] }) : /* @__PURE__ */ n(re, { children: [
+          (a.acceptance ?? []).length === 0 ? /* @__PURE__ */ e("span", { className: "muted", children: t("No criteria yet: done needs them, or close the task by force.") }) : /* @__PURE__ */ e("ol", { style: { margin: 0, paddingLeft: 20, display: "grid", gap: 3 }, children: (a.acceptance ?? []).map((l, Y) => /* @__PURE__ */ e("li", { style: { overflowWrap: "anywhere" }, children: l }, Y)) }),
           /* @__PURE__ */ e("div", { children: /* @__PURE__ */ e("button", { type: "button", className: "link", onClick: () => {
             H((a.acceptance ?? []).join(`
 `)), ee(!0);
           }, children: t("edit") }) })
         ] }),
         a.verdict && /* @__PURE__ */ e(Tn, { verdict: a.verdict }),
-        a.status === "blocked" && ((B = a.verdict) == null ? void 0 : B.mode) === "verifier" && // The reviewer checks what it can; what it could not check waits here for the person, one click.
+        a.status === "blocked" && ((p = a.verdict) == null ? void 0 : p.mode) === "verifier" && // The reviewer checks what it can; what it could not check waits here for the person, one click.
         /* @__PURE__ */ n("div", { style: { display: "grid", gap: 8, padding: 10, border: "1px solid #e0b84f", borderRadius: 8 }, children: [
           /* @__PURE__ */ e("div", { className: "label", children: t("Your check") }),
-          a.verdict.items.some((f) => f.verdict === "fail") ? /* @__PURE__ */ n(ne, { children: [
+          a.verdict.items.some((l) => l.verdict === "fail") ? /* @__PURE__ */ n(re, { children: [
             /* @__PURE__ */ e("span", { className: "danger", children: t("A criterion is not done: fix it, then check again.") }),
-            /* @__PURE__ */ e("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" }, children: /* @__PURE__ */ e(O, { primary: !0, onClick: () => void v(() => m.post(`${j}/todos/${a.id}/recheck`, { version: a.version }), t("Check started")), disabled: p, children: t("Check again") }) })
-          ] }) : /* @__PURE__ */ n(ne, { children: [
+            /* @__PURE__ */ e("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" }, children: /* @__PURE__ */ e(O, { primary: !0, onClick: () => void y(() => g.post(`${R}/todos/${a.id}/recheck`, { version: a.version }), t("Check started")), disabled: h, children: t("Check again") }) })
+          ] }) : /* @__PURE__ */ n(re, { children: [
             /* @__PURE__ */ e("span", { className: "muted", children: t("The reviewer could not check these. Check them yourself, then confirm or check again.") }),
             /* @__PURE__ */ n("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" }, children: [
-              /* @__PURE__ */ e(O, { primary: !0, onClick: () => void v(() => m.post(`${j}/todos/${a.id}/confirm`, { version: a.version }), t("Closed after your confirmation")), disabled: p, children: t("Confirm: the criteria are done") }),
-              /* @__PURE__ */ e(O, { onClick: () => void v(() => m.post(`${j}/todos/${a.id}/recheck`, { version: a.version }), t("Check started")), disabled: p, children: t("Check again") })
+              /* @__PURE__ */ e(O, { primary: !0, onClick: () => void y(() => g.post(`${R}/todos/${a.id}/confirm`, { version: a.version }), t("Closed after your confirmation")), disabled: h, children: t("Confirm: the criteria are done") }),
+              /* @__PURE__ */ e(O, { onClick: () => void y(() => g.post(`${R}/todos/${a.id}/recheck`, { version: a.version }), t("Check started")), disabled: h, children: t("Check again") })
             ] })
           ] })
         ] })
       ] }),
-      !a.description || se || a.draft_description ? /* @__PURE__ */ n("div", { className: "section", children: [
+      !a.description || ae || a.draft_description ? /* @__PURE__ */ n("div", { className: "section", children: [
         /* @__PURE__ */ e("div", { className: "label", children: t("Draft") }),
-        /* @__PURE__ */ e("textarea", { className: "resizable", rows: 5, value: J, onChange: (f) => re(f.target.value), placeholder: t("Write a description or generate a draft") }),
+        /* @__PURE__ */ e("textarea", { className: "resizable", rows: 5, value: G, onChange: (l) => oe(l.target.value), placeholder: t("Write a description or generate a draft") }),
         /* @__PURE__ */ e("div", { className: "label", children: t("Acceptance criteria (one per line)") }),
-        /* @__PURE__ */ e("textarea", { rows: 3, value: ie, onChange: (f) => Z(f.target.value), placeholder: t("One criterion per line") }),
+        /* @__PURE__ */ e("textarea", { rows: 3, value: se, onChange: (l) => Z(l.target.value), placeholder: t("One criterion per line") }),
         /* @__PURE__ */ n("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" }, children: [
-          /* @__PURE__ */ e(O, { onClick: () => void v(() => m.post(`${j}/todos/${a.id}/generate`, {}), t("Draft ready")), disabled: p, children: t("Generate") }),
-          /* @__PURE__ */ e(O, { primary: !0, onClick: Ye, disabled: p || !J.trim(), children: t("Approve description") }),
-          se && /* @__PURE__ */ e(O, { onClick: () => K(!1), children: t("Cancel") })
+          /* @__PURE__ */ e(O, { onClick: () => void y(() => g.post(`${R}/todos/${a.id}/generate`, {}), t("Draft ready")), disabled: h, children: t("Generate") }),
+          /* @__PURE__ */ e(O, { primary: !0, onClick: Ve, disabled: h || !G.trim(), children: t("Approve description") }),
+          ae && /* @__PURE__ */ e(O, { onClick: () => K(!1), children: t("Cancel") })
         ] })
       ] }) : /* @__PURE__ */ e("div", { children: /* @__PURE__ */ e("button", { type: "button", className: "link", onClick: () => {
-        re(a.description), K(!0);
+        oe(a.description), K(!0);
       }, children: t("New draft (overwrite description)") }) }),
       /* @__PURE__ */ n("div", { className: "section", children: [
         /* @__PURE__ */ e("div", { className: "label", children: t("Progress notes") }),
         (a.notes ?? []).length === 0 && /* @__PURE__ */ e("span", { className: "muted", children: t("no notes yet: the session writes them as it goes") }),
-        (a.notes ?? []).map((f) => /* @__PURE__ */ n("div", { style: { fontSize: 13 }, children: [
+        (a.notes ?? []).map((l) => /* @__PURE__ */ n("div", { style: { fontSize: 13 }, children: [
           /* @__PURE__ */ n("span", { className: "muted", children: [
-            new Date(f.at * 1e3).toLocaleString(),
+            new Date(l.at * 1e3).toLocaleString(),
             " · "
           ] }),
-          /* @__PURE__ */ e("span", { style: { overflowWrap: "anywhere" }, children: f.text })
-        ] }, f.at)),
-        /* @__PURE__ */ n("form", { onSubmit: Ve, style: { display: "flex", gap: 8 }, children: [
-          /* @__PURE__ */ e("input", { style: { flex: 1 }, placeholder: t("Add a note (Enter)"), value: i, onChange: (f) => T(f.target.value) }),
-          /* @__PURE__ */ e(O, { type: "submit", disabled: !i.trim() || p, children: t("Add") })
+          /* @__PURE__ */ e("span", { style: { overflowWrap: "anywhere" }, children: l.text })
+        ] }, l.at)),
+        /* @__PURE__ */ n("form", { onSubmit: Je, style: { display: "flex", gap: 8 }, children: [
+          /* @__PURE__ */ e("input", { style: { flex: 1 }, placeholder: t("Add a note (Enter)"), value: v, onChange: (l) => $(l.target.value) }),
+          /* @__PURE__ */ e(O, { type: "submit", disabled: !v.trim() || h, children: t("Add") })
         ] })
       ] }),
       a.launched_session_id && /* @__PURE__ */ n("div", { className: "section", children: [
         /* @__PURE__ */ e("div", { className: "label", children: t("Session") }),
         /* @__PURE__ */ n("div", { style: { display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }, children: [
-          a.live ? /* @__PURE__ */ n("span", { style: { color: Fe[a.live] }, children: [
+          a.live ? /* @__PURE__ */ n("span", { style: { color: Le[a.live] }, children: [
             "● ",
             t(rt[a.live])
-          ] }) : /* @__PURE__ */ e("span", { className: "muted", children: t(Le[a.status]) }),
+          ] }) : /* @__PURE__ */ e("span", { className: "muted", children: t(Ie[a.status]) }),
           /* @__PURE__ */ e("button", { type: "button", className: "sessbtn", onClick: () => w(`/chat?sid=${encodeURIComponent(a.launched_session_id)}`), children: t("Open session →") })
         ] }),
-        a.status === "blocked" && /* @__PURE__ */ n("form", { onSubmit: ze, style: { display: "flex", gap: 8 }, children: [
-          /* @__PURE__ */ e("input", { style: { flex: 1 }, placeholder: t("Answer the agent (Enter)"), value: D, onChange: (f) => z(f.target.value) }),
-          /* @__PURE__ */ e(O, { type: "submit", primary: !0, disabled: !D.trim() || p, children: t("Reply to the agent →") })
+        a.status === "blocked" && /* @__PURE__ */ n("form", { onSubmit: Ge, style: { display: "flex", gap: 8 }, children: [
+          /* @__PURE__ */ e("input", { style: { flex: 1 }, placeholder: t("Answer the agent (Enter)"), value: D, onChange: (l) => E(l.target.value) }),
+          /* @__PURE__ */ e(O, { type: "submit", primary: !0, disabled: !D.trim() || h, children: t("Reply to the agent →") })
         ] }),
-        u && /* @__PURE__ */ e("div", { style: { height: 420, display: "flex", flexDirection: "column", border: "1px solid #262a33", borderRadius: 8, overflow: "hidden" }, children: /* @__PURE__ */ e(kt, { slotKey: a.launched_session_id, frameless: !0, startAtBottom: !0, onFileOpen: (f) => ce(f) }) }),
+        m && /* @__PURE__ */ e("div", { style: { height: 420, display: "flex", flexDirection: "column", border: "1px solid #262a33", borderRadius: 8, overflow: "hidden" }, children: /* @__PURE__ */ e(kt, { slotKey: a.launched_session_id, frameless: !0, startAtBottom: !0, onFileOpen: (l) => pe(l) }) }),
         (a.sessions ?? []).length > 1 && /* @__PURE__ */ n("div", { className: "muted", style: { display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }, children: [
           /* @__PURE__ */ e("span", { children: t("Earlier launches:") }),
-          (a.sessions ?? []).slice(0, -1).reverse().map((f) => /* @__PURE__ */ e(
+          (a.sessions ?? []).slice(0, -1).reverse().map((l) => /* @__PURE__ */ e(
             "button",
             {
               type: "button",
               className: "link",
-              onClick: () => w(`/chat?sid=${encodeURIComponent(f.key)}`),
-              children: new Date(f.at * 1e3).toLocaleString()
+              onClick: () => w(`/chat?sid=${encodeURIComponent(l.key)}`),
+              children: new Date(l.at * 1e3).toLocaleString()
             },
-            f.key
+            l.key
           ))
         ] }),
-        !u && De && De.length === 0 && /* @__PURE__ */ e("span", { className: "muted", children: t("no transcript yet") }),
-        !u && (De ?? []).slice(-3).map((f, pe) => /* @__PURE__ */ n("div", { className: "turn", children: [
-          /* @__PURE__ */ e("div", { className: "muted", children: f.time ? new Date(f.time * 1e3).toLocaleString() : "" }),
-          /* @__PURE__ */ e("div", { className: "tq", children: f.prompt }),
-          f.reply && /* @__PURE__ */ e("div", { className: "ta", children: f.reply })
-        ] }, pe))
+        !m && _e && _e.length === 0 && /* @__PURE__ */ e("span", { className: "muted", children: t("no transcript yet") }),
+        !m && (_e ?? []).slice(-3).map((l, Y) => /* @__PURE__ */ n("div", { className: "turn", children: [
+          /* @__PURE__ */ e("div", { className: "muted", children: l.time ? new Date(l.time * 1e3).toLocaleString() : "" }),
+          /* @__PURE__ */ e("div", { className: "tq", children: l.prompt }),
+          l.reply && /* @__PURE__ */ e("div", { className: "ta", children: l.reply })
+        ] }, Y))
       ] }),
       a.launched_session_id && /* @__PURE__ */ n("div", { className: "section", children: [
         /* @__PURE__ */ e("div", { className: "label", children: t("Usage") }),
-        me != null && me.available ? /* @__PURE__ */ n("div", { className: "muted", style: { lineHeight: 1.6 }, children: [
+        he != null && he.available ? /* @__PURE__ */ n("div", { className: "muted", style: { lineHeight: 1.6 }, children: [
           t("{credits} credits · {turns} turns · {steps} steps · {minutes} min", {
-            credits: (me.credits ?? 0).toFixed(2),
-            turns: me.turns ?? 0,
-            steps: me.steps ?? 0,
-            minutes: Math.round((me.duration_ms ?? 0) / 6e4)
+            credits: (he.credits ?? 0).toFixed(2),
+            turns: he.turns ?? 0,
+            steps: he.steps ?? 0,
+            minutes: Math.round((he.duration_ms ?? 0) / 6e4)
           }),
-          /* @__PURE__ */ e("div", { children: t("context ≈ {tokens} tokens (estimate)", { tokens: (me.context_tokens ?? 0).toLocaleString() }) }),
+          /* @__PURE__ */ e("div", { children: t("context ≈ {tokens} tokens (estimate)", { tokens: (he.context_tokens ?? 0).toLocaleString() }) }),
           /* @__PURE__ */ e("div", { children: t("Credits are KiroCrew units, not tokens.") })
-        ] }) : /* @__PURE__ */ e("span", { className: "muted", children: t(me ? "no usage data for this session" : "loading…") })
+        ] }) : /* @__PURE__ */ e("span", { className: "muted", children: t(he ? "no usage data for this session" : "loading…") })
       ] }),
       /* @__PURE__ */ n("div", { className: "section", children: [
         /* @__PURE__ */ e("div", { className: "label", children: t("Launch") }),
@@ -5593,8 +5646,8 @@ function Bn(r) {
             O,
             {
               primary: !0,
-              disabled: p || !Qe,
-              onClick: () => void v(() => m.post(`${j}/todos/${a.id}/launch`, {}), t("Session launched")),
+              disabled: h || !Fe,
+              onClick: () => void y(() => g.post(`${R}/todos/${a.id}/launch`, {}), t("Session launched")),
               children: t("Launch in a new session")
             }
           ),
@@ -5605,10 +5658,10 @@ function Bn(r) {
             "input",
             {
               type: "checkbox",
-              checked: (a.trust ?? ((be = l == null ? void 0 : l.playbook) == null ? void 0 : be.default_trust) ?? !0) !== !1,
-              disabled: p,
+              checked: (a.trust ?? ((j = le == null ? void 0 : le.playbook) == null ? void 0 : j.default_trust) ?? !0) !== !1,
+              disabled: h,
               style: { width: "auto", margin: 0, flex: "0 0 auto" },
-              onChange: (f) => void v(() => m.patch(`${j}/todos/${a.id}`, { version: a.version, trust: f.target.checked }), t("Saved"))
+              onChange: (l) => void y(() => g.patch(`${R}/todos/${a.id}`, { version: a.version, trust: l.target.checked }), t("Saved"))
             }
           ),
           /* @__PURE__ */ e("span", { children: t("Trust mode: no approval prompts for tools") }),
@@ -5620,9 +5673,9 @@ function Bn(r) {
             {
               type: "checkbox",
               checked: !!a.worktree,
-              disabled: p || !a.project,
+              disabled: h || !a.project,
               style: { width: "auto", margin: 0, flex: "0 0 auto" },
-              onChange: (f) => void v(() => m.patch(`${j}/todos/${a.id}`, { version: a.version, worktree: f.target.checked }), t("Saved"))
+              onChange: (l) => void y(() => g.patch(`${R}/todos/${a.id}`, { version: a.version, worktree: l.target.checked }), t("Saved"))
             }
           ),
           /* @__PURE__ */ e("span", { children: t("Isolate in a git worktree") }),
@@ -5633,11 +5686,11 @@ function Bn(r) {
           /* @__PURE__ */ n("div", { children: [
             "🌿 ",
             /* @__PURE__ */ e("b", { children: a.worktree_branch }),
-            g && (g.exists ? /* @__PURE__ */ n("span", { className: "muted", children: [
+            P && (P.exists ? /* @__PURE__ */ n("span", { className: "muted", children: [
               " · ",
-              t("{n} commits past the base", { n: g.ahead ?? 0 }),
+              t("{n} commits past the base", { n: P.ahead ?? 0 }),
               " · ",
-              g.dirty ? t("uncommitted changes") : t("clean")
+              P.dirty ? t("uncommitted changes") : t("clean")
             ] }) : /* @__PURE__ */ n("span", { className: "muted", children: [
               " · ",
               t("folder removed")
@@ -5648,16 +5701,16 @@ function Bn(r) {
               O,
               {
                 primary: !0,
-                disabled: p || a.status !== "done" || !(g != null && g.exists) || !!(g != null && g.dirty),
-                onClick: () => void v(() => m.post(`${j}/todos/${a.id}/worktree/merge-request`, {}), t("Merge request opened")),
+                disabled: h || a.status !== "done" || !(P != null && P.exists) || !!(P != null && P.dirty),
+                onClick: () => void y(() => g.post(`${R}/todos/${a.id}/worktree/merge-request`, {}), t("Merge request opened")),
                 children: t("Open merge request")
               }
             ),
             /* @__PURE__ */ e(
               O,
               {
-                disabled: p || a.status === "running" || !(g != null && g.exists),
-                onClick: () => void v(() => m.post(`${j}/todos/${a.id}/worktree/remove`, {}), t("Worktree removed")),
+                disabled: h || a.status === "running" || !(P != null && P.exists),
+                onClick: () => void y(() => g.post(`${R}/todos/${a.id}/worktree/remove`, {}), t("Worktree removed")),
                 children: t("Remove worktree")
               }
             )
@@ -5669,33 +5722,33 @@ function Bn(r) {
             "select",
             {
               value: a.after ?? "",
-              disabled: p,
-              onChange: (f) => void v(() => m.patch(`${j}/todos/${a.id}`, { version: a.version, after: f.target.value }), t("Saved")),
+              disabled: h,
+              onChange: (l) => void y(() => g.patch(`${R}/todos/${a.id}`, { version: a.version, after: l.target.value }), t("Saved")),
               children: [
                 /* @__PURE__ */ e("option", { value: "", children: t("nothing: start by hand or by schedule") }),
-                (P ?? []).filter((f) => f.project === a.project && f.id !== a.id).map((f) => /* @__PURE__ */ e("option", { value: f.id, children: f.title }, f.id))
+                (T ?? []).filter((l) => l.project === a.project && l.id !== a.id).map((l) => /* @__PURE__ */ e("option", { value: l.id, children: l.title }, l.id))
               ]
             }
           )
         ] }),
         /* @__PURE__ */ n("div", { style: { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }, children: [
           /* @__PURE__ */ e("span", { className: "muted", children: t("at time:") }),
-          /* @__PURE__ */ e("input", { type: "datetime-local", value: C, onChange: (f) => $(f.target.value), style: { width: "auto" } }),
+          /* @__PURE__ */ e("input", { type: "datetime-local", value: u, onChange: (l) => C(l.target.value), style: { width: "auto" } }),
           /* @__PURE__ */ e(
             O,
             {
-              disabled: p || !C,
-              onClick: () => void v(() => m.post(`${j}/todos/${a.id}/schedule`, { at: C || null }), t("Schedule saved")),
+              disabled: h || !u,
+              onClick: () => void y(() => g.post(`${R}/todos/${a.id}/schedule`, { at: u || null }), t("Schedule saved")),
               children: t("Schedule")
             }
           ),
-          a.scheduled_at && /* @__PURE__ */ n(ne, { children: [
+          a.scheduled_at && /* @__PURE__ */ n(re, { children: [
             /* @__PURE__ */ e("span", { children: new Date(a.scheduled_at * 1e3).toLocaleString() }),
-            /* @__PURE__ */ e("button", { type: "button", className: "link", onClick: () => void v(() => m.post(`${j}/todos/${a.id}/schedule`, { at: null }), t("Schedule cleared")), children: t("clear") })
+            /* @__PURE__ */ e("button", { type: "button", className: "link", onClick: () => void y(() => g.post(`${R}/todos/${a.id}/schedule`, { at: null }), t("Schedule cleared")), children: t("clear") })
           ] })
         ] })
       ] }),
-      /* @__PURE__ */ e("div", { children: /* @__PURE__ */ e("button", { type: "button", className: "link danger", onClick: () => void v(() => m.del(`${j}/todos/${a.id}`), t("Task deleted")), children: t("Delete task") }) })
+      /* @__PURE__ */ e("div", { children: /* @__PURE__ */ e("button", { type: "button", className: "link danger", onClick: () => void y(() => g.del(`${R}/todos/${a.id}`), t("Task deleted")), children: t("Delete task") }) })
     ] })
   ] });
 }

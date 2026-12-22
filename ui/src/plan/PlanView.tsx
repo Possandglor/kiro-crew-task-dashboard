@@ -292,6 +292,16 @@ export function PlanView() {
     }, t('Pipeline restarted from the selected step'))
   }
 
+  const handleConfirmStep = async (sid: string) => {
+    if (!plan) return
+    await act(() => api.post(`${PLAN_API}/plans/${plan.id}/steps/${sid}/confirm`), t('Step confirmed'))
+  }
+
+  const handleRecheckStep = async (sid: string) => {
+    if (!plan) return
+    await act(() => api.post(`${PLAN_API}/plans/${plan.id}/steps/${sid}/recheck`), t('Check again started'))
+  }
+
   const handleRestartWholePlan = async () => {
     if (!plan) return
     await act(async () => {
@@ -724,7 +734,7 @@ export function PlanView() {
                     </button>
                   )}
 
-                  {!plan.busy && plan.steps.length > 0 && plan.status !== 'done' && (
+                  {!plan.busy && plan.steps.length > 0 && plan.status !== 'done' && plan.status !== 'review' && (
                     <button
                       type="button"
                       className="fl-btn primary"
@@ -875,6 +885,8 @@ export function PlanView() {
                     onSaveStep={handleSaveStep}
                     onDeleteStep={handleDeleteStep}
                     onRerunFromStep={handleRerunFromStep}
+                    onConfirmStep={handleConfirmStep}
+                    onRecheckStep={handleRecheckStep}
                     onOpenChat={slotKey => navigate(`/chat?sid=${slotKey}`)}
                     notify={notify}
                   />

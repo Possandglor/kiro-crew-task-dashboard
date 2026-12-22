@@ -95,13 +95,14 @@ export const STATUS: Record<string, StatusMeta> = {
   failed: { label: 'Failed', color: 'var(--fl-danger)', tone: 'danger' },
   interrupted: { label: 'Interrupted', color: 'var(--fl-warn)', tone: 'warn' },
   cancelled: { label: 'Stopped', color: 'var(--fl-warn)', tone: 'warn' },
+  review: { label: 'Waiting for check', color: 'var(--fl-warn)', tone: 'warn' },
   pending: { label: 'Pending', color: 'var(--fl-slate)', tone: 'neutral' },
   skipped: { label: 'Skipped', color: 'var(--fl-slate)', tone: 'neutral' },
 }
 
 export const BUSY_STATUSES = ['planning', 'running', 'waiting_approval']
 export const RESUMABLE_STATUSES = ['interrupted', 'failed', 'cancelled']
-export const PROBLEM_STATUSES = ['failed', 'interrupted']
+export const PROBLEM_STATUSES = ['failed', 'interrupted', 'review']
 
 export function statusMeta(status: string): StatusMeta {
   return STATUS[status] ?? STATUS.pending
