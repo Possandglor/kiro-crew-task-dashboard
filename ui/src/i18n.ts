@@ -14,6 +14,12 @@ export type T = (key: string, vars?: Vars) => string
 
 const TABLES: Record<'uk' | 'ru', Record<string, string>> = {
   uk: {
+    'Plan': 'План',
+    'Stalled: no new output': 'Зависла: немає нового виводу',
+    'KiroCrew gateway does not respond: session states are not updated.': 'Шлюз KiroCrew не відповідає: стани сесій не оновлюються.',
+    'Stop turn': 'Зупинити хід',
+    'Turn stopped': 'Хід зупинено',
+    'Stops the turn that runs in the session. The task keeps its status.': 'Зупиняє хід, що виконується в сесії. Статус задачі не змінюється.',
     'On review': 'На перевірці',
     'Checking the acceptance criteria…': 'Перевіряю критерії готовності…',
     'Acceptance criteria': 'Критерії готовності',
@@ -237,6 +243,12 @@ const TABLES: Record<'uk' | 'ru', Record<string, string>> = {
     'Task Dashboard': 'Task Dashboard',
   },
   ru: {
+    'Plan': 'План',
+    'Stalled: no new output': 'Зависла: нет нового вывода',
+    'KiroCrew gateway does not respond: session states are not updated.': 'Шлюз KiroCrew не отвечает: состояния сессий не обновляются.',
+    'Stop turn': 'Остановить ход',
+    'Turn stopped': 'Ход остановлен',
+    'Stops the turn that runs in the session. The task keeps its status.': 'Останавливает ход, который выполняется в сессии. Статус задачи не меняется.',
     'On review': 'На проверке',
     'Checking the acceptance criteria…': 'Проверяю критерии готовности…',
     'Acceptance criteria': 'Критерии готовности',

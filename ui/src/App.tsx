@@ -2,6 +2,7 @@ import { ChatEmbed, useAppApi, useAppInfo, useNavBadge, useNavigate, useNotify }
 import { Btn, EmptyState, MarkdownRenderer } from '@kirocrew/app-sdk/ui'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { LANGS, LangContext, translate, useT, type Lang, type T } from './i18n'
+import { PlanView } from './plan/PlanView'
 
 const API = '/api/apps/task-dashboard'
 const STANDALONE = '' // tasks without a project folder ("Точечные задачи")
@@ -18,12 +19,12 @@ const STATUS_COLOR: Record<Status, string> = {
 interface Note { text: string; at: number }
 interface SessionTurn { actor: string; prompt: string; reply: string; time: number }
 interface ProjectUsage { credits: number; turns: number; sessions: number }
-type Live = 'working' | 'approval' | 'question' | 'idle' | 'gone'
+type Live = 'working' | 'approval' | 'question' | 'idle' | 'gone' | 'stalled'
 const LIVE_LABEL: Record<Live, string> = {
   working: 'Thinking', approval: 'Blocked: needs approval', question: 'Agent asked a question', idle: 'Waiting for you',
-  gone: 'Session missing',
+  gone: 'Session missing', stalled: 'Stalled: no new output',
 }
-const LIVE_COLOR: Record<Live, string> = { working: '#6c9fff', approval: '#ec6f6f', question: '#e0b84f', idle: '#4fd1c5', gone: '#8b919c' }
+const LIVE_COLOR: Record<Live, string> = { working: '#6c9fff', approval: '#ec6f6f', question: '#e0b84f', idle: '#4fd1c5', gone: '#8b919c', stalled: '#f0a04b' }
 interface Usage { available: boolean; credits?: number; turns?: number; steps?: number; duration_ms?: number; context_tokens?: number }
 interface Todo {
   id: string; title: string; description: string; draft_description: string; project: string
@@ -54,7 +55,7 @@ interface FactsView {
   jira: { status: string | null; error: string } | null; delivery: { stage: Stage; warnings: string[] }
   stale: boolean; refreshing: boolean; errors: string[]
 }
-interface ListResponse { todos: Todo[]; projects: Project[]; home: string; language?: Lang; delivery: DeliveryState }
+interface ListResponse { todos: Todo[]; projects: Project[]; home: string; language?: Lang; delivery: DeliveryState; gateway?: string }
 interface DirListing { path: string; home: string; parent: string | null; dirs: string[] }
 type Run = (fn: () => Promise<unknown>, ok?: string) => Promise<void>
 type Api = ReturnType<typeof useAppApi>
@@ -390,6 +391,8 @@ export default function TaskDashboardApp() {
     try { return localStorage.getItem(LAST_KEY) } catch { return null }
   })
   const [loaded, setLoaded] = useState(false)
+  const [tab, setTab] = useState<'tasks' | 'plan'>('tasks')
+  const [gateway, setGateway] = useState<string>('ok')
   const [pending, setPending] = useState<{ key: string; id: string } | null>(null)
   const setOpenKey = useCallback((k: string | null) => {
     setOpenKeyState(k)
@@ -423,6 +426,7 @@ export default function TaskDashboardApp() {
     try {
       const data = await api.get<ListResponse>(`${API}/todos`)
       setTodos(data.todos); setProjects(data.projects); setHome(data.home); setDelivery(data.delivery); setError(null); setLoaded(true)
+      setGateway(data.gateway ?? 'ok')
       if (data.language) setLang(data.language)
     } catch (e) {
       setError(errText(e))
@@ -463,6 +467,12 @@ export default function TaskDashboardApp() {
       <div ref={topRef} className="tdb-top" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
         <span style={{ fontSize: 22, fontWeight: 650, letterSpacing: '-0.01em' }}>Task Dashboard</span>
         <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <span style={{ display: 'flex', gap: 6 }}>
+          <button type="button" className={`chip${tab === 'tasks' ? ' on' : ''}`} aria-pressed={tab === 'tasks'}
+            onClick={() => setTab('tasks')}>{tr('Tasks')}</button>
+          <button type="button" className={`chip${tab === 'plan' ? ' on' : ''}`} aria-pressed={tab === 'plan'}
+            onClick={() => setTab('plan')}>{tr('Plan')}</button>
+        </span>
         <span className="muted">{tr('Language')}</span>
         <select value={lang} onChange={(e) => {
           const next = e.target.value as Lang
@@ -483,9 +493,11 @@ export default function TaskDashboardApp() {
           onClose={() => setAppSettingsOpen(false)}
           onSaved={(next) => { setLang(next); setAppSettingsOpen(false) }} />
       )}
+      {tab === 'plan' ? <PlanView /> : (
       <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start', minWidth: 0 }}>
       <div style={{ flex: 1, minWidth: 0, display: 'grid', gap: 16 }}>
       {error && <div className="danger">{tr('Could not load data: {error}', { error })}</div>}
+      {gateway === 'unresponsive' && <div className="danger">{tr('KiroCrew gateway does not respond: session states are not updated.')}</div>}
       {openKey === null ? (
         <Home todos={todos} projects={projects} home={home} busy={busy} run={run} api={api} delivery={delivery}
           onOpen={(key, filter) => { setOpenFilter(filter ?? null); setOpenKey(key) }}
@@ -511,6 +523,7 @@ export default function TaskDashboardApp() {
       </div>
       {panelOpen && <SummaryPanel api={api} onClose={togglePanel} filePath={filePath} onFilePath={setFilePath} />}
       </div>
+      )}
     </div>
     </OpenFileContext.Provider>
     </LangContext.Provider>
@@ -1498,6 +1511,11 @@ function TaskRow(props: {
               <div style={{ color: LIVE_COLOR[t.live], fontSize: 13 }}>
                 {tr('Session:')} {tr(LIVE_LABEL[t.live])}
               </div>
+            )}
+            {t.live === 'stalled' && (
+              <button type="button" className="sessbtn"
+                title={tr('Stops the turn that runs in the session. The task keeps its status.')}
+                onClick={() => void run(() => api.post(`${API}/todos/${t.id}/stop`, {}), tr('Turn stopped'))}>{tr('Stop turn')}</button>
             )}
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               {STATUSES.filter((s) => s !== 'verifying' || t.status === 'verifying').map((s) => (
