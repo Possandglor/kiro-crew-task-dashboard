@@ -348,6 +348,8 @@ class TodoStore:
             if todo["version"] != expected_version:
                 raise VersionConflict(f"{todo_id} is at version {todo['version']}, not {expected_version}")
             todo["status"] = status
+            if status == "done":
+                todo["done_at"] = _now()
             if status == "blocked":
                 reason = _clip(blocked_reason, 2000, "blocked_reason")
                 if not reason:
@@ -484,6 +486,7 @@ class TodoStore:
                 raise StoreError("the task is already done")
             now = _now()
             todo["status"] = "done"
+            todo["done_at"] = now
             todo["blocked_reason"] = ""
             todo["verdict"] = verdict
             todo.setdefault("notes", []).append({"text": f"Закрито примусово без перевірки: {reason}", "at": now})

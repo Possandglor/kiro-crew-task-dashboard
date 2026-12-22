@@ -239,3 +239,13 @@ def test_trust_is_inherited_by_default_and_can_be_switched_off(tmp_path):
     assert todo["trust"] is None  # not set on the task: the project's playbook default, else on
     off = store.update(todo["id"], todo["version"], trust=False)
     assert off["trust"] is False
+
+
+def test_done_at_set_on_done_only(store):
+    t = store.add(title="t")
+    assert "done_at" not in t
+    r = store.set_status(t["id"], 1, "running")
+    assert "done_at" not in r
+    d = store.set_status(r["id"], 2, "done", summary="ok")
+    assert d["done_at"] > 0
+    assert store.get(t["id"])["done_at"] == d["done_at"]
