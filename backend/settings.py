@@ -5,12 +5,15 @@ summary_dir -- where a session writes its end-of-session summary file. Default: 
 stall_minutes    -- a running session with no new output for this long is "stalled" (default 15, 1..720).
 approval_minutes -- a tool call waiting for approval for this long is "waiting approval" (default 5, 1..240).
 vault_path -- the Obsidian vault that the playbook standards paths are relative to (default ~/Notes).
+routine    -- weekly time draft: routine buckets [{title, activity, per_day_min, key}], see check_routine.
+routine_activity -- Tempo activity for task rows and the fallback "Рутина" bucket (default "Development").
 """
 
 from __future__ import annotations
 
 import json
 import os
+import re
 from pathlib import Path
 from typing import Any
 
@@ -61,6 +64,51 @@ def watch_minutes(name: str) -> int:
 
 
 DEFAULT_VAULT = "~/Notes"
+WORKDAY_MIN = 480  # the norm: 8 h per workday
+DEFAULT_ROUTINE_ACTIVITY = "Development"
+_KEY_RE = re.compile(r"[A-Z][A-Z0-9]+-\d+")
+
+
+def check_routine(value: Any) -> list[dict[str, Any]]:
+    """Routine buckets for the weekly time draft. Raises ValueError with a message the person can act on.
+
+    A bucket: title (1..100 chars), activity (Tempo activity name), per_day_min (whole minutes, 0..480),
+    key (optional Jira key, needed to write the bucket to Tempo). The buckets of one day may not add up to more than 480.
+    """
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        raise ValueError("routine must be a list")
+    out = []
+    for item in value:
+        if not isinstance(item, dict):
+            raise ValueError("each routine bucket must be an object")
+        title, activity, per, key = item.get("title"), item.get("activity"), item.get("per_day_min"), item.get("key", "")
+        if not isinstance(title, str) or not 0 < len(title.strip()) <= 100:
+            raise ValueError("routine title must be 1 to 100 characters")
+        if not isinstance(activity, str) or not activity.strip():
+            raise ValueError("routine activity is required")
+        if not isinstance(per, int) or isinstance(per, bool) or not 0 <= per <= WORKDAY_MIN:
+            raise ValueError(f"routine per_day_min must be a whole number from 0 to {WORKDAY_MIN}")
+        if not isinstance(key, str) or (key.strip() and not _KEY_RE.fullmatch(key.strip())):
+            raise ValueError("routine key must be empty or a Jira key like IDA-123")
+        out.append({"title": title.strip(), "activity": activity.strip(), "per_day_min": per, "key": key.strip()})
+    if sum(b["per_day_min"] for b in out) > WORKDAY_MIN:
+        raise ValueError(f"routine per day must not exceed {WORKDAY_MIN} minutes")
+    return out
+
+
+def routine() -> list[dict[str, Any]]:
+    """The routine buckets from settings.json; an invalid value counts as none (save() refuses it up front)."""
+    try:
+        return check_routine(load().get("routine"))
+    except ValueError:
+        return []
+
+
+def routine_activity() -> str:
+    value = load().get("routine_activity")
+    return value.strip() if isinstance(value, str) and value.strip() else DEFAULT_ROUTINE_ACTIVITY
 
 
 def vault_path() -> Path:
@@ -99,6 +147,12 @@ def save(patch: dict[str, Any]) -> dict[str, Any]:
             raise ValueError("vault_path must be an existing folder")
         else:
             current["vault_path"] = value.strip()
+    if "routine" in patch:
+        buckets = check_routine(patch["routine"])
+        if buckets:
+            current["routine"] = buckets
+        else:
+            current.pop("routine", None)
     for name, (_, low, high) in WATCH_LIMITS.items():
         if name in patch:
             value = patch[name]

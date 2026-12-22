@@ -13,7 +13,7 @@ from kiro_crew.apps.route_registry import AppRoute  # host module, always presen
 from aiohttp import web
 
 from .gateway import Gateway, GatewayError
-from . import live, prompts, settings, summaries, usage, verification, watchdog, worktree
+from . import live, prompts, settings, summaries, timesheet, usage, verification, watchdog, worktree
 from .slots_cache import SlotsCache
 from .facts.service import FactsService, is_stale, shared
 from .plans.routes import plan_routes
@@ -536,8 +536,31 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
             return _err(404, "no such file", "not_found")
         return _json(data)
 
+    async def week_draft(request: web.Request, c: Any) -> web.Response:
+        try:
+            monday = timesheet.parse_week(request.query.get("week"))
+        except timesheet.WeekError as exc:
+            return _err(400, str(exc), "invalid")
+        return _json(await asyncio.to_thread(timesheet.draft, c.data_dir, monday))
+
+    async def week_draft_write(request: web.Request, c: Any) -> web.Response:
+        data = await _body(request)
+        if data.get("approved") is not True:  # exactly true: anything else writes nothing
+            return _err(400, "approved must be true: nothing is written without approval", "not_approved")
+        try:
+            if not isinstance(data.get("week"), str):
+                raise timesheet.WeekError("week is required")
+            monday = timesheet.parse_week(data["week"])
+            rows = timesheet.clean_rows(data.get("rows"), monday)
+        except timesheet.WeekError as exc:
+            return _err(400, str(exc), "invalid")
+        status, answer = await asyncio.to_thread(timesheet.write_week, monday, rows)
+        return _json(answer, status)
+
     routes = [
         AppRoute("GET", "/health", health),
+        AppRoute("GET", "/timesheet/week-draft", _wrap(ctx, week_draft)),
+        AppRoute("POST", "/timesheet/week-draft/write", _wrap(ctx, week_draft_write)),
         AppRoute("GET", "/settings", _wrap(ctx, get_settings)),
         AppRoute("GET", "/prompts/{kind}/{lang}", _wrap(ctx, get_prompt)),
         AppRoute("PUT", "/prompts/{kind}/{lang}", _wrap(ctx, put_prompt)),
