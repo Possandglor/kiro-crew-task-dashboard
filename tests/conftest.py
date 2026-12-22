@@ -36,26 +36,26 @@ def world(tmp_path, monkeypatch):
     git(seed, "push", "-q", "origin", "main")
     git(seed, "checkout", "-qb", "develop")
     git(seed, "push", "-q", "origin", "develop")
-    # IDA-1: pushed and merged into develop
-    git(seed, "checkout", "-qb", "feature/IDA-1", "develop")
+    # TASK-1: pushed and merged into develop
+    git(seed, "checkout", "-qb", "feature/TASK-1", "develop")
     commit("a")
-    git(seed, "push", "-q", "origin", "feature/IDA-1")
+    git(seed, "push", "-q", "origin", "feature/TASK-1")
     git(seed, "checkout", "-q", "develop")
-    git(seed, "merge", "-q", "--no-ff", "-m", "merge IDA-1", "feature/IDA-1")
+    git(seed, "merge", "-q", "--no-ff", "-m", "merge TASK-1", "feature/TASK-1")
     git(seed, "push", "-q", "origin", "develop")
-    # IDA-2: committed only locally
-    git(seed, "checkout", "-qb", "feature/IDA-2", "develop")
+    # TASK-2: committed only locally
+    git(seed, "checkout", "-qb", "feature/TASK-2", "develop")
     commit("b")
-    # IDA-3: pushed, not merged (MR is faked below)
+    # TASK-3: pushed, not merged (MR is faked below)
     git(seed, "checkout", "-q", "develop")
-    git(seed, "checkout", "-qb", "feature/IDA-3", "develop")
+    git(seed, "checkout", "-qb", "feature/TASK-3", "develop")
     commit("c")
-    git(seed, "push", "-q", "origin", "feature/IDA-3")
-    # Task Runner branch for IDA-1 must be ignored
+    git(seed, "push", "-q", "origin", "feature/TASK-3")
+    # Task Runner branch for TASK-1 must be ignored
     git(seed, "checkout", "-q", "develop")
-    git(seed, "branch", "kirocrew/task/IDA-1-plan", "develop")
-    # IDA-4: checked out with an untracked file (dirty)
-    git(seed, "checkout", "-qb", "feature/IDA-4", "develop")
+    git(seed, "branch", "kirocrew/task/TASK-1-plan", "develop")
+    # TASK-4: checked out with an untracked file (dirty)
+    git(seed, "checkout", "-qb", "feature/TASK-4", "develop")
     (seed / "untracked.txt").write_text("u")
 
     bin_dir = tmp_path / "bin"
@@ -63,7 +63,7 @@ def world(tmp_path, monkeypatch):
     _fake(bin_dir / "glpb", (
         'if [ -f "$FAKE_DIR/glpb-fail" ]; then echo "GitLab down" >&2; exit 1; fi\n'
         'case "$*" in\n'
-        '  *IDA-3*) echo \'[{"state":"opened","web_url":"https://gl/mr/3","target_branch":"develop"}]\' ;;\n'
+        '  *TASK-3*) echo \'[{"state":"opened","web_url":"https://gl/mr/3","target_branch":"develop"}]\' ;;\n'
         '  *) echo "[]" ;;\n'
         'esac'))
     _fake(bin_dir / "jt", "echo '{\"ok\":true,\"data\":{\"key\":\"X\",\"fields\":{\"status\":{\"name\":\"Готово\"}}}}'")

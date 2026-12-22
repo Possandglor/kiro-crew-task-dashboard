@@ -314,8 +314,6 @@ function notDelivered(t: Todo): boolean {
   return t.status === 'done' || jiraDone(d)
 }
 
-const MR_STATES = ['open', 'merged', 'closed', 'unknown']
-
 function DeliveryBadge(props: { todo: Todo; api: Api; interactive?: boolean }) {
   const tr = useT()
   const [open, setOpen] = useState(false)
@@ -374,20 +372,17 @@ function DeliveryDetails(props: { todoId: string; api: Api }) {
           <div key={`${repo}:${b.branch}`} style={{ display: 'grid', gap: 2 }}>
             <span>⎇ <b>{b.branch}</b> <span className="muted">{repo}</span></span>
             {notes && <span className="muted">{notes}</span>}
-            {b.mr.state !== 'none' && (
+            {['open', 'merged', 'closed'].includes(b.mr.state) && (
               <span>
-                {tr('Merge request')}: {tr(MR_STATES.includes(b.mr.state) ? b.mr.state : 'unknown')}
+                {tr('Merge request')}: {tr(b.mr.state)}
                 {b.mr.target ? ` → ${b.mr.target}` : ''}{' '}
                 {b.mr.url && <a href={b.mr.url} target="_blank" rel="noreferrer">{tr('Open link')}</a>}
-                {b.mr.error && <span className="muted"> · {b.mr.error}</span>}
               </span>
             )}
           </div>
         )
       })}
-      {view.jira && (
-        <span className="muted">Jira: {view.jira.status ?? tr('unknown')}{view.jira.error ? ` · ${view.jira.error}` : ''}</span>
-      )}
+      {view.jira?.status && <span className="muted">Jira: {view.jira.status}</span>}
       {view.stale && <span className="muted">{tr('Data is older than its check interval; it is being refreshed.')}</span>}
     </div>
   )
@@ -863,7 +858,7 @@ function Home(props: {
           </div>
           <div>
             <div className="label">Jira</div>
-            <input value={jira} onChange={(e) => setJira(e.target.value)} placeholder={tr('IDA-1234 (optional)')} />
+            <input value={jira} onChange={(e) => setJira(e.target.value)} placeholder={tr('TASK-1234 (optional)')} />
           </div>
           <div><Btn primary type="submit" disabled={!title.trim() || busy}>{tr('Create task')}</Btn></div>
         </form>
@@ -1392,7 +1387,7 @@ function ProjectPage(props: {
           </div>
           <div>
             <div className="label">Jira</div>
-            <input value={jira} onChange={(e) => setJira(e.target.value)} placeholder={tr('IDA-1234 (optional)')} />
+            <input value={jira} onChange={(e) => setJira(e.target.value)} placeholder={tr('TASK-1234 (optional)')} />
           </div>
           <div><Btn primary type="submit" disabled={!title.trim() || busy}>{tr('Create task')}</Btn></div>
         </form>

@@ -122,8 +122,8 @@ def test_fingerprint_changes_with_a_new_message_and_with_the_queue():
 @pytest.mark.parametrize("lang", ["en", "uk", "ru", "xx"])
 def test_alert_text_fills_in_task_and_minutes(lang):
     ev = watchdog.Event("k1", watchdog.STALLED)
-    title, body = watchdog.alert_text(ev, task="IDA-1 fix", minutes=15, lang=lang)
-    assert title and "IDA-1 fix" in body and "15" in body
+    title, body = watchdog.alert_text(ev, task="TASK-1 fix", minutes=15, lang=lang)
+    assert title and "TASK-1 fix" in body and "15" in body
 
 
 def test_live_shows_stalled_only_for_a_working_session():
@@ -187,7 +187,7 @@ def test_simulated_stall_gives_one_notification_and_no_stop_or_restart(tmp_path,
     gw = FakeGateway([_slot("k1")], {"k1": [{"role": "assistant", "content": "working"}]})
     clock = [0.0]
     sched = _scheduler(tmp_path, gw, clock)
-    todos = [{"id": "t1", "title": "IDA-1 fix", "launched_session_id": "k1"}]
+    todos = [{"id": "t1", "title": "TASK-1 fix", "launched_session_id": "k1"}]
     watchdog._watches.clear()
     watch = watchdog.shared(tmp_path, stall_s=900, approval_s=300)
 
@@ -201,7 +201,7 @@ def test_simulated_stall_gives_one_notification_and_no_stop_or_restart(tmp_path,
 
     assert watch.state("k1") == watchdog.STALLED
     assert len(notified) == 1
-    assert "IDA-1 fix" in notified[0][1]
+    assert "TASK-1 fix" in notified[0][1]
     assert set(gw.calls) <= {"slots", "messages"}  # the watchdog only reads
 
 
@@ -211,7 +211,7 @@ def test_stall_of_a_busy_session_with_new_output_is_not_reported(tmp_path, notif
     sched = _scheduler(tmp_path, gw, clock)
     watchdog._watches.clear()
     watchdog.shared(tmp_path, stall_s=900, approval_s=300)
-    todos = [{"id": "t1", "title": "IDA-2", "launched_session_id": "k1"}]
+    todos = [{"id": "t1", "title": "TASK-2", "launched_session_id": "k1"}]
 
     async def run():
         for n, t in enumerate(range(0, 2400, 60)):

@@ -16,7 +16,7 @@ def store(tmp_path):
 
 
 def _todo_with_criteria(store, criteria=("тест проходить", "коміт є", "опис оновлено")):
-    todo = store.add(title="Check me", project="", jira_key="IDA-1")
+    todo = store.add(title="Check me", project="", jira_key="TASK-1")
     store.update(todo["id"], todo["version"], acceptance=list(criteria))
     return store.get(todo["id"])
 

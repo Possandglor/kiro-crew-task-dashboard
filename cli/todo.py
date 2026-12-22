@@ -4,7 +4,7 @@
 Data dir: $TODO_DATA_DIR, else ~/.kiro/crew/apps/task-dashboard/data (the dir KiroCrew gives the app).
 Project defaults to the current directory, so a todo made in a session belongs to that session's project.
 
-  todo add --title T [--text D] [--jira IDA-1] [--project P] [--session ID]
+  todo add --title T [--text D] [--jira TASK-1] [--project P] [--session ID]
   todo list [--project P] [--status S] [--json]
   todo show ID [--json]
   todo similar --title T [--project P]

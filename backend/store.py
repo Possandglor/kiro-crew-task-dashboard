@@ -108,7 +108,7 @@ def _check_color(value: str) -> str:
 
 def _check_jira(value: str) -> str:
     if value and not _JIRA_RE.match(value):
-        raise StoreError("jira_key must look like IDA-1234 or be empty")
+        raise StoreError("jira_key must look like TASK-1234 or be empty")
     return value
 
 

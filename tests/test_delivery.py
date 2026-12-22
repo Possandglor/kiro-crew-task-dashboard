@@ -18,7 +18,7 @@ from backend.store import TodoStore
 
 
 def _branch(**fields):
-    base = {"branch": "feature/IDA-1", "dirty": False, "own_commits": True, "pushed": False, "unpushed": None,
+    base = {"branch": "feature/TASK-1", "dirty": False, "own_commits": True, "pushed": False, "unpushed": None,
             "in_develop": False, "in_main": False, "last_commit_at": 0, "mr": {"state": "none"}}
     return {**base, **fields}
 
@@ -42,7 +42,7 @@ def _facts(*branches, jira: str | None = "В работе", not_repo: bool = Fal
     (_facts(_branch(pushed=True, in_develop=True, in_main=True)), "in_main", []),
     (_facts(_branch(pushed=True, mr={"state": "open"}), jira="Готово"), "mr_open", ["jira_done_not_delivered"]),
     (_facts(jira="Готово"), "no_branch", ["jira_done_not_delivered"]),
-    (_facts(_branch(pushed=True, in_develop=True), _branch(branch="feature/IDA-1-b", dirty=True), jira="Готово"),
+    (_facts(_branch(pushed=True, in_develop=True), _branch(branch="feature/TASK-1-b", dirty=True), jira="Готово"),
      "in_develop", ["dirty", "unpushed"]),
     (_facts(_branch(pushed=True, in_develop=True), jira="Готово"), "in_develop", []),
     (_facts(not_repo=True, jira=None), "no_branch", ["not_a_repo"]),
@@ -67,10 +67,10 @@ def test_snapshot_covers_project_tasks_and_flags_non_repo_projects(world, tmp_pa
     plain = tmp_path / "plain-folder"
     plain.mkdir()
     todos = [
-        {"id": "td_1", "project": str(world), "jira_key": "IDA-1", "status": "done", "worktree_branch": ""},
-        {"id": "td_2", "project": str(world), "jira_key": "IDA-2", "status": "open", "worktree_branch": ""},
-        {"id": "td_3", "project": str(world), "jira_key": "IDA-3", "status": "cancelled", "worktree_branch": ""},
-        {"id": "td_4", "project": "", "jira_key": "IDA-1", "status": "open", "worktree_branch": ""},
+        {"id": "td_1", "project": str(world), "jira_key": "TASK-1", "status": "done", "worktree_branch": ""},
+        {"id": "td_2", "project": str(world), "jira_key": "TASK-2", "status": "open", "worktree_branch": ""},
+        {"id": "td_3", "project": str(world), "jira_key": "TASK-3", "status": "cancelled", "worktree_branch": ""},
+        {"id": "td_4", "project": "", "jira_key": "TASK-1", "status": "open", "worktree_branch": ""},
     ]
     service = FactsService(tmp_path / "data")
     snap = service.collect_snapshot(todos, [str(world), str(plain)], now=1000.0)
@@ -149,7 +149,7 @@ def test_list_route_attaches_snapshot_and_refresh_writes_it(app, monkeypatch):
     store = TodoStore(app.dir)
     project = app.dir / "proj"
     project.mkdir()
-    todo = store.add(title="One", project=str(project), jira_key="IDA-7")
+    todo = store.add(title="One", project=str(project), jira_key="TASK-7")
     FactsService(app.dir).write_snapshot({"updated_at": 42.0, "projects": {str(project): {"not_repo": True}},
                                           "todos": {todo["id"]: {"stage": "unpushed", "warnings": ["unpushed"]}}})
     status, body = _call(app, "GET", "/todos")
@@ -161,7 +161,7 @@ def test_list_route_attaches_snapshot_and_refresh_writes_it(app, monkeypatch):
 
     # The refresh runs with a stub in place of the git/network facts and returns at once.
     monkeypatch.setattr(facts_service, "todo_facts", lambda t, **kw: {
-        "delivery": {"stage": "in_develop", "warnings": []}, "key": "IDA-7", "jira": {"status": "Готово"}})
+        "delivery": {"stage": "in_develop", "warnings": []}, "key": "TASK-7", "jira": {"status": "Готово"}})
     monkeypatch.setattr(facts.git, "project_repos", lambda path: [])
     status, body = _call(app, "POST", "/delivery/refresh")
     assert status == 202 and body["started"] is True

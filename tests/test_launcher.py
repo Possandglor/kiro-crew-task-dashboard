@@ -87,7 +87,7 @@ async def test_generate_deletes_session_even_when_reply_fails():
 @pytest.mark.asyncio
 async def test_launch_uses_project_folder_trust_and_message(tmp_path):
     gw = FakeGateway()
-    todo = {"id": "td_9", "title": "Fix", "description": "approved text", "project": str(tmp_path), "jira_key": "IDA-1"}
+    todo = {"id": "td_9", "title": "Fix", "description": "approved text", "project": str(tmp_path), "jira_key": "TASK-1"}
     key = await launcher.launch(gw, todo)
     assert key == "slot-1"
     assert ("create_folder", tmp_path.name, str(tmp_path)) in gw.calls

@@ -30,7 +30,7 @@ def _slug(value: str) -> str:
 
 
 def branch_for(todo: dict[str, Any]) -> str:
-    """The Jira key is the branch name (IDA-1234); a task without one gets todo/<id>."""
+    """The Jira key is the branch name (TASK-1234); a task without one gets todo/<id>."""
     jira = str(todo.get("jira_key") or "").strip()
     return jira if jira else f"todo/{todo['id']}"
 
@@ -122,7 +122,7 @@ def merge_request(path: str, branch: str, title: str, description: str) -> str:
         raise WorktreeError("commit all changes before opening a merge request")
     cli = shutil.which("glpb") or shutil.which("glab")
     if not cli:
-        raise WorktreeError("glab is not installed on this machine")
+        raise WorktreeError("merge requests are not available on this machine")
     cmd = [cli, "mr", "create", "--source-branch", branch, "--title", title[:250],
            "--description", description[:4000] or "-", "--push", "--yes"]
     try:

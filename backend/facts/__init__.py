@@ -27,7 +27,7 @@ _KEY_RE = re.compile(r"[A-Z][A-Z0-9]+-\d+", re.IGNORECASE)
 
 
 def jira_key_of(todo: dict[str, Any]) -> str:
-    """The task's Jira key, or the one in its worktree branch name (IDA-1234 in feature/IDA-1234)."""
+    """The task's Jira key, or the one in its worktree branch name (TASK-1234 in feature/TASK-1234)."""
     key = str(todo.get("jira_key") or "").strip()
     if not key:
         match = _KEY_RE.search(str(todo.get("worktree_branch") or ""))
@@ -50,7 +50,8 @@ def _mr_for(repo: Path, branch: str, cache: FactsCache, network: bool, now: floa
     if entry is None:
         return {"state": "unknown", "url": "", "target": "", "error": "ще не оновлено", "stale": True, "at": None}
     value, at = entry
-    return {**value, "stale": not _fresh(entry, MR_TTL_S, now), "at": at}
+    # A missing tool is not stale: there is nothing to refresh until it is installed.
+    return {**value, "stale": not _fresh(entry, MR_TTL_S, now) and not value.get("unavailable"), "at": at}
 
 
 def _jira_for(key: str, cache: FactsCache, network: bool, now: float) -> dict[str, Any] | None:
@@ -66,7 +67,7 @@ def _jira_for(key: str, cache: FactsCache, network: bool, now: float) -> dict[st
     if entry is None:
         return {"status": None, "error": "ще не оновлено", "stale": True, "at": None}
     value, at = entry
-    return {**value, "stale": not _fresh(entry, JIRA_TTL_S, now), "at": at}
+    return {**value, "stale": not _fresh(entry, JIRA_TTL_S, now) and not value.get("unavailable"), "at": at}
 
 
 def _maybe_fetch(repo: Path, cache: FactsCache, network: bool, now: float) -> str:

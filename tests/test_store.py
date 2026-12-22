@@ -12,7 +12,7 @@ def store(tmp_path):
 
 
 def test_add_and_get(store):
-    t = store.add(title="Fix login", description="details", project="/p/a", jira_key="IDA-1234", created_by="user")
+    t = store.add(title="Fix login", description="details", project="/p/a", jira_key="TASK-1234", created_by="user")
     assert t["status"] == "open" and t["version"] == 1
     assert store.get(t["id"])["title"] == "Fix login"
 

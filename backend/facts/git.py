@@ -43,7 +43,7 @@ def project_repos(project: str) -> list[Path]:
 
 
 def key_in_name(name: str, key: str) -> bool:
-    """`IDA-5062` matches `feature/IDA-5062` and `IDA-5062-fix`, not `IDA-50621`."""
+    """`TASK-5062` matches `feature/TASK-5062` and `TASK-5062-fix`, not `TASK-50621`."""
     return re.search(rf"(^|[^A-Za-z0-9]){re.escape(key)}($|[^0-9])", name, re.IGNORECASE) is not None
 
 
