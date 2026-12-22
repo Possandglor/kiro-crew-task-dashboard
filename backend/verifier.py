@@ -25,9 +25,13 @@ Launch = Callable[[str], Awaitable[str]]
 
 # A heading line that starts the criteria list in a generated description (any of the three languages).
 _HEADING = re.compile(
-    r"^[ \t#*_]*(КРИТЕРІЇ ГОТОВНОСТІ|КРИТЕРИИ ГОТОВНОСТИ|ACCEPTANCE CRITERIA|КРИТЕРІЇ|КРИТЕРИИ|ACCEPTANCE)[ \t*_:#]*$",
+    r"^[ \t#*_]*(КРИТЕРІЇ ГОТОВНОСТІ|КРИТЕРИИ ГОТОВНОСТИ|КРИТЕРІЇ ПРИЙМАННЯ|КРИТЕРІЇ ПРИЙНЯТТЯ|КРИТЕРИИ ПРИЁМКИ|"
+    r"КРИТЕРИИ ПРИЕМКИ|ACCEPTANCE CRITERIA|DEFINITION OF DONE|КРИТЕРІЇ|КРИТЕРИИ|ACCEPTANCE)"
+    r"(\s*\([^)]*\))?[ \t*_:#]*$",
     re.IGNORECASE | re.MULTILINE)
-_BULLET = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s+(.+?)\s*$")
+_BULLET = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s+(?:\[[ xX]\]\s+)?(.+?)\s*$")
+_FENCE = re.compile(r"```[a-zA-Z]*[ \t]*\n?(.*?)```", re.DOTALL)
+
 
 
 @dataclass
@@ -94,26 +98,69 @@ def verify_prompt(criteria: list[str], context: dict[str, Any], facts: dict[str,
     ])
 
 
+def _verdict_list(data: Any) -> list[Any] | None:
+    """The verdict array inside a decoded JSON value: the list itself, or a list under one key of an object."""
+    if isinstance(data, list):
+        return data
+    if isinstance(data, dict):
+        for value in data.values():
+            if isinstance(value, list) and any(isinstance(x, dict) and "id" in x for x in value):
+                return value
+    return None
+
+
+def _extract_verdicts(reply: str) -> list[Any] | None:
+    """Find the verdict array in a reply that may wrap it in a code fence or in prose. The last array that looks like
+    verdicts wins, because the final answer comes last."""
+    text = (reply or "").strip()
+    found: list[Any] | None = None
+    decoder = json.JSONDecoder()
+    for fenced in _FENCE.findall(text):
+        try:
+            value = _verdict_list(json.loads(fenced.strip()))
+        except ValueError:
+            continue
+        if value is not None:
+            found = value
+    for start in range(len(text)):
+        if text[start] not in "[{":
+            continue
+        try:
+            value, _ = decoder.raw_decode(text, start)
+        except ValueError:
+            continue
+        candidate = _verdict_list(value)
+        if candidate is not None:
+            found = candidate
+    return found
+
+
 def parse_reply(reply: str, count: int) -> list[dict[str, Any]]:
-    """One item per criterion (1..count). A reply that is not the expected JSON makes every criterion unknown."""
+    """One item per criterion (1..count). A reply without a verdict array makes every criterion unknown, and the
+    reason keeps the start of the reply so the cause is visible."""
     def unknown(i: int, why: str) -> dict[str, Any]:
         return {"id": i, "verdict": "unknown", "evidence": why}
 
-    try:
-        data = json.loads((reply or "").strip())
-    except ValueError:
-        return [unknown(i, "відповідь перевіряльника не розібрано") for i in range(1, count + 1)]
-    if not isinstance(data, list):
-        return [unknown(i, "відповідь перевіряльника не є списком") for i in range(1, count + 1)]
+    data = _extract_verdicts(reply)
+    if data is None:
+        snippet = " ".join((reply or "").split())[:160]
+        why = "відповідь перевіряльника не розібрано" + (f": {snippet}" if snippet else ": порожня відповідь")
+        return [unknown(i, why) for i in range(1, count + 1)]
     by_id: dict[int, dict[str, Any]] = {}
     for item in data:
-        if not isinstance(item, dict) or not isinstance(item.get("id"), int) or isinstance(item.get("id"), bool):
+        if not isinstance(item, dict):
             continue
-        verdict = str(item.get("verdict") or "")
-        by_id[item["id"]] = {"id": item["id"],
-                             "verdict": verdict if verdict in VERDICTS else "unknown",
-                             "evidence": str(item.get("evidence") or "")[:1000]
-                             if verdict in VERDICTS else "недопустимий вердикт: " + verdict[:40]}
+        raw_id = item.get("id")
+        if isinstance(raw_id, str) and raw_id.strip().isdigit():
+            raw_id = int(raw_id.strip())
+        if not isinstance(raw_id, int) or isinstance(raw_id, bool):
+            continue
+        verdict = str(item.get("verdict") or "").strip().lower()
+        verdict = verdict if verdict in VERDICTS else ""
+        by_id[raw_id] = {"id": raw_id,
+                         "verdict": verdict or "unknown",
+                         "evidence": str(item.get("evidence") or "")[:1000] if verdict
+                         else "недопустимий вердикт: " + str(item.get("verdict") or "")[:40]}
     return [by_id.get(i) or unknown(i, "вердикту немає") for i in range(1, count + 1)]
 
 

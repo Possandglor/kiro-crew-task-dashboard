@@ -518,6 +518,11 @@ def register_routes(ctx):  # noqa: ANN001, ANN201 - host contract
             criteria = criteria_list(data["acceptance"])
         else:
             criteria = criteria_list(todo.get("draft_acceptance") or []) or criteria_list(todo.get("acceptance") or [])
+        if not criteria:
+            # Criteria written inside the text (a criteria heading and a list) move to the acceptance field, out of the text.
+            rest, found = split_criteria(text)
+            if found:
+                criteria, text = found, (rest or text)
         saved = await asyncio.to_thread(store.update, todo["id"], todo["version"], description=text,
                                         draft_description="", draft_acceptance=[], acceptance=criteria)
         return _json(saved)

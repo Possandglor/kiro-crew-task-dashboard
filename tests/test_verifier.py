@@ -97,3 +97,33 @@ def test_prompt_is_read_only_and_leaves_out_the_executor_chat():
     assert "я все зробив" in prompt  # the short summary only, as a hint
     assert "messages" not in prompt.lower()
     assert NO_CRITERIA.startswith("Немає критеріїв готовності")
+
+
+# -- replies the reviewer really sends: fenced, wrapped in prose, string ids, several arrays ------------------------
+
+def test_parse_reply_reads_a_fenced_json_block_inside_prose():
+    reply = 'Ось результат:\n```json\n[{"id": 1, "verdict": "pass", "evidence": "тести зелені"}]\n```\nГотово.'
+    assert parse_reply(reply, 1)[0]["verdict"] == "pass"
+
+
+def test_parse_reply_reads_a_raw_array_with_text_before_and_after():
+    reply = 'Перевірив git і тести.\n[{"id": 1, "verdict": "fail", "evidence": "немає тесту"}]\nЦе все.'
+    assert parse_reply(reply, 1)[0] == {"id": 1, "verdict": "fail", "evidence": "немає тесту"}
+
+
+def test_parse_reply_accepts_string_ids_uppercase_verdicts_and_a_wrapper_object():
+    reply = '{"verdicts": [{"id": "2", "verdict": "PASS", "evidence": "ok"}]}'
+    items = parse_reply(reply, 2)
+    assert items[1]["verdict"] == "pass"
+    assert items[0]["verdict"] == "unknown"  # criterion 1 has no verdict
+
+
+def test_parse_reply_uses_the_last_verdict_array_when_there_are_several():
+    reply = '[{"id": 1, "verdict": "unknown", "evidence": "старий"}]\nФінал:\n[{"id": 1, "verdict": "pass", "evidence": "новий"}]'
+    assert parse_reply(reply, 1)[0]["verdict"] == "pass"
+
+
+def test_unparsed_reply_says_so_and_keeps_the_start_of_the_reply():
+    items = parse_reply("Не можу перевірити, немає доступу до репозиторію", 2)
+    assert [i["verdict"] for i in items] == ["unknown", "unknown"]
+    assert "не розібрано" in items[0]["evidence"] and "Не можу перевірити" in items[0]["evidence"]

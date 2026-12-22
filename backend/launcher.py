@@ -63,7 +63,9 @@ async def _slot_row(gw: Gateway, key: str) -> dict[str, Any] | None:
     return None
 
 
-async def _wait_reply(gw: Gateway, key: str, send_id: str, timeout: float) -> str:
+async def _wait_reply(gw: Gateway, key: str, send_id: str, timeout: float, *, all_replies: bool = False) -> str:
+    """The session's answer to one message: its last assistant message, or with all_replies every assistant message
+    after the message (a reviewer may put its verdict before a closing sentence)."""
     loop = asyncio.get_running_loop()
     deadline = loop.time() + timeout
     while True:
@@ -76,6 +78,8 @@ async def _wait_reply(gw: Gateway, key: str, send_id: str, timeout: float) -> st
         errors = [m for m in after if m.get("role") == "error"]
         replies = [m for m in after if m.get("role") == "assistant" and str(m.get("content") or "").strip()]
         if not busy and replies:
+            if all_replies:
+                return "\n".join(str(m.get("content") or "").strip() for m in replies)
             return str(replies[-1].get("content") or "").strip()
         if not busy and errors and not replies:
             raise GatewayError(0, "the session reported an error", "session_error")
@@ -110,7 +114,7 @@ async def generate_draft(gw: Gateway, todo: dict[str, Any], source_summary: str 
 
 async def ask_session(gw: Gateway, *, project: str, title: str, message: str, timeout: float,
                       project_name: str = "", by_name: bool = False, trust: bool = False,
-                      name_prefix: str = "check") -> str:
+                      name_prefix: str = "check", all_replies: bool = False) -> str:
     """One temporary session in the project folder that answers one message, then is deleted. Trust is off by
     default: a write the session tries waits for approval, nobody answers, and the wait ends at the timeout.
     project "" means the home folder (by_name finds the standalone folder)."""
@@ -130,7 +134,7 @@ async def ask_session(gw: Gateway, *, project: str, title: str, message: str, ti
             await gw.trust(key)
         send_id = f"{name_prefix}-{secrets.token_hex(4)}"
         await gw.send(key, message, send_id)
-        return await _wait_reply(gw, key, send_id, timeout)
+        return await _wait_reply(gw, key, send_id, timeout, all_replies=all_replies)
     finally:
         if key:
             try:
