@@ -2,6 +2,7 @@
 the person confirms it, or asks for a new check of the saved result, and the plan goes on. Fake gateway only."""
 
 import json
+from datetime import date
 
 import pytest
 
@@ -10,7 +11,7 @@ from test_plans_routes import _client, _sync  # first: it installs the host stub
 from backend.gateway import GatewayError
 from backend.plans import graph
 from backend.plans import routes as plan_routes
-from backend.plans.engine import Engine
+from backend.plans.engine import Engine, spent
 from backend.plans.store import StoreError
 from test_plans_engine import FakeGateway, _project, _settings, _wait_idle, fast  # noqa: F401
 
@@ -250,3 +251,87 @@ async def test_confirm_and_check_again_routes(tmp_path):
         assert (await client.post(f"/plan/plans/{pid}/steps/zzz/recheck")).status == 400  # no such step
     finally:
         await client.close()
+
+
+def _journal_every_turn(gw, home, credits=0.25):
+    """Each turn of every session (steps and reviewers) lands in the usage journal with its key, as Kiro Crew writes it."""
+    shard = home / "usage" / "tokens"
+    shard.mkdir(parents=True, exist_ok=True)
+    orig_finish = gw._finish
+
+    async def finish_and_log(key, message):
+        await orig_finish(key, message)
+        with open(shard / f"{date.today().isoformat()}.jsonl", "a", encoding="utf-8") as fh:
+            fh.write(json.dumps({"_type": "tokens", "slot": key, "credits": credits}) + "\n")
+
+    gw._finish = finish_and_log
+
+
+def _reviewer_keys(gw):
+    return [k for k in gw.slots_made if k.startswith("check-")]  # ask_session names its sessions check-<hex>
+
+
+@pytest.mark.asyncio
+async def test_check_credits_count_toward_the_step_and_the_plan(tmp_path):
+    data = tmp_path / "data"
+    home = tmp_path / "home"
+    _settings(data, max_parallel=1, retries=0)
+    gw = FakeGateway(Reviewer(pass_reply()))
+    _journal_every_turn(gw, home)
+    engine = Engine(data, gw, home=home)
+    pid = _make(engine, tmp_path, [{"id": "a", "title": "A", "description": "do a", "depends_on": [], "check": "тест зелений"}])
+    engine.start_run(pid)
+    await _wait_idle(engine, pid)
+    saved = engine.store.get(pid)
+    assert saved["status"] == "done", saved["error"]
+    step = _by_id(saved)["a"]
+    assert step["credits"] == 0.5  # the step's turn and the reviewer's turn
+    assert spent(saved) == 0.5  # the plan's total, the same sum the credit limit uses
+    assert len(_reviewer_keys(gw)) == 1
+    assert all(k in gw.deleted for k in _reviewer_keys(gw))  # the reviewer session is still deleted after its answer
+    assert step["slot_keys"] == [k for k in gw.slots_made if k.startswith("flow-")]  # the chat holds only the step's session
+
+
+@pytest.mark.asyncio
+async def test_check_again_adds_its_credits_to_the_step(tmp_path):
+    data = tmp_path / "data"
+    home = tmp_path / "home"
+    _settings(data, max_parallel=1, retries=0)
+    gw = FakeGateway(Reviewer(unknown_reply(), pass_reply()))
+    _journal_every_turn(gw, home)
+    engine = Engine(data, gw, home=home)
+    pid = _make(engine, tmp_path, [{"id": "a", "title": "A", "description": "do a", "depends_on": [], "check": "тест зелений"}])
+    engine.start_run(pid)
+    await _wait_idle(engine, pid)
+    assert _by_id(engine.store.get(pid))["a"]["credits"] == 0.5  # the step's turn and the first check
+
+    engine.start_recheck(pid, "a")
+    await _wait_idle(engine, pid)
+    saved = engine.store.get(pid)
+    assert saved["status"] == "done", saved["error"]
+    assert _by_id(saved)["a"]["credits"] == 0.75  # plus the second check
+    assert spent(saved) == 0.75
+    assert len(_step_sends(gw)) == 1  # the step itself still ran once
+
+
+@pytest.mark.asyncio
+async def test_reviewer_session_is_tracked_while_it_works_so_stop_reaches_it(tmp_path):
+    data = tmp_path / "data"
+    _settings(data, max_parallel=1, retries=0)
+    reviewer = Reviewer(pass_reply())
+    seen = {}
+
+    def responder(key, msg):
+        if REVIEWER_MARK in msg:
+            seen.setdefault("key", key)
+            seen.setdefault("live", set(engine._live.get(pid, set())))  # what Stop would reach at that moment
+        return reviewer(key, msg)
+
+    gw = FakeGateway(responder)
+    engine = Engine(data, gw, home=tmp_path)
+    pid = _make(engine, tmp_path, [{"id": "a", "title": "A", "description": "do a", "depends_on": [], "check": "тест зелений"}])
+    engine.start_run(pid)
+    await _wait_idle(engine, pid)
+    assert engine.store.get(pid)["status"] == "done"
+    assert seen["key"] in seen["live"]  # the reviewer session was live while it answered
+    assert not engine._live.get(pid)  # and it is no longer tracked once the check ended

@@ -13,10 +13,12 @@ for a person ("review"). The person confirms it, or asks the reviewer to check t
 itself never runs again by itself, and the steps after it wait, so the plan can always be finished.
 
 Stop: cancelling a plan first sends the Stop command to every session that is still working, then cancels the
-local tasks.
+local tasks. That includes the reviewer sessions of the checks.
 
-Credits: every step and the planner record the session keys they used; credits come from the usage journal,
-read in a thread every few seconds while the work runs.
+Credits: every step, its check's reviewer sessions and the planner record the session keys they used; credits come
+from the usage journal, read in a thread every few seconds while the work runs. A reviewer session is not the
+step's chat, so it is not in the step's slot keys; its credits are still the step's, and so count toward the plan's
+total and its credit limit.
 """
 
 from __future__ import annotations
@@ -469,11 +471,12 @@ class Engine:
     def _credits(self, keys: list[str]) -> float:
         return credits_mod.credits_for_slots(keys, self.home)
 
-    async def _credits_loop(self, keys: list[str], apply: Callable[[float], None]) -> None:
-        """Show credits while the work runs: the journal is read in a thread every CREDITS_TICK_S."""
+    async def _credits_loop(self, sessions: Callable[[], list[str]], apply: Callable[[float], None]) -> None:
+        """Show credits while the work runs: the journal is read in a thread every CREDITS_TICK_S. ``sessions``
+        gives the session keys to count at each read, so sessions that start later are included."""
         while True:
             await asyncio.sleep(CREDITS_TICK_S)
-            apply(await asyncio.to_thread(self._credits, list(keys)))
+            apply(await asyncio.to_thread(self._credits, sessions()))
 
     # -- planning -------------------------------------------------------------------------------
 
@@ -483,7 +486,7 @@ class Engine:
         keys: list[str] = []
         base = float(plan.get("planning_credits") or 0.0)
         ticker = asyncio.create_task(self._credits_loop(
-            keys, lambda t: self.store.mutate(pid, lambda p: p.update(planning_credits=round(base + t, 4)))))
+            lambda: keys, lambda t: self.store.mutate(pid, lambda p: p.update(planning_credits=round(base + t, 4)))))
         try:
             if plan["use_obsidian"]:
                 sources = (f"База знаний Obsidian: {cfg['obsidian_path']}. Найди релевантные заметки "
@@ -597,12 +600,13 @@ class Engine:
         ) or "(нет зависимостей)"
         template = prompts.get(self.data_dir, prompts.STEP)
         base = float(step.get("credits") or 0.0)  # credits of earlier runs of this step stay counted
-        keys: list[str] = []
+        keys: list[str] = []      # the step's own sessions: its slot keys, shown as its chat
+        reviews: list[str] = []   # the reviewer sessions of its check: not a chat, but their credits are the step's
         error = ""
         ok = False
         attempts = 1 + max(0, int(cfg["retries"]))
         ticker = asyncio.create_task(self._credits_loop(
-            keys, lambda t: self._set_step(pid, sid, credits=round(base + t, 4))))
+            lambda: keys + reviews, lambda t: self._set_step(pid, sid, credits=round(base + t, 4))))
         try:
             for attempt in range(1, attempts + 1):
                 note = "" if attempt == 1 else (
@@ -635,7 +639,7 @@ class Engine:
                             texts.text("notify_approval_body", app_language(), plan=plan["title"], sid=sid, step=step["title"])))
                     status, reason = ("done", "")
                     if step.get("check"):
-                        status, reason = await self._judge(plan, step, answer)
+                        status, reason = await self._judge(pid, plan, step, answer, reviews)
                     if status == "fail":
                         raise _CheckFailed(reason)  # the step is run again, with the reason in its prompt
                     if status == "review":
@@ -657,21 +661,27 @@ class Engine:
         finally:
             ticker.cancel()
             await asyncio.sleep(USAGE_FLUSH_S)
-            total = await asyncio.to_thread(self._credits, list(keys))
+            total = await asyncio.to_thread(self._credits, keys + reviews)
             self._set_step(pid, sid, credits=round(base + total, 4), note="")
-            self._untrack(pid, keys)
+            self._untrack(pid, keys + reviews)
             self._write_step_file(self.store.get(pid), sid)
             if cfg["temporary_sessions"]:
-                await self._discard(keys)
+                await self._discard(keys)  # the reviewer sessions are deleted by the reviewer call itself
 
-    async def _judge(self, plan: dict[str, Any], step: dict[str, Any], answer: str) -> tuple[str, str]:
+    async def _judge(self, pid: str, plan: dict[str, Any], step: dict[str, Any], answer: str,
+                     reviews: list[str]) -> tuple[str, str]:
         """The step's own check, judged by a reviewer session: read-only, trust off. Returns (status, reason):
-        done, fail (the step runs again with the reason) or review (the reviewer could not decide: a person checks)."""
+        done, fail (the step runs again with the reason) or review (the reviewer could not decide: a person checks).
+        Each reviewer session goes into ``reviews`` and is tracked as live, so its credits count and Stop reaches it."""
         gw = self.gw
+
+        def record(key: str) -> None:
+            reviews.append(key)
+            self._track(pid, key)
 
         async def ask(prompt: str) -> str:
             return await ask_session(gw, project=plan["project"] or "", title=texts.text("session_check", app_language(), title=step["title"]),
-                                     message=prompt, timeout=VERIFY_TIMEOUT_S, name_prefix="check")
+                                     message=prompt, timeout=VERIFY_TIMEOUT_S, name_prefix="check", on_key=record)
 
         context = {"title": f"№{step['id']} {step['title']}", "description": step["description"],
                    "summary": answer[:RESULT_MAX]}
@@ -682,12 +692,28 @@ class Engine:
             return "fail", decide(verdict)[1]
         return "review", _review_reason(verdict)
 
+    async def _judge_again(self, pid: str, sid: str, plan: dict[str, Any], step: dict[str, Any]) -> tuple[str, str]:
+        """_judge for a step that already has its result: the credits of its reviewer sessions are added to the step's
+        credits, as they are in a run, and the total is saved when the check ends, even if the plan was stopped."""
+        reviews: list[str] = []
+        base = float(step.get("credits") or 0.0)  # credits of earlier runs stay counted
+        ticker = asyncio.create_task(self._credits_loop(
+            lambda: reviews, lambda t: self._set_step(pid, sid, credits=round(base + t, 4))))
+        try:
+            return await self._judge(pid, plan, step, step["result"], reviews)
+        finally:
+            ticker.cancel()
+            await asyncio.sleep(USAGE_FLUSH_S)
+            total = await asyncio.to_thread(self._credits, list(reviews))
+            self._set_step(pid, sid, credits=round(base + total, 4))
+            self._untrack(pid, reviews)
+
     async def _recheck(self, pid: str, sid: str) -> None:
         """A person asked for a new check of a waiting step. Only the reviewer runs; the step is not run again."""
         try:
             plan = self.store.get(pid)
             step = _step_in(plan, sid)
-            status, reason = await self._judge(plan, step, step["result"])
+            status, reason = await self._judge_again(pid, sid, plan, step)
         except asyncio.CancelledError:
             self._finish(pid)  # the plan was stopped: the step stays waiting for a person
             raise

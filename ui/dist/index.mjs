@@ -2,7 +2,7 @@ import { jsxs as n, jsx as e, Fragment as re } from "react/jsx-runtime";
 import { ChatEmbed as kt, useAppApi as Nt, useNotify as ot, useNavigate as Ct, useNavBadge as St, useAppInfo as Jt } from "@kirocrew/app-sdk";
 import { Btn as O, Modal as Ce, MarkdownRenderer as Me, EmptyState as Tt } from "@kirocrew/app-sdk/ui";
 import { createContext as Pt, useContext as Ue, useState as c, useEffect as F, useMemo as ye, useRef as dt, useCallback as Se } from "react";
-import { FolderOpen as nt, Brain as _t, Sparkles as Re, Plus as We, Sliders as Dt, RotateCcw as Ke, Loader2 as Gt, CheckCircle2 as Rt, AlertCircle as Ee, Ban as Vt, Clock as Yt, Layers as Qt, Terminal as Xt, ChevronRight as Zt, X as ct, Eye as en, MessageSquare as jt, Pencil as $t, Check as Ot, Copy as zt, ExternalLink as mt, Trash2 as At, Search as tn, Workflow as nn, Play as an, Square as rn, ArrowRight as sn } from "lucide-react";
+import { FolderOpen as nt, Brain as _t, Sparkles as je, Plus as We, Sliders as Dt, RotateCcw as Ke, Loader2 as Gt, CheckCircle2 as jt, AlertCircle as Ee, Ban as Vt, Clock as Yt, Layers as Qt, Terminal as Xt, ChevronRight as Zt, X as ct, Eye as en, MessageSquare as Rt, Pencil as $t, Check as Ot, Copy as zt, ExternalLink as mt, Trash2 as At, Search as tn, Workflow as nn, Play as an, Square as rn, ArrowRight as sn } from "lucide-react";
 const pt = [
   { code: "en", label: "English" },
   { code: "uk", label: "Українська" },
@@ -983,7 +983,7 @@ const te = "/api/apps/task-dashboard/plan", fe = O, gt = {
   pending: { label: "Pending", color: "var(--fl-slate)", tone: "neutral" },
   skipped: { label: "Skipped", color: "var(--fl-slate)", tone: "neutral" }
 }, xe = ["planning", "running", "waiting_approval"], Xe = ["interrupted", "failed", "cancelled"], bt = ["failed", "interrupted", "review"];
-function je(r) {
+function Re(r) {
   return gt[r] ?? gt.pending;
 }
 function Ne(r) {
@@ -1144,7 +1144,7 @@ function un({
           disabled: !y,
           onClick: () => a(d, !0),
           children: [
-            /* @__PURE__ */ e(Re, { size: 15 }),
+            /* @__PURE__ */ e(je, { size: 15 }),
             /* @__PURE__ */ e("span", { children: f("Create and plan") })
           ]
         }
@@ -1432,11 +1432,11 @@ function mn({
   ] });
 }
 function It({ status: r, size: t = 13 }) {
-  const a = je(r).color;
-  return xe.includes(r) ? /* @__PURE__ */ e(Gt, { size: t, className: "fl-spin", style: { color: a, flexShrink: 0 } }) : r === "done" ? /* @__PURE__ */ e(Rt, { size: t, style: { color: a, flexShrink: 0 } }) : r === "ready" ? /* @__PURE__ */ e(Re, { size: t, style: { color: a, flexShrink: 0 } }) : r === "failed" || r === "interrupted" ? /* @__PURE__ */ e(Ee, { size: t, style: { color: a, flexShrink: 0 } }) : r === "skipped" || r === "cancelled" ? /* @__PURE__ */ e(Vt, { size: t, style: { color: a, flexShrink: 0 } }) : /* @__PURE__ */ e(Yt, { size: t, style: { color: a, flexShrink: 0 } });
+  const a = Re(r).color;
+  return xe.includes(r) ? /* @__PURE__ */ e(Gt, { size: t, className: "fl-spin", style: { color: a, flexShrink: 0 } }) : r === "done" ? /* @__PURE__ */ e(jt, { size: t, style: { color: a, flexShrink: 0 } }) : r === "ready" ? /* @__PURE__ */ e(je, { size: t, style: { color: a, flexShrink: 0 } }) : r === "failed" || r === "interrupted" ? /* @__PURE__ */ e(Ee, { size: t, style: { color: a, flexShrink: 0 } }) : r === "skipped" || r === "cancelled" ? /* @__PURE__ */ e(Vt, { size: t, style: { color: a, flexShrink: 0 } }) : /* @__PURE__ */ e(Yt, { size: t, style: { color: a, flexShrink: 0 } });
 }
 function qe({ status: r }) {
-  const t = Pe(), a = je(r);
+  const t = Pe(), a = Re(r);
   return /* @__PURE__ */ n("span", { className: "fl-pill", style: { "--st-c": a.color }, children: [
     /* @__PURE__ */ e(It, { status: r, size: 12 }),
     /* @__PURE__ */ e("span", { children: t(a.label) })
@@ -1450,7 +1450,7 @@ function gn({
 }) {
   const f = Pe(), d = r.length || 1;
   return /* @__PURE__ */ e("div", { className: `fl-bar${t ? " lg" : ""}`, children: r.map((h) => {
-    const y = je(h.status), m = h.status === "pending", w = a === h.id;
+    const y = Re(h.status), m = h.status === "pending", w = a === h.id;
     return /* @__PURE__ */ e(
       "span",
       {
@@ -1530,12 +1530,12 @@ function bn({
       ] })
     ] }),
     r.length === 0 ? /* @__PURE__ */ n("div", { className: "fl-empty", style: { padding: "40px 20px" }, children: [
-      /* @__PURE__ */ e("div", { className: "fl-empty-icon", children: /* @__PURE__ */ e(Re, { size: 20 }) }),
+      /* @__PURE__ */ e("div", { className: "fl-empty-icon", children: /* @__PURE__ */ e(je, { size: 20 }) }),
       /* @__PURE__ */ e("b", { children: b("No plan steps yet") }),
       /* @__PURE__ */ e("div", { style: { maxWidth: 440 }, children: b("Start the planner so the AI breaks the goal into independent parallel stages, or add steps by hand.") }),
       !h && /* @__PURE__ */ n("div", { className: "pl-row", style: { marginTop: 6 }, children: [
         /* @__PURE__ */ n("button", { type: "button", className: "fl-btn primary", onClick: w, children: [
-          /* @__PURE__ */ e(Re, { size: 15 }),
+          /* @__PURE__ */ e(je, { size: 15 }),
           /* @__PURE__ */ e("span", { children: b("Build plan") })
         ] }),
         /* @__PURE__ */ n("button", { type: "button", className: "fl-btn subtle", onClick: m, children: [
@@ -1551,7 +1551,7 @@ function bn({
           /* @__PURE__ */ n("div", { className: "fl-lane", onClick: A, children: [
             /* @__PURE__ */ n("div", { className: "fl-lane-head", children: [
               /* @__PURE__ */ n("span", { className: "fl-lane-title", children: [
-                s && /* @__PURE__ */ e(Rt, { size: 13, style: { color: "var(--fl-ok)" } }),
+                s && /* @__PURE__ */ e(jt, { size: 13, style: { color: "var(--fl-ok)" } }),
                 /* @__PURE__ */ n("span", { children: [
                   b("Stage"),
                   " ",
@@ -1566,7 +1566,7 @@ function bn({
               ] })
             ] }),
             D.map((x) => {
-              const N = x.id === a, z = !!a && !N && o.has(x.id), B = !!a && !N && f.has(x.id), E = !!a && !N && !z && !B, I = xe.includes(x.status), M = je(x.status), U = [
+              const N = x.id === a, z = !!a && !N && o.has(x.id), B = !!a && !N && f.has(x.id), E = !!a && !N && !z && !B, I = xe.includes(x.status), M = Re(x.status), U = [
                 "fl-node",
                 I ? "running" : "",
                 N ? "sel" : "",
@@ -1799,7 +1799,7 @@ function vn({
               className: z === "session" ? "on" : "",
               onClick: () => B("session"),
               children: [
-                /* @__PURE__ */ e(jt, { size: 13 }),
+                /* @__PURE__ */ e(Rt, { size: 13 }),
                 /* @__PURE__ */ e("span", { children: i(N ? "Session ●" : "Session") })
               ]
             }
@@ -3210,8 +3210,8 @@ function xn() {
       }
       try {
         x(await a.get(`${te}/plans/${p}`));
-      } catch (j) {
-        o(String(j), { type: "error" });
+      } catch (R) {
+        o(String(R), { type: "error" });
       }
     },
     [a, o]
@@ -3226,8 +3226,8 @@ function xn() {
     z(""), E(!1);
   }, [i]), F(() => {
     if (!N) return;
-    const p = (j) => {
-      j.key === "Escape" && z("");
+    const p = (R) => {
+      R.key === "Escape" && z("");
     };
     return window.addEventListener("keydown", p), () => window.removeEventListener("keydown", p);
   }, [N]);
@@ -3251,30 +3251,30 @@ function xn() {
   }, [v, i, L, C]), F(() => {
     h === "settings" && a.get(`${te}/settings`).then(X).catch((p) => o(String(p), { type: "error" }));
   }, [h, a, o]);
-  const $ = async (p, j) => {
+  const $ = async (p, R) => {
     try {
-      await p(), j && o(j, { type: "success" }), await C(), i && await L(i);
+      await p(), R && o(R, { type: "success" }), await C(), i && await L(i);
     } catch (l) {
       o(String(l), { type: "error" }), i && await L(i);
     }
   }, u = ye(() => {
     const p = /* @__PURE__ */ new Set();
-    for (const j of b)
-      if (j.project && !p.has(j.project) && p.add(j.project), p.size >= 5) break;
+    for (const R of b)
+      if (R.project && !p.has(R.project) && p.add(R.project), p.size >= 5) break;
     return [...p];
   }, [b]), S = ye(() => {
     const p = _.trim().toLowerCase();
-    return b.filter((j) => !(P === "active" && !xe.includes(j.status) || P === "done" && j.status !== "done" || P === "issues" && !bt.includes(j.status) || p && !j.title.toLowerCase().includes(p) && !(j.project ?? "").toLowerCase().includes(p)));
+    return b.filter((R) => !(P === "active" && !xe.includes(R.status) || P === "done" && R.status !== "done" || P === "issues" && !bt.includes(R.status) || p && !R.title.toLowerCase().includes(p) && !(R.project ?? "").toLowerCase().includes(p)));
   }, [b, _, P]), J = (p) => {
     z(p), p && requestAnimationFrame(() => {
-      var j;
-      (j = ie.current) == null || j.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      var R;
+      (R = ie.current) == null || R.scrollIntoView({ behavior: "smooth", block: "nearest" });
     });
-  }, T = async (p, j) => {
+  }, T = async (p, R) => {
     Q(!0);
     try {
       const l = await a.post(`${te}/plans`, p);
-      j ? (await a.post(`${te}/plans/${l.id}/plan`), o(r("Plan created, planner started"), { type: "success" })) : o(r("Draft created"), { type: "success" }), M(!1), g(l.id), await C(), await L(l.id);
+      R ? (await a.post(`${te}/plans/${l.id}/plan`), o(r("Plan created, planner started"), { type: "success" })) : o(r("Draft created"), { type: "success" }), M(!1), g(l.id), await C(), await L(l.id);
     } catch (l) {
       o(String(l), { type: "error" });
     } finally {
@@ -3283,11 +3283,11 @@ function xn() {
   }, pe = async () => {
     if (!s) return;
     const p = new Set(s.steps.map((ke) => ke.id));
-    let j = s.steps.length + 1;
-    for (; p.has(`s${j}`); ) j++;
-    const l = `s${j}`, Y = {
+    let R = s.steps.length + 1;
+    for (; p.has(`s${R}`); ) R++;
+    const l = `s${R}`, Y = {
       id: l,
-      title: r("New step {n}", { n: j }),
+      title: r("New step {n}", { n: R }),
       description: "",
       check: "",
       depends_on: [],
@@ -3305,9 +3305,9 @@ function xn() {
         steps: [...s.steps, Y]
       }), E(!0), z(l);
     }, r("Step added"));
-  }, ge = async (p, j) => {
+  }, ge = async (p, R) => {
     s && await $(async () => {
-      const l = s.steps.map((Y) => Y.id === p ? { ...Y, ...j } : Y);
+      const l = s.steps.map((Y) => Y.id === p ? { ...Y, ...R } : Y);
       await a.put(`${te}/plans/${s.id}`, {
         version: s.version,
         steps: l
@@ -3315,10 +3315,10 @@ function xn() {
     }, r("Step saved"));
   }, be = async (p) => {
     s && await $(async () => {
-      const j = s.steps.filter((l) => l.id !== p).map((l) => ({ ...l, depends_on: l.depends_on.filter((Y) => Y !== p) }));
+      const R = s.steps.filter((l) => l.id !== p).map((l) => ({ ...l, depends_on: l.depends_on.filter((Y) => Y !== p) }));
       await a.put(`${te}/plans/${s.id}`, {
         version: s.version,
-        steps: j
+        steps: R
       }), z("");
     }, r("Step deleted"));
   }, q = async (p) => {
@@ -3331,7 +3331,7 @@ function xn() {
     s && await $(() => a.post(`${te}/plans/${s.id}/steps/${p}/recheck`), r("Check again started"));
   }, Je = async () => {
     s && await $(async () => {
-      const p = s.steps.map((j) => ({ ...j, status: "pending", error: "" }));
+      const p = s.steps.map((R) => ({ ...R, status: "pending", error: "" }));
       await a.put(`${te}/plans/${s.id}`, {
         version: s.version,
         steps: p
@@ -3358,11 +3358,11 @@ function xn() {
     }, r("Plan description updated"));
   }, ze = !!s && !s.busy && !xe.includes(s.status), Ye = ye(() => {
     const p = /* @__PURE__ */ new Map();
-    for (const j of (s == null ? void 0 : s.steps) ?? []) {
-      const l = j.stage ?? 1;
-      p.set(l, [...p.get(l) ?? [], j]);
+    for (const R of (s == null ? void 0 : s.steps) ?? []) {
+      const l = R.stage ?? 1;
+      p.set(l, [...p.get(l) ?? [], R]);
     }
-    return [...p.entries()].sort((j, l) => j[0] - l[0]);
+    return [...p.entries()].sort((R, l) => R[0] - l[0]);
   }, [s]), Fe = ye(
     () => new Map(((s == null ? void 0 : s.steps) ?? []).map((p) => [p.id, p])),
     [s]
@@ -3411,13 +3411,13 @@ function xn() {
           ["planner", r("Planner prompt")],
           ["step", r("Step prompt")],
           ["analysis", r("Analysis prompt")]
-        ].map(([p, j]) => /* @__PURE__ */ e(
+        ].map(([p, R]) => /* @__PURE__ */ e(
           "div",
           {
             className: `fl-plan-item${m === p ? " sel" : ""}`,
             onClick: () => w(p),
             children: /* @__PURE__ */ n("div", { className: "pl-row spread", children: [
-              /* @__PURE__ */ e("span", { style: { fontWeight: 550, color: "var(--fl-text-strong)" }, children: j }),
+              /* @__PURE__ */ e("span", { style: { fontWeight: 550, color: "var(--fl-text-strong)" }, children: R }),
               p !== "all" && p !== "execution" && ne && !ne.prompts[p].default && /* @__PURE__ */ e("span", { className: "fl-chip", style: { color: "var(--fl-accent)" }, children: r("changed") })
             ] })
           },
@@ -3465,14 +3465,14 @@ function xn() {
               r("Problems"),
               b.filter((p) => bt.includes(p.status)).length
             ]
-          ].map(([p, j, l]) => /* @__PURE__ */ n(
+          ].map(([p, R, l]) => /* @__PURE__ */ n(
             "button",
             {
               type: "button",
               className: `fl-filter-chip${P === p ? " on" : ""}`,
               onClick: () => D(p),
               children: [
-                /* @__PURE__ */ e("span", { children: j }),
+                /* @__PURE__ */ e("span", { children: R }),
                 l > 0 && /* @__PURE__ */ e("span", { className: "cnt", children: l })
               ]
             },
@@ -3483,7 +3483,7 @@ function xn() {
           b.length === 0 && /* @__PURE__ */ e("div", { className: "pl-muted", style: { padding: "12px 4px", textAlign: "center" }, children: r("No plans yet. Press «New plan» to create the first pipeline.") }),
           b.length > 0 && S.length === 0 && /* @__PURE__ */ e("div", { className: "pl-muted", style: { padding: "12px 4px", textAlign: "center" }, children: r("Nothing matches the filter.") }),
           S.map((p) => {
-            const j = p.steps_total ? Math.round(p.steps_done / p.steps_total * 100) : 0, l = je(p.status);
+            const R = p.steps_total ? Math.round(p.steps_done / p.steps_total * 100) : 0, l = Re(p.status);
             return /* @__PURE__ */ n(
               "div",
               {
@@ -3514,7 +3514,7 @@ function xn() {
                     {
                       className: "fl-bar-seg",
                       style: {
-                        width: `${j}%`,
+                        width: `${R}%`,
                         background: l.color
                       }
                     }
@@ -3573,7 +3573,7 @@ function xn() {
           {
             className: "fl-card hero-card",
             style: {
-              "--hero-accent": je(s.status).color
+              "--hero-accent": Re(s.status).color
             },
             children: [
               /* @__PURE__ */ n("div", { className: "fl-hero", children: [
@@ -3681,7 +3681,7 @@ function xn() {
                       r("Planner started")
                     ),
                     children: [
-                      /* @__PURE__ */ e(Re, { size: 15 }),
+                      /* @__PURE__ */ e(je, { size: 15 }),
                       /* @__PURE__ */ e("span", { children: r("Build plan") })
                     ]
                   }
@@ -3735,7 +3735,7 @@ function xn() {
                       r("Planner restarted")
                     ),
                     children: [
-                      /* @__PURE__ */ e(Re, { size: 14 }),
+                      /* @__PURE__ */ e(je, { size: 14 }),
                       /* @__PURE__ */ e("span", { children: r("Rebuild plan") })
                     ]
                   }
@@ -3772,7 +3772,7 @@ function xn() {
                       }
                     },
                     children: [
-                      /* @__PURE__ */ e(jt, { size: 14 }),
+                      /* @__PURE__ */ e(Rt, { size: 14 }),
                       /* @__PURE__ */ e("span", { children: r("Analysis in chat") }),
                       /* @__PURE__ */ e(sn, { size: 13 })
                     ]
@@ -3963,7 +3963,7 @@ function xn() {
     )
   ] });
 }
-const R = "/api/apps/task-dashboard", de = "", ht = ["open", "running", "verifying", "done", "blocked", "cancelled"], Ie = {
+const j = "/api/apps/task-dashboard", de = "", ht = ["open", "running", "verifying", "done", "blocked", "cancelled"], Ie = {
   open: "Open",
   running: "In progress",
   verifying: "On review",
@@ -3971,12 +3971,12 @@ const R = "/api/apps/task-dashboard", de = "", ht = ["open", "running", "verifyi
   blocked: "Blocked",
   cancelled: "Cancelled"
 }, $e = {
-  open: "#e0b84f",
-  running: "#6c9fff",
-  verifying: "#b58cff",
-  done: "#6fcf97",
-  blocked: "#ec6f6f",
-  cancelled: "#8b919c"
+  open: "var(--warn, #e0b84f)",
+  running: "var(--info, #6c9fff)",
+  verifying: "var(--aim, #b58cff)",
+  done: "var(--accent, #6fcf97)",
+  blocked: "var(--danger, #ec6f6f)",
+  cancelled: "var(--muted, #8b919c)"
 }, rt = {
   working: "Thinking",
   approval: "Blocked: needs approval",
@@ -3984,7 +3984,7 @@ const R = "/api/apps/task-dashboard", de = "", ht = ["open", "running", "verifyi
   idle: "Waiting for you",
   gone: "Session missing",
   stalled: "Stalled: no new output"
-}, Le = { working: "#6c9fff", approval: "#ec6f6f", question: "#e0b84f", idle: "#4fd1c5", gone: "#8b919c", stalled: "#f0a04b" }, Ze = 4e3, vt = (r) => r.split(`
+}, Le = { working: "var(--info, #6c9fff)", approval: "var(--danger, #ec6f6f)", question: "var(--warn, #e0b84f)", idle: "var(--accent, #4fd1c5)", gone: "var(--muted, #8b919c)", stalled: "var(--warn, #f0a04b)" }, Ze = 4e3, vt = (r) => r.split(`
 `).map((t) => t.trim()).filter(Boolean), st = ["#6c9fff", "#6fcf97", "#e0b84f", "#ec6f6f", "#b58cff", "#4fd1c5", "#f08c5a", "#8b919c"], it = ["📁", "🚀", "🛠", "📊", "🧪", "📦", "🎯", "🌐", "🔒", "📚", "⚙️", "💡"], et = "tdb.lastProject", De = "not_delivered", tt = "tdb.summaryPanel", Lt = Pt(() => {
 });
 function Ft(r, t) {
@@ -4000,75 +4000,74 @@ function Ft(r, t) {
 const wn = `
 @keyframes tdb-spin { to { transform: rotate(360deg) } }
 .tdb-credit { text-align: center; font-size: 11px; opacity: .4; padding-top: 8px; user-select: none; }
-.tdb { color: #e8e8ea; font-size: 14px; max-width: 100%; overflow-wrap: anywhere; }
+.tdb { color: var(--text, #e8e8ea); font-size: 14px; max-width: 100%; overflow-wrap: anywhere; }
 .tdb .fold > *, .tdb .section, .tdb .panel { min-width: 0; max-width: 100%; }
 .tdb [style*="display: grid"] { grid-template-columns: minmax(0, 1fr); min-width: 0; }
 .tdb input, .tdb textarea { max-width: 100%; box-sizing: border-box; }
 .tdb textarea.resizable { resize: vertical; min-height: 60px; max-height: 60vh; font-family: inherit; }
 .tdb input, .tdb textarea {
-  background: #181b22; color: #e8e8ea; border: 1px solid #3a3f4b; border-radius: 8px;
+  background: var(--bg-elevated, #181b22); color: var(--text, #e8e8ea); border: 1px solid var(--border-strong, #3a3f4b); border-radius: 8px;
   padding: 8px 10px; font: inherit; min-width: 0; width: 100%; box-sizing: border-box;
 }
-.tdb input::placeholder, .tdb textarea::placeholder { color: #6f7581; }
-.tdb input:focus, .tdb textarea:focus { outline: none; border-color: #6fcf97; }
-.tdb { color-scheme: dark; }
-.tdb select { background: #181b22; color: #e8e8ea; border: 1px solid #3a3f4b; border-radius: 8px; padding: 6px 8px; font: inherit; max-width: 100%; }
-.tdb select:focus { outline: none; border-color: #6fcf97; }
-.tdb select option, .tdb select optgroup { background: #181b22; color: #e8e8ea; }
+.tdb input::placeholder, .tdb textarea::placeholder { color: var(--muted, #6f7581); }
+.tdb input:focus, .tdb textarea:focus { outline: none; border-color: var(--accent, #6fcf97); }
+.tdb select { background: var(--bg-elevated, #181b22); color: var(--text, #e8e8ea); border: 1px solid var(--border-strong, #3a3f4b); border-radius: 8px; padding: 6px 8px; font: inherit; max-width: 100%; }
+.tdb select:focus { outline: none; border-color: var(--accent, #6fcf97); }
+.tdb select option, .tdb select optgroup { background: var(--bg-elevated, #181b22); color: var(--text, #e8e8ea); }
 .tdb .chip {
-  background: transparent; color: #aab0bb; border: 1px solid #3a3f4b; border-radius: 999px;
+  background: transparent; color: var(--muted-strong, #aab0bb); border: 1px solid var(--border-strong, #3a3f4b); border-radius: 999px;
   padding: 3px 11px; font: inherit; font-size: 12.5px; cursor: pointer; white-space: nowrap;
 }
-.tdb .chip:hover:not(:disabled) { border-color: #6f7581; color: #fff; }
-.tdb .chip.on { color: #101217; background: #6fcf97; border-color: transparent; font-weight: 600; }
+.tdb .chip:hover:not(:disabled) { border-color: var(--muted, #6f7581); color: var(--text-strong, #fff); }
+.tdb .chip.on { color: var(--accent-fg, #101217); background: var(--accent, #6fcf97); border-color: transparent; font-weight: 600; }
 .tdb .chip:disabled { opacity: 0.4; cursor: default; }
-.tdb .muted { color: #7d8390; font-size: 12.5px; }
-.tdb .label { color: #7d8390; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
-.tdb .panel { background: #161920; border: 1px solid #262a33; border-radius: 12px; padding: 16px; }
-.tdb .card { background: #161920; border: 1px solid #262a33; border-radius: 12px; padding: 16px; cursor: pointer; display: grid; gap: 10px; }
-.tdb .card:hover { border-color: #3d4350; background: #1a1d25; }
+.tdb .muted { color: var(--muted, #7d8390); font-size: 12.5px; }
+.tdb .label { color: var(--muted, #7d8390); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+.tdb .panel { background: var(--card, #161920); border: 1px solid var(--border, #262a33); border-radius: 12px; padding: 16px; }
+.tdb .card { background: var(--card, #161920); border: 1px solid var(--border, #262a33); border-radius: 12px; padding: 16px; cursor: pointer; display: grid; gap: 10px; }
+.tdb .card:hover { border-color: var(--border-strong, #3d4350); background: var(--bg-hover, #1a1d25); }
 .tdb .card.dashed { border-style: dashed; }
 .tdb .card.dragging { opacity: 0.4; }
-.tdb .card.drop { border-color: #6fcf97; box-shadow: 0 0 0 2px rgba(111,207,151,0.35); }
-.tdb .bar { height: 6px; background: #262a33; border-radius: 3px; overflow: hidden; }
-.tdb .bar > span { display: block; height: 100%; background: #6fcf97; }
-.tdb .link { background: none; border: none; color: #8a909c; cursor: pointer; font: inherit; font-size: 12.5px; padding: 0; }
-.tdb .link:hover { color: #e8e8ea; }
-.tdb .back-btn { background: #232834; color: #f2f4f8; border: 1px solid #4a5263; border-radius: 8px; padding: 6px 12px; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
-.tdb .back-btn:hover { background: #2c3342; border-color: #6c9fff; }
-.tdb .pp-head { position: sticky; top: var(--tdb-top-h, 0px); z-index: 5; background: #16181e; padding: 10px 0; }
-.tdb .detail-head { position: sticky; top: calc(var(--tdb-top-h, 0px) + var(--pp-head-h, 0px)); z-index: 4; background: #161920; }
-.tdb .tdb-top { position: sticky; top: 0; z-index: 6; background: #16181e; margin: 0 -24px; padding: 10px 24px; }
-.tdb .danger { color: #ec6f6f; }
-.tdb .row { display: grid; gap: 0; background: #161920; border: 1px solid #262a33; border-radius: 10px; }
-.tdb .row:hover { border-color: #3d4350; }
+.tdb .card.drop { border-color: var(--accent, #6fcf97); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #6fcf97) 35%, transparent); }
+.tdb .bar { height: 6px; background: var(--border, #262a33); border-radius: 3px; overflow: hidden; }
+.tdb .bar > span { display: block; height: 100%; background: var(--accent, #6fcf97); }
+.tdb .link { background: none; border: none; color: var(--muted, #8a909c); cursor: pointer; font: inherit; font-size: 12.5px; padding: 0; }
+.tdb .link:hover { color: var(--text, #e8e8ea); }
+.tdb .back-btn { background: var(--bg-elevated, #232834); color: var(--text-strong, #f2f4f8); border: 1px solid var(--border-strong, #4a5263); border-radius: 8px; padding: 6px 12px; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.tdb .back-btn:hover { background: var(--bg-hover, #2c3342); border-color: var(--info, #6c9fff); }
+.tdb .pp-head { position: sticky; top: var(--tdb-top-h, 0px); z-index: 5; background: var(--bg, #16181e); padding: 10px 0; }
+.tdb .detail-head { position: sticky; top: calc(var(--tdb-top-h, 0px) + var(--pp-head-h, 0px)); z-index: 4; background: var(--card, #161920); }
+.tdb .tdb-top { position: sticky; top: 0; z-index: 6; background: var(--bg, #16181e); margin: 0 -24px; padding: 10px 24px; }
+.tdb .danger { color: var(--danger, #ec6f6f); }
+.tdb .row { display: grid; gap: 0; background: var(--card, #161920); border: 1px solid var(--border, #262a33); border-radius: 10px; }
+.tdb .row:hover { border-color: var(--border-strong, #3d4350); }
 .tdb .rowline { display: flex; align-items: center; gap: 12px; padding: 9px 14px; min-height: 42px; min-width: 0; }
 .tdb .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; font-weight: 500; }
 .tdb .pill { font-size: 11.5px; padding: 2px 9px; border-radius: 999px; white-space: nowrap; border: 1px solid; }
 .tdb .section { display: grid; gap: 8px; }
-.tdb .sessbtn { background: #6fcf97; color: #101217; border: none; border-radius: 8px; padding: 5px 12px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.tdb .sessbtn { background: var(--accent, #6fcf97); color: var(--accent-fg, #101217); border: none; border-radius: 8px; padding: 5px 12px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .tdb .sessbtn:hover { filter: brightness(1.08); }
-.tdb .fold { border-top: 1px solid #262a33; padding: 14px; display: grid; gap: 18px; }
+.tdb .fold { border-top: 1px solid var(--border, #262a33); padding: 14px; display: grid; gap: 18px; }
 .tdb .search { width: 100%; box-sizing: border-box; }
 .tdb .waiting { display: grid; gap: 8px; }
 .tdb .taskline { display: flex; gap: 12px; align-items: center; text-align: left; background: none; border: none; color: inherit; font: inherit; padding: 6px 4px; border-radius: 8px; cursor: pointer; min-width: 0; }
-.tdb .taskline:hover { background: #1a1d25; }
+.tdb .taskline:hover { background: var(--bg-hover, #1a1d25); }
 .tdb .tl-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tdb .pp-layout { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 20px; align-items: start; }
 @media (max-width: 900px) { .tdb .pp-layout { grid-template-columns: minmax(0, 1fr); } }
 .tdb .pp-side { display: grid; gap: 14px; min-width: 0; position: sticky; top: calc(var(--tdb-top-h, 0px) + var(--pp-head-h, 0px) + 12px); }
 .tdb .pp-main { min-width: 0; }
 .tdb .tlist { display: grid; gap: 8px; max-height: 60vh; overflow-y: auto; padding-right: 2px; }
-.tdb .tcard { text-align: left; display: grid; gap: 6px; padding: 10px 12px; background: #161920; border: 1px solid #262a33; border-radius: 10px; color: inherit; cursor: pointer; font: inherit; min-width: 0; }
-.tdb .tcard:hover { border-color: #3d4350; }
-.tdb .tcard.sel { border-color: var(--accent); background: #1a1d25; box-shadow: inset 3px 0 0 var(--accent); }
+.tdb .tcard { text-align: left; display: grid; gap: 6px; padding: 10px 12px; background: var(--card, #161920); border: 1px solid var(--border, #262a33); border-radius: 10px; color: inherit; cursor: pointer; font: inherit; min-width: 0; }
+.tdb .tcard:hover { border-color: var(--border-strong, #3d4350); }
+.tdb .tcard.sel { border-color: var(--proj, var(--info, #6c9fff)); background: var(--bg-hover, #1a1d25); box-shadow: inset 3px 0 0 var(--proj, var(--info, #6c9fff)); }
 .tdb .tc-top { display: flex; gap: 8px; align-items: center; min-width: 0; }
 .tdb .tc-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font-weight: 500; }
 .tdb .detail-head { padding: 16px 16px 0; font-size: 18px; font-weight: 600; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; overflow-wrap: anywhere; }
-.tdb .turn { display: grid; gap: 4px; padding: 8px 10px; background: #11141a; border: 1px solid #242833; border-radius: 8px; min-width: 0; }
-.tdb .tq { color: #c9ced8; white-space: pre-wrap; overflow-wrap: anywhere; }
-.tdb .ta { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 9em; overflow: hidden; color: #aab0bb; }
-.tdb .card.glow { background: linear-gradient(160deg, color-mix(in srgb, var(--c) 16%, #14171f) 0%, #14171f 75%); border-color: color-mix(in srgb, var(--c) 45%, #262a33); box-shadow: 0 0 28px -10px color-mix(in srgb, var(--c) 60%, transparent); }
+.tdb .turn { display: grid; gap: 4px; padding: 8px 10px; background: var(--bg, #11141a); border: 1px solid var(--border, #242833); border-radius: 8px; min-width: 0; }
+.tdb .tq { color: var(--text, #c9ced8); white-space: pre-wrap; overflow-wrap: anywhere; }
+.tdb .ta { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 9em; overflow: hidden; color: var(--muted-strong, #aab0bb); }
+.tdb .card.glow { background: linear-gradient(160deg, color-mix(in srgb, var(--c) 16%, var(--card, #14171f)) 0%, var(--card, #14171f) 75%); border-color: color-mix(in srgb, var(--c) 45%, var(--border, #262a33)); box-shadow: 0 0 28px -10px color-mix(in srgb, var(--c) 60%, transparent); }
 .tdb .card.glow:hover { border-color: var(--c); }
 .tdb .card.glow .bar > span { background: linear-gradient(90deg, var(--c), color-mix(in srgb, var(--c) 55%, #ffffff)); }
 `, kn = 14 * 24 * 3600;
@@ -4088,7 +4087,7 @@ function Te(r, t) {
   return r ? t && r === t ? "~" : t && r.startsWith(t + "/") ? "~" + r.slice(t.length) : r : "";
 }
 function ue(r) {
-  const t = r.on ? { background: r.color ?? "#e8e8ea" } : void 0;
+  const t = r.on ? { background: r.color ?? "var(--text, #e8e8ea)" } : void 0;
   return /* @__PURE__ */ n("button", { type: "button", className: `chip${r.on ? " on" : ""}`, style: t, disabled: r.disabled, onClick: r.onClick, children: [
     r.label,
     r.count !== void 0 ? ` ${r.count}` : ""
@@ -4125,7 +4124,7 @@ function Nn({ todos: r }) {
     t(Ie[o]).toLowerCase()
   ] }, o)) });
 }
-const Cn = { pass: "#6fcf97", fail: "#ec6f6f", unknown: "#e0b84f" }, Sn = { pass: "✓", fail: "✗", unknown: "?" };
+const Cn = { pass: "var(--accent, #6fcf97)", fail: "var(--danger, #ec6f6f)", unknown: "var(--warn, #e0b84f)" }, Sn = { pass: "✓", fail: "✗", unknown: "?" };
 function Tn(r) {
   const t = me(), a = r.verdict;
   return a.mode === "forced" ? /* @__PURE__ */ e("span", { className: "muted", children: t("Closed without the check: {reason}", { reason: a.reason }) }) : a.mode === "manual" ? /* @__PURE__ */ e("span", { className: "muted", children: t("Closed by hand") }) : /* @__PURE__ */ n("div", { style: { display: "grid", gap: 4, fontSize: 13 }, children: [
@@ -4148,13 +4147,13 @@ function Tn(r) {
   ] });
 }
 const ft = {
-  no_branch: "#8b919c",
-  dirty: "#ec6f6f",
-  unpushed: "#e0b84f",
-  pushed_no_mr: "#e0b84f",
-  mr_open: "#6c9fff",
-  in_develop: "#6fcf97",
-  in_main: "#4fd1c5"
+  no_branch: "var(--muted, #8b919c)",
+  dirty: "var(--danger, #ec6f6f)",
+  unpushed: "var(--warn, #e0b84f)",
+  pushed_no_mr: "var(--warn, #e0b84f)",
+  mr_open: "var(--info, #6c9fff)",
+  in_develop: "var(--accent, #6fcf97)",
+  in_main: "var(--accent, #4fd1c5)"
 }, Pn = {
   no_branch: "No branch",
   dirty: "Not committed",
@@ -4176,13 +4175,13 @@ const ft = {
   unpushed: "Commits not on origin",
   jira_done_not_delivered: "Jira says Done, but the code is not in develop",
   not_a_repo: "The project folder is not a git repository"
-}, Rn = ["готово", "done", "closed", "resolved", "выполнено", "закрито", "закрыто"];
-function jn(r) {
-  return !!r.jira_status && Rn.includes(r.jira_status.trim().toLowerCase());
+}, jn = ["готово", "done", "closed", "resolved", "выполнено", "закрито", "закрыто"];
+function Rn(r) {
+  return !!r.jira_status && jn.includes(r.jira_status.trim().toLowerCase());
 }
 function lt(r) {
   const t = r.delivery;
-  return !t || r.status === "cancelled" || t.warnings.includes("not_a_repo") || t.stage === "in_develop" || t.stage === "in_main" || t.stage === "no_branch" && !t.key ? !1 : r.status === "done" || jn(t);
+  return !t || r.status === "cancelled" || t.warnings.includes("not_a_repo") || t.stage === "in_develop" || t.stage === "in_main" || t.stage === "no_branch" && !t.key ? !1 : r.status === "done" || Rn(t);
 }
 function wt(r) {
   const t = me(), [a, o] = c(!1), { todo: f, api: d, interactive: h } = r, y = f.delivery;
@@ -4211,7 +4210,7 @@ function $n(r) {
   if (F(() => {
     let b = !0, k;
     const _ = () => {
-      o.get(`${R}/todos/${a}/delivery`).then((A) => {
+      o.get(`${j}/todos/${a}/delivery`).then((A) => {
         b && (d(A), y(""), A.refreshing && (k = setTimeout(_, 3e3)));
       }).catch((A) => {
         b && y(we(A));
@@ -4297,7 +4296,7 @@ function Hn() {
     }
   }, ie = Se(async () => {
     try {
-      const u = await o.get(`${R}/todos`);
+      const u = await o.get(`${j}/todos`);
       y(u.todos), w(u.projects), k(u.home), A(u.delivery), ne(null), x(!0), E(u.gateway ?? "ok"), u.language && t(u.language);
     } catch (u) {
       ne(we(u));
@@ -4353,7 +4352,7 @@ function Hn() {
         /* @__PURE__ */ e("span", { className: "muted", children: a("Language") }),
         /* @__PURE__ */ e("select", { value: r, onChange: (u) => {
           const S = u.target.value;
-          t(S), v(() => o.put(`${R}/settings`, { language: S }));
+          t(S), v(() => o.put(`${j}/settings`, { language: S }));
         }, children: pt.map((u) => /* @__PURE__ */ e("option", { value: u.code, children: u.label }, u.code)) }),
         /* @__PURE__ */ e(
           "button",
@@ -4445,7 +4444,7 @@ function Hn() {
 function On(r) {
   const { api: t, onClose: a, filePath: o, onFilePath: f } = r, d = me(), [h, y] = c(null), [m, w] = c(null), [b, k] = c(""), [_, A] = c(""), P = Se(async () => {
     try {
-      y(await t.get(`${R}/summaries`)), k("");
+      y(await t.get(`${j}/summaries`)), k("");
     } catch (i) {
       k(we(i));
     }
@@ -4457,7 +4456,7 @@ function On(r) {
   }, [P]), F(() => {
     if (w(null), A(""), o === null) return;
     let i = !0;
-    return t.get(`${R}/file?path=${encodeURIComponent(o)}`).then((g) => {
+    return t.get(`${j}/file?path=${encodeURIComponent(o)}`).then((g) => {
       i && w(g);
     }).catch((g) => {
       i && A(we(g));
@@ -4478,10 +4477,10 @@ function On(r) {
     gap: 10,
     minHeight: 0,
     boxSizing: "border-box",
-    border: "1px solid #2a2e37",
+    border: "1px solid var(--border, #2a2e37)",
     borderRadius: 10,
     padding: 12,
-    background: "#1b1e25"
+    background: "var(--card, #1b1e25)"
   }, children: [
     /* @__PURE__ */ n("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }, children: [
       /* @__PURE__ */ e("span", { style: { fontWeight: 600 }, children: d("Summary files") }),
@@ -4514,7 +4513,7 @@ function On(r) {
       textAlign: "left",
       padding: "6px 8px",
       borderRadius: 6,
-      color: "#e8e8ea",
+      color: "var(--text, #e8e8ea)",
       overflowWrap: "anywhere"
     }, children: [
       /* @__PURE__ */ e("div", { children: i.name }),
@@ -4526,7 +4525,7 @@ function On(r) {
 function qt(r) {
   const t = me(), { api: a, onPick: o, initial: f } = r, [d, h] = c(null), [y, m] = c(""), w = Se(async (k) => {
     try {
-      const _ = await a.get(`${R}/dirs${k ? `?path=${encodeURIComponent(k)}` : ""}`);
+      const _ = await a.get(`${j}/dirs${k ? `?path=${encodeURIComponent(k)}` : ""}`);
       h(_), m("");
     } catch (_) {
       m(we(_));
@@ -4562,17 +4561,17 @@ function qt(r) {
 function zn(r) {
   const t = me(), { todos: a, projects: o, home: f, busy: d, run: h, api: y, delivery: m, onOpen: w, onOpenTask: b } = r, [k, _] = c(null), [A, P] = c(null), [D, i] = c(!1), [g, s] = c(""), x = (v, $) => {
     const u = o.map((T) => T.path), S = u.indexOf(v), J = u.indexOf($);
-    S < 0 || J < 0 || S === J || (u.splice(S, 1), u.splice(J, 0, v), h(() => y.put(`${R}/projects/order`, { paths: u })));
+    S < 0 || J < 0 || S === J || (u.splice(S, 1), u.splice(J, 0, v), h(() => y.put(`${j}/projects/order`, { paths: u })));
   }, [N, z] = c("none"), [B, E] = c(""), [I, M] = c(""), [U, Q] = c(!1), [ne, X] = c(st[0]), [G, oe] = c(it[0]), [ae, K] = c(""), [se, Z] = c(""), [ce, ee] = c(""), [W, H] = c(de), ie = ye(() => [
     { key: de, name: t("Standalone tasks"), path: "", color: "", icon: "", todos: a.filter((v) => v.project === de) },
     ...o.map((v) => ({ key: v.path, name: v.name, path: v.path, color: v.color, icon: v.icon, todos: a.filter(($) => $.project === v.path) }))
   ], [a, o, t]), C = (v) => {
     v.preventDefault(), !(!I || d) && h(async () => {
-      await y.post(`${R}/projects`, { name: B, path: I, color: ne, icon: G }), E(""), M(""), z("none");
+      await y.post(`${j}/projects`, { name: B, path: I, color: ne, icon: G }), E(""), M(""), z("none");
     }, t("Project created"));
   }, L = (v) => {
     v.preventDefault(), !(!ae.trim() || d) && h(async () => {
-      await y.post(`${R}/todos`, { title: ae, description: se, project: W, jira_key: ce }), K(""), Z(""), ee(""), z("none");
+      await y.post(`${j}/todos`, { title: ae, description: se, project: W, jira_key: ce }), K(""), Z(""), ee(""), z("none");
     }, t("Task created"));
   }, V = ie.filter((v) => {
     const $ = g.trim().toLowerCase();
@@ -4605,7 +4604,7 @@ function zn(r) {
           type: "button",
           className: "taskline",
           onClick: () => {
-            h(() => y.post(`${R}/todos/${q.id}/seen`, {})), b(q.project, q.id);
+            h(() => y.post(`${j}/todos/${q.id}/seen`, {})), b(q.project, q.id);
           },
           children: [
             /* @__PURE__ */ e(ut, { todo: q }),
@@ -4629,7 +4628,7 @@ function zn(r) {
                 type: "button",
                 className: "link",
                 style: { marginLeft: "auto" },
-                onClick: () => void h(() => y.post(`${R}/todos/seen-all`, {})),
+                onClick: () => void h(() => y.post(`${j}/todos/seen-all`, {})),
                 children: t("Mark all seen")
               }
             )
@@ -4680,7 +4679,7 @@ function zn(r) {
               type: "button",
               onClick: () => X(v),
               "aria-label": v,
-              style: { width: 22, height: 22, borderRadius: 11, background: v, border: ne === v ? "2px solid #fff" : "2px solid transparent", cursor: "pointer" }
+              style: { width: 22, height: 22, borderRadius: 11, background: v, border: ne === v ? "2px solid var(--text-strong, #fff)" : "2px solid transparent", cursor: "pointer" }
             },
             v
           )),
@@ -4690,7 +4689,7 @@ function zn(r) {
             {
               type: "button",
               onClick: () => oe(v),
-              style: { fontSize: 18, background: G === v ? "#262a33" : "transparent", border: "1px solid " + (G === v ? "#3d4350" : "transparent"), borderRadius: 8, cursor: "pointer", padding: "2px 5px" },
+              style: { fontSize: 18, background: G === v ? "var(--border, #262a33)" : "transparent", border: "1px solid " + (G === v ? "var(--border-strong, #3d4350)" : "transparent"), borderRadius: 8, cursor: "pointer", padding: "2px 5px" },
               children: v
             },
             v
@@ -4743,7 +4742,7 @@ function zn(r) {
           type: "button",
           className: "link",
           disabled: d || m.running,
-          onClick: () => void h(() => y.post(`${R}/delivery/refresh`, {})),
+          onClick: () => void h(() => y.post(`${j}/delivery/refresh`, {})),
           children: m.running ? t("Refreshing…") : t("Refresh")
         }
       )
@@ -4759,7 +4758,7 @@ function zn(r) {
           tabIndex: 0,
           draggable: $,
           className: `card glow${v.key === de ? " dashed" : ""}${k === v.key ? " dragging" : ""}${A === v.key && k && k !== v.key ? " drop" : ""}`,
-          style: { "--c": v.color || "#6f7581" },
+          style: { "--c": v.color || "var(--muted, #6f7581)" },
           onDragStart: $ ? (S) => {
             _(v.key), S.dataTransfer.effectAllowed = "move", S.dataTransfer.setData("text/plain", v.key);
           } : void 0,
@@ -4824,7 +4823,7 @@ function An(r) {
     };
     return window.addEventListener("keydown", x), () => window.removeEventListener("keydown", x);
   }, [h, i]), F(() => {
-    a.get(`${R}/settings`).then((x) => {
+    a.get(`${j}/settings`).then((x) => {
       w(x), D(x.summary_dir_is_default ? "" : x.summary_dir);
     }).catch((x) => k(we(x)));
   }, []), /* @__PURE__ */ n("div", { onClick: h, style: { position: "fixed", inset: 0, background: "rgba(0,0,0,0.55)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1e3, padding: 16 }, children: [
@@ -4834,12 +4833,12 @@ function An(r) {
         onClick: (x) => x.stopPropagation(),
         onSubmit: (x) => {
           x.preventDefault(), o(async () => {
-            const N = await a.put(`${R}/settings`, { language: _, summary_dir: P.trim() });
+            const N = await a.put(`${j}/settings`, { language: _, summary_dir: P.trim() });
             w(N), D(N.summary_dir_is_default ? "" : N.summary_dir), y(_);
           }, t("Settings saved"));
         },
         className: "panel",
-        style: { display: "grid", gap: 14, width: "100%", maxWidth: 560, maxHeight: "85vh", overflowY: "auto", background: "#161920" },
+        style: { display: "grid", gap: 14, width: "100%", maxWidth: 560, maxHeight: "85vh", overflowY: "auto", background: "var(--card, #161920)" },
         children: [
           /* @__PURE__ */ n("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" }, children: [
             /* @__PURE__ */ e("span", { style: { fontSize: 16, fontWeight: 600 }, children: t("Application settings") }),
@@ -4873,7 +4872,7 @@ function An(r) {
           /* @__PURE__ */ n("div", { children: [
             /* @__PURE__ */ e("div", { className: "label", children: t("Prompts") }),
             /* @__PURE__ */ e("div", { className: "muted", style: { marginBottom: 4 }, children: t("Text sent to agent sessions. Each prompt opens in its own editor.") }),
-            En.map((x) => /* @__PURE__ */ n("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, padding: "6px 0", borderTop: "1px solid #262a33" }, children: [
+            En.map((x) => /* @__PURE__ */ n("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, padding: "6px 0", borderTop: "1px solid var(--border, #262a33)" }, children: [
               /* @__PURE__ */ e("span", { children: t(Ut[x]) }),
               /* @__PURE__ */ e(O, { type: "button", onClick: () => g(x), children: t("Edit") })
             ] }, x))
@@ -4905,13 +4904,13 @@ function Wn(r) {
     };
     return window.addEventListener("keydown", g), () => window.removeEventListener("keydown", g);
   }, [d]), F(() => {
-    w(null), A(null), a.get(`${R}/prompts/${f}/${h}`).then((g) => {
+    w(null), A(null), a.get(`${j}/prompts/${f}/${h}`).then((g) => {
       w(g), k(g.text);
     }).catch((g) => A(we(g)));
   }, [f, h]);
   const P = (g, s) => {
     o(async () => {
-      const x = await a.put(`${R}/prompts/${f}/${h}`, g);
+      const x = await a.put(`${j}/prompts/${f}/${h}`, g);
       w(x), k(x.text);
     }, s);
   }, D = () => {
@@ -4932,7 +4931,7 @@ function Wn(r) {
             g.preventDefault(), i && P({ text: b }, t("Prompt saved"));
           },
           className: "panel",
-          style: { display: "grid", gap: 12, width: "100%", maxWidth: 760, maxHeight: "90vh", overflowY: "auto", background: "#161920" },
+          style: { display: "grid", gap: 12, width: "100%", maxWidth: 760, maxHeight: "90vh", overflowY: "auto", background: "var(--card, #161920)" },
           children: [
             /* @__PURE__ */ n("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }, children: [
               /* @__PURE__ */ e("span", { style: { fontSize: 16, fontWeight: 600 }, children: t(Ut[f]) }),
@@ -5001,16 +5000,16 @@ function In(r) {
     if (C.preventDefault(), !b.trim()) return;
     const L = { name: b.trim(), color: _, icon: P, playbook: ce() }, V = i !== f.path;
     V && (L.path = i), o(async () => {
-      const v = await a.patch(`${R}/projects?path=${encodeURIComponent(f.path)}`, L), $ = (v == null ? void 0 : v.warnings) ?? [];
+      const v = await a.patch(`${j}/projects?path=${encodeURIComponent(f.path)}`, L), $ = (v == null ? void 0 : v.warnings) ?? [];
       V && m(i), $.length ? ae($) : y();
     }, t("Settings saved"));
   }, H = () => {
     o(async () => {
-      G(await a.post(`${R}/projects/playbook/check`, { standards: K }));
+      G(await a.post(`${j}/projects/playbook/check`, { standards: K }));
     });
   }, ie = () => {
     h > 0 || !window.confirm(t("Delete project “{name}”?", { name: f.name })) || o(async () => {
-      await a.del(`${R}/projects?path=${encodeURIComponent(f.path)}`), y(), w();
+      await a.del(`${j}/projects?path=${encodeURIComponent(f.path)}`), y(), w();
     }, t("Project deleted"));
   };
   return /* @__PURE__ */ e("div", { onClick: y, style: { position: "fixed", inset: 0, background: "rgba(0,0,0,0.55)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1e3, padding: 16 }, children: /* @__PURE__ */ n(
@@ -5019,7 +5018,7 @@ function In(r) {
       onClick: (C) => C.stopPropagation(),
       onSubmit: W,
       className: "panel",
-      style: { display: "grid", gap: 14, width: "100%", maxWidth: 560, maxHeight: "85vh", overflowY: "auto", background: "#161920" },
+      style: { display: "grid", gap: 14, width: "100%", maxWidth: 560, maxHeight: "85vh", overflowY: "auto", background: "var(--card, #161920)" },
       children: [
         /* @__PURE__ */ n("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" }, children: [
           /* @__PURE__ */ e("span", { style: { fontSize: 16, fontWeight: 600 }, children: t("Project settings") }),
@@ -5038,7 +5037,7 @@ function In(r) {
                 type: "button",
                 onClick: () => A(C),
                 "aria-label": C,
-                style: { width: 22, height: 22, borderRadius: 11, background: C, border: _ === C ? "2px solid #fff" : "2px solid transparent", cursor: "pointer" }
+                style: { width: 22, height: 22, borderRadius: 11, background: C, border: _ === C ? "2px solid var(--text-strong, #fff)" : "2px solid transparent", cursor: "pointer" }
               },
               C
             )),
@@ -5048,7 +5047,7 @@ function In(r) {
               {
                 type: "button",
                 onClick: () => D(C),
-                style: { fontSize: 18, background: P === C ? "#262a33" : "transparent", border: "1px solid " + (P === C ? "#3d4350" : "transparent"), borderRadius: 8, cursor: "pointer", padding: "2px 5px" },
+                style: { fontSize: 18, background: P === C ? "var(--border, #262a33)" : "transparent", border: "1px solid " + (P === C ? "var(--border-strong, #3d4350)" : "transparent"), borderRadius: 8, cursor: "pointer", padding: "2px 5px" },
                 children: C
               },
               C
@@ -5057,7 +5056,7 @@ function In(r) {
         ] }),
         /* @__PURE__ */ n("div", { children: [
           /* @__PURE__ */ e("div", { className: "label", children: t("Project folder") }),
-          /* @__PURE__ */ n("div", { className: "muted", style: { wordBreak: "break-all", color: i !== f.path ? "#e0b84f" : void 0 }, children: [
+          /* @__PURE__ */ n("div", { className: "muted", style: { wordBreak: "break-all", color: i !== f.path ? "var(--warn, #e0b84f)" : void 0 }, children: [
             Te(i, d),
             i !== f.path && "  " + t("(will be changed)")
           ] }),
@@ -5069,7 +5068,7 @@ function In(r) {
           ] }) : /* @__PURE__ */ e("div", { style: { marginTop: 6 }, children: /* @__PURE__ */ e(O, { onClick: () => x(!0), children: t("Change folder") }) }),
           i !== f.path && /* @__PURE__ */ e("div", { className: "muted", style: { marginTop: 6 }, children: t("Project tasks will move to the new folder. Sessions already running stay in the old one.") })
         ] }),
-        /* @__PURE__ */ n("div", { style: { display: "grid", gap: 10, borderTop: "1px solid #262a33", paddingTop: 12 }, children: [
+        /* @__PURE__ */ n("div", { style: { display: "grid", gap: 10, borderTop: "1px solid var(--border, #262a33)", paddingTop: 12 }, children: [
           /* @__PURE__ */ e("div", { style: { fontSize: 14, fontWeight: 600 }, children: t("Playbook") }),
           /* @__PURE__ */ e("div", { className: "muted", children: t("Standards and the response format go into the first message of each new session. Running sessions are not changed.") }),
           /* @__PURE__ */ n("div", { children: [
@@ -5081,7 +5080,7 @@ function In(r) {
               /* @__PURE__ */ e(O, { onClick: H, children: t("Check paths") }),
               X && /* @__PURE__ */ e("span", { className: "muted", children: X.vault_ok ? t("Vault: {path}", { path: X.vault }) : t("The vault folder does not exist: {path}", { path: X.vault }) })
             ] }),
-            X == null ? void 0 : X.paths.map((C) => /* @__PURE__ */ n("div", { className: "muted", style: { color: C.exists ? void 0 : "#e0b84f" }, children: [
+            X == null ? void 0 : X.paths.map((C) => /* @__PURE__ */ n("div", { className: "muted", style: { color: C.exists ? void 0 : "var(--warn, #e0b84f)" }, children: [
               C.path,
               " - ",
               C.exists ? t("Found") : t("Not found")
@@ -5091,7 +5090,7 @@ function In(r) {
             /* @__PURE__ */ e("div", { className: "label", children: t("Response format") }),
             /* @__PURE__ */ e("textarea", { rows: 6, maxLength: Ze, value: E, onChange: (C) => I(C.target.value) }),
             /* @__PURE__ */ e("div", { className: "muted", children: t("{count} of {max} characters", { count: E.length, max: Ze }) }),
-            Z && /* @__PURE__ */ e("div", { style: { color: "#e0b84f" }, children: t("The format and the standards are longer than the first message allows: the format goes to a file, and the message refers to it.") })
+            Z && /* @__PURE__ */ e("div", { style: { color: "var(--warn, #e0b84f)" }, children: t("The format and the standards are longer than the first message allows: the format goes to a file, and the message refers to it.") })
           ] }),
           /* @__PURE__ */ n("div", { children: [
             /* @__PURE__ */ e("div", { className: "label", children: t("Default trust for the tasks") }),
@@ -5107,7 +5106,7 @@ function In(r) {
             /* @__PURE__ */ e("textarea", { rows: 2, value: Q, onChange: (C) => ne(C.target.value) }),
             /* @__PURE__ */ e("div", { className: "muted", children: t("Allow them in KiroCrew at the first launch.") })
           ] }),
-          oe.length > 0 && /* @__PURE__ */ n("div", { style: { display: "grid", gap: 4, color: "#e0b84f" }, children: [
+          oe.length > 0 && /* @__PURE__ */ n("div", { style: { display: "grid", gap: 4, color: "var(--warn, #e0b84f)" }, children: [
             /* @__PURE__ */ e("div", { children: t("Saved. Check the warnings below.") }),
             oe.map((C, L) => /* @__PURE__ */ e("div", { children: ee(C) }, L))
           ] })
@@ -5129,7 +5128,7 @@ function Ln(r) {
   Ft(se, "--pp-head-h"), F(() => {
     if (a === de) return;
     let T = !0;
-    const pe = () => m.get(`${R}/projects/usage?path=${encodeURIComponent(a)}`).then((be) => {
+    const pe = () => m.get(`${j}/projects/usage?path=${encodeURIComponent(a)}`).then((be) => {
       T && ce(be);
     }).catch(() => {
     });
@@ -5141,7 +5140,7 @@ function Ln(r) {
   }, [m, a]);
   const [Z, ce] = c(null), [ee, W] = c(""), [H, ie] = c(!1), C = Date.now() / 1e3, L = o.filter((T) => yt(T, C)).length, V = H ? o : o.filter((T) => !yt(T, C)), v = N === "all" ? V : N === De ? V.filter(lt) : V.filter((T) => T.status === N), u = (N !== "running" || B === "all" ? v : B === "working" ? v.filter((T) => T.live === "working") : v.filter((T) => !!T.live && T.live !== "working")).filter((T) => !ee.trim() || T.title.toLowerCase().includes(ee.trim().toLowerCase())).sort((T, pe) => xt(pe) - xt(T)), S = u.find((T) => T.id === ae) ?? u[0] ?? null, J = (T) => {
     T.preventDefault(), !(!U.trim() || h) && y(async () => {
-      await m.post(`${R}/todos`, { title: U, description: ne, jira_key: G, project: a }), Q(""), X(""), oe(""), M(!1);
+      await m.post(`${j}/todos`, { title: U, description: ne, jira_key: G, project: a }), Q(""), X(""), oe(""), M(!1);
     }, t("Task created"));
   };
   return /* @__PURE__ */ n(re, { children: [
@@ -5177,7 +5176,7 @@ function Ln(r) {
         /* @__PURE__ */ e(Kt, { todos: o }),
         /* @__PURE__ */ e("input", { className: "search", value: ee, onChange: (T) => W(T.target.value), placeholder: t("Search tasks…") }),
         /* @__PURE__ */ n("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }, children: [
-          /* @__PURE__ */ e(ue, { label: t("All"), count: V.length, on: N === "all", color: "#e8e8ea", onClick: () => {
+          /* @__PURE__ */ e(ue, { label: t("All"), count: V.length, on: N === "all", color: "var(--text, #e8e8ea)", onClick: () => {
             z("all"), E("all");
           } }),
           ht.map((T) => /* @__PURE__ */ e(
@@ -5218,7 +5217,7 @@ function Ln(r) {
         ] }),
         N === "running" && /* @__PURE__ */ n("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }, children: [
           /* @__PURE__ */ e("span", { className: "muted", children: t("Session state:") }),
-          /* @__PURE__ */ e(ue, { label: t("All"), count: v.length, on: B === "all", color: "#e8e8ea", onClick: () => E("all") }),
+          /* @__PURE__ */ e(ue, { label: t("All"), count: v.length, on: B === "all", color: "var(--text, #e8e8ea)", onClick: () => E("all") }),
           /* @__PURE__ */ e(
             ue,
             {
@@ -5264,7 +5263,7 @@ function Ln(r) {
             {
               type: "button",
               className: `tcard${(S == null ? void 0 : S.id) === T.id ? " sel" : ""}`,
-              style: { "--accent": x || "#6c9fff" },
+              style: { "--proj": x || "var(--info, #6c9fff)" },
               onClick: () => K(T.id),
               children: [
                 /* @__PURE__ */ n("span", { className: "tc-top", children: [
@@ -5284,7 +5283,7 @@ function Ln(r) {
   ] });
 }
 function Fn(r) {
-  var p, j;
+  var p, R;
   const t = me(), { todo: a, open: o, onToggle: f, projects: d, busy: h, run: y, api: m, navigate: w, detail: b, siblings: k } = r, [_, A] = c(""), [P, D] = c(null), i = a.worktree_path ?? "";
   F(() => {
     if (!b || !i) {
@@ -5292,7 +5291,7 @@ function Fn(r) {
       return;
     }
     let l = !0;
-    return m.get(`${R}/todos/${a.id}/worktree`).then((Y) => {
+    return m.get(`${j}/todos/${a.id}/worktree`).then((Y) => {
       l && D(Y);
     }).catch(() => {
     }), () => {
@@ -5308,10 +5307,10 @@ function Fn(r) {
 `));
   }, [a.draft_acceptance]), F(() => {
     const l = (a.status === "done" || a.status === "blocked") && (!a.seen_at || (a.updated_at ?? 0) > a.seen_at);
-    b && l && m.post(`${R}/todos/${a.id}/seen`, {}).catch(() => {
+    b && l && m.post(`${j}/todos/${a.id}/seen`, {}).catch(() => {
     });
   }, [b, a.id, a.status, a.updated_at, a.seen_at, m]);
-  const ge = (l, Y = {}) => y(() => m.post(`${R}/todos/${a.id}/status`, { version: a.version, status: l, ...Y }), t("Status updated")), be = (l) => {
+  const ge = (l, Y = {}) => y(() => m.post(`${j}/todos/${a.id}/status`, { version: a.version, status: l, ...Y }), t("Status updated")), be = (l) => {
     if (l === "blocked") {
       x(!0);
       return;
@@ -5320,37 +5319,37 @@ function Fn(r) {
   }, q = (l) => {
     l.preventDefault(), N.trim() && (x(!1), ge("blocked", { reason: N }));
   }, ve = (l) => {
-    T(!1), l !== a.project && y(() => m.patch(`${R}/todos/${a.id}`, { version: a.version, project: l }), t("Task moved"));
+    T(!1), l !== a.project && y(() => m.patch(`${j}/todos/${a.id}`, { version: a.version, project: l }), t("Task moved"));
   }, Oe = (l) => {
     l.preventDefault(), !(!I.trim() || h) && y(async () => {
-      await m.patch(`${R}/todos/${a.id}`, { version: a.version, title: I, description: U, jira_key: ne }), E(!1);
+      await m.patch(`${j}/todos/${a.id}`, { version: a.version, title: I, description: U, jira_key: ne }), E(!1);
     }, t("Saved"));
   }, Je = (l) => {
     l.preventDefault(), !(!v.trim() || h) && y(async () => {
-      await m.post(`${R}/todos/${a.id}/notes`, { text: v }), $("");
+      await m.post(`${j}/todos/${a.id}/notes`, { text: v }), $("");
     }, t("Note added"));
   }, Ge = (l) => {
     l.preventDefault(), !(!_.trim() || h) && y(async () => {
-      await m.post(`${R}/todos/${a.id}/reply`, { version: a.version, text: _ }), A("");
+      await m.post(`${j}/todos/${a.id}/reply`, { version: a.version, text: _ }), A("");
     }, t("Reply sent"));
   }, Ve = () => {
     const l = G.trim();
     if (!l || h) return;
     const Y = se.split(`
 `).map((ke) => ke.trim()).filter(Boolean);
-    y(() => m.post(`${R}/todos/${a.id}/approve`, { description: l, acceptance: Y }), t("Description approved")), K(!1);
+    y(() => m.post(`${j}/todos/${a.id}/approve`, { description: l, acceptance: Y }), t("Description approved")), K(!1);
   }, ze = (l) => {
     l.preventDefault();
     const Y = W.split(`
 `).map((ke) => ke.trim()).filter(Boolean);
-    y(() => m.patch(`${R}/todos/${a.id}`, { version: a.version, acceptance: Y }), t("Saved")), ee(!1);
+    y(() => m.patch(`${j}/todos/${a.id}`, { version: a.version, acceptance: Y }), t("Saved")), ee(!1);
   }, Ye = (l) => {
-    l.preventDefault(), L.trim() && (C(!1), y(() => m.post(`${R}/todos/${a.id}/force-done`, { version: a.version, reason: L }), t("Closed without the check")), V(""));
+    l.preventDefault(), L.trim() && (C(!1), y(() => m.post(`${j}/todos/${a.id}/force-done`, { version: a.version, reason: L }), t("Closed without the check")), V(""));
   }, Fe = !!a.description && a.status !== "running", [he, Be] = c(null);
   F(() => {
     if (!o || !a.launched_session_id) return;
     let l = !0;
-    return m.get(`${R}/todos/${a.id}/usage`).then((Y) => {
+    return m.get(`${j}/todos/${a.id}/usage`).then((Y) => {
       l && Be(Y);
     }).catch(() => {
       l && Be({ available: !1 });
@@ -5362,7 +5361,7 @@ function Fn(r) {
   F(() => {
     if (b || !o || !a.launched_session_id) return;
     let l = !0;
-    const Y = () => m.get(`${R}/todos/${a.id}/session`).then((Ht) => {
+    const Y = () => m.get(`${j}/todos/${a.id}/session`).then((Ht) => {
       l && Ae(Ht.turns ?? []);
     }).catch(() => {
       l && Ae([]);
@@ -5390,7 +5389,7 @@ function Fn(r) {
         }
       ),
       a.jira_key && /* @__PURE__ */ e("span", { className: "muted", children: a.jira_key }),
-      /* @__PURE__ */ n("span", { className: "pill", style: { color: (le == null ? void 0 : le.color) || "#aab0bb", borderColor: (le == null ? void 0 : le.color) || "#3a3f4b", maxWidth: 180, overflow: "hidden", textOverflow: "ellipsis" }, children: [
+      /* @__PURE__ */ n("span", { className: "pill", style: { color: (le == null ? void 0 : le.color) || "var(--muted-strong, #aab0bb)", borderColor: (le == null ? void 0 : le.color) || "var(--border-strong, #3a3f4b)", maxWidth: 180, overflow: "hidden", textOverflow: "ellipsis" }, children: [
         le != null && le.icon ? `${le.icon} ` : "",
         Qe
       ] }),
@@ -5435,7 +5434,7 @@ function Fn(r) {
             type: "button",
             className: "sessbtn",
             title: t("Stops the turn that runs in the session. The task keeps its status."),
-            onClick: () => void y(() => m.post(`${R}/todos/${a.id}/stop`, {}), t("Turn stopped")),
+            onClick: () => void y(() => m.post(`${j}/todos/${a.id}/stop`, {}), t("Turn stopped")),
             children: t("Stop turn")
           }
         ),
@@ -5544,16 +5543,16 @@ function Fn(r) {
         ] }),
         a.verdict && /* @__PURE__ */ e(Tn, { verdict: a.verdict }),
         a.status === "blocked" && ((p = a.verdict) == null ? void 0 : p.mode) === "verifier" && // The reviewer checks what it can; what it could not check waits here for the person, one click.
-        /* @__PURE__ */ n("div", { style: { display: "grid", gap: 8, padding: 10, border: "1px solid #e0b84f", borderRadius: 8 }, children: [
+        /* @__PURE__ */ n("div", { style: { display: "grid", gap: 8, padding: 10, border: "1px solid var(--warn, #e0b84f)", borderRadius: 8 }, children: [
           /* @__PURE__ */ e("div", { className: "label", children: t("Your check") }),
           a.verdict.items.some((l) => l.verdict === "fail") ? /* @__PURE__ */ n(re, { children: [
             /* @__PURE__ */ e("span", { className: "danger", children: t("A criterion is not done: fix it, then check again.") }),
-            /* @__PURE__ */ e("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" }, children: /* @__PURE__ */ e(O, { primary: !0, onClick: () => void y(() => m.post(`${R}/todos/${a.id}/recheck`, { version: a.version }), t("Check started")), disabled: h, children: t("Check again") }) })
+            /* @__PURE__ */ e("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" }, children: /* @__PURE__ */ e(O, { primary: !0, onClick: () => void y(() => m.post(`${j}/todos/${a.id}/recheck`, { version: a.version }), t("Check started")), disabled: h, children: t("Check again") }) })
           ] }) : /* @__PURE__ */ n(re, { children: [
             /* @__PURE__ */ e("span", { className: "muted", children: t("The reviewer could not check these. Check them yourself, then confirm or check again.") }),
             /* @__PURE__ */ n("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" }, children: [
-              /* @__PURE__ */ e(O, { primary: !0, onClick: () => void y(() => m.post(`${R}/todos/${a.id}/confirm`, { version: a.version }), t("Closed after your confirmation")), disabled: h, children: t("Confirm: the criteria are done") }),
-              /* @__PURE__ */ e(O, { onClick: () => void y(() => m.post(`${R}/todos/${a.id}/recheck`, { version: a.version }), t("Check started")), disabled: h, children: t("Check again") })
+              /* @__PURE__ */ e(O, { primary: !0, onClick: () => void y(() => m.post(`${j}/todos/${a.id}/confirm`, { version: a.version }), t("Closed after your confirmation")), disabled: h, children: t("Confirm: the criteria are done") }),
+              /* @__PURE__ */ e(O, { onClick: () => void y(() => m.post(`${j}/todos/${a.id}/recheck`, { version: a.version }), t("Check started")), disabled: h, children: t("Check again") })
             ] })
           ] })
         ] })
@@ -5564,7 +5563,7 @@ function Fn(r) {
         /* @__PURE__ */ e("div", { className: "label", children: t("Acceptance criteria (one per line)") }),
         /* @__PURE__ */ e("textarea", { rows: 3, value: se, onChange: (l) => Z(l.target.value), placeholder: t("One criterion per line") }),
         /* @__PURE__ */ n("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" }, children: [
-          /* @__PURE__ */ e(O, { onClick: () => void y(() => m.post(`${R}/todos/${a.id}/generate`, {}), t("Draft ready")), disabled: h, children: t("Generate") }),
+          /* @__PURE__ */ e(O, { onClick: () => void y(() => m.post(`${j}/todos/${a.id}/generate`, {}), t("Draft ready")), disabled: h, children: t("Generate") }),
           /* @__PURE__ */ e(O, { primary: !0, onClick: Ve, disabled: h || !G.trim(), children: t("Approve description") }),
           ae && /* @__PURE__ */ e(O, { onClick: () => K(!1), children: t("Cancel") })
         ] })
@@ -5599,7 +5598,7 @@ function Fn(r) {
           /* @__PURE__ */ e("input", { style: { flex: 1 }, placeholder: t("Answer the agent (Enter)"), value: _, onChange: (l) => A(l.target.value) }),
           /* @__PURE__ */ e(O, { type: "submit", primary: !0, disabled: !_.trim() || h, children: t("Reply to the agent →") })
         ] }),
-        b && /* @__PURE__ */ e("div", { style: { height: 420, display: "flex", flexDirection: "column", border: "1px solid #262a33", borderRadius: 8, overflow: "hidden" }, children: /* @__PURE__ */ e(kt, { slotKey: a.launched_session_id, frameless: !0, startAtBottom: !0, onFileOpen: (l) => pe(l) }) }),
+        b && /* @__PURE__ */ e("div", { style: { height: 420, display: "flex", flexDirection: "column", border: "1px solid var(--border, #262a33)", borderRadius: 8, overflow: "hidden" }, children: /* @__PURE__ */ e(kt, { slotKey: a.launched_session_id, frameless: !0, startAtBottom: !0, onFileOpen: (l) => pe(l) }) }),
         (a.sessions ?? []).length > 1 && /* @__PURE__ */ n("div", { className: "muted", style: { display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }, children: [
           /* @__PURE__ */ e("span", { children: t("Earlier launches:") }),
           (a.sessions ?? []).slice(0, -1).reverse().map((l) => /* @__PURE__ */ e(
@@ -5642,7 +5641,7 @@ function Fn(r) {
             {
               primary: !0,
               disabled: h || !Fe,
-              onClick: () => void y(() => m.post(`${R}/todos/${a.id}/launch`, {}), t("Session launched")),
+              onClick: () => void y(() => m.post(`${j}/todos/${a.id}/launch`, {}), t("Session launched")),
               children: t("Launch in a new session")
             }
           ),
@@ -5653,10 +5652,10 @@ function Fn(r) {
             "input",
             {
               type: "checkbox",
-              checked: (a.trust ?? ((j = le == null ? void 0 : le.playbook) == null ? void 0 : j.default_trust) ?? !0) !== !1,
+              checked: (a.trust ?? ((R = le == null ? void 0 : le.playbook) == null ? void 0 : R.default_trust) ?? !0) !== !1,
               disabled: h,
               style: { width: "auto", margin: 0, flex: "0 0 auto" },
-              onChange: (l) => void y(() => m.patch(`${R}/todos/${a.id}`, { version: a.version, trust: l.target.checked }), t("Saved"))
+              onChange: (l) => void y(() => m.patch(`${j}/todos/${a.id}`, { version: a.version, trust: l.target.checked }), t("Saved"))
             }
           ),
           /* @__PURE__ */ e("span", { children: t("Trust mode: no approval prompts for tools") }),
@@ -5670,7 +5669,7 @@ function Fn(r) {
               checked: !!a.worktree,
               disabled: h || !a.project,
               style: { width: "auto", margin: 0, flex: "0 0 auto" },
-              onChange: (l) => void y(() => m.patch(`${R}/todos/${a.id}`, { version: a.version, worktree: l.target.checked }), t("Saved"))
+              onChange: (l) => void y(() => m.patch(`${j}/todos/${a.id}`, { version: a.version, worktree: l.target.checked }), t("Saved"))
             }
           ),
           /* @__PURE__ */ e("span", { children: t("Isolate in a git worktree") }),
@@ -5697,7 +5696,7 @@ function Fn(r) {
               {
                 primary: !0,
                 disabled: h || a.status !== "done" || !(P != null && P.exists) || !!(P != null && P.dirty),
-                onClick: () => void y(() => m.post(`${R}/todos/${a.id}/worktree/merge-request`, {}), t("Merge request opened")),
+                onClick: () => void y(() => m.post(`${j}/todos/${a.id}/worktree/merge-request`, {}), t("Merge request opened")),
                 children: t("Open merge request")
               }
             ),
@@ -5705,7 +5704,7 @@ function Fn(r) {
               O,
               {
                 disabled: h || a.status === "running" || !(P != null && P.exists),
-                onClick: () => void y(() => m.post(`${R}/todos/${a.id}/worktree/remove`, {}), t("Worktree removed")),
+                onClick: () => void y(() => m.post(`${j}/todos/${a.id}/worktree/remove`, {}), t("Worktree removed")),
                 children: t("Remove worktree")
               }
             )
@@ -5718,7 +5717,7 @@ function Fn(r) {
             {
               value: a.after ?? "",
               disabled: h,
-              onChange: (l) => void y(() => m.patch(`${R}/todos/${a.id}`, { version: a.version, after: l.target.value }), t("Saved")),
+              onChange: (l) => void y(() => m.patch(`${j}/todos/${a.id}`, { version: a.version, after: l.target.value }), t("Saved")),
               children: [
                 /* @__PURE__ */ e("option", { value: "", children: t("nothing: start by hand or by schedule") }),
                 (k ?? []).filter((l) => l.project === a.project && l.id !== a.id).map((l) => /* @__PURE__ */ e("option", { value: l.id, children: l.title }, l.id))
@@ -5733,17 +5732,17 @@ function Fn(r) {
             O,
             {
               disabled: h || !u,
-              onClick: () => void y(() => m.post(`${R}/todos/${a.id}/schedule`, { at: u || null }), t("Schedule saved")),
+              onClick: () => void y(() => m.post(`${j}/todos/${a.id}/schedule`, { at: u || null }), t("Schedule saved")),
               children: t("Schedule")
             }
           ),
           a.scheduled_at && /* @__PURE__ */ n(re, { children: [
             /* @__PURE__ */ e("span", { children: new Date(a.scheduled_at * 1e3).toLocaleString() }),
-            /* @__PURE__ */ e("button", { type: "button", className: "link", onClick: () => void y(() => m.post(`${R}/todos/${a.id}/schedule`, { at: null }), t("Schedule cleared")), children: t("clear") })
+            /* @__PURE__ */ e("button", { type: "button", className: "link", onClick: () => void y(() => m.post(`${j}/todos/${a.id}/schedule`, { at: null }), t("Schedule cleared")), children: t("clear") })
           ] })
         ] })
       ] }),
-      /* @__PURE__ */ e("div", { children: /* @__PURE__ */ e("button", { type: "button", className: "link danger", onClick: () => void y(() => m.del(`${R}/todos/${a.id}`), t("Task deleted")), children: t("Delete task") }) })
+      /* @__PURE__ */ e("div", { children: /* @__PURE__ */ e("button", { type: "button", className: "link danger", onClick: () => void y(() => m.del(`${j}/todos/${a.id}`), t("Task deleted")), children: t("Delete task") }) })
     ] })
   ] });
 }

@@ -11,7 +11,7 @@ import asyncio
 import secrets
 import logging
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from . import worktree
 from .gateway import Gateway, GatewayError
@@ -114,10 +114,12 @@ async def generate_draft(gw: Gateway, todo: dict[str, Any], source_summary: str 
 
 async def ask_session(gw: Gateway, *, project: str, title: str, message: str, timeout: float,
                       project_name: str = "", by_name: bool = False, trust: bool = False,
-                      name_prefix: str = "check", all_replies: bool = False) -> str:
+                      name_prefix: str = "check", all_replies: bool = False,
+                      on_key: Callable[[str], None] | None = None) -> str:
     """One temporary session in the project folder that answers one message, then is deleted. Trust is off by
     default: a write the session tries waits for approval, nobody answers, and the wait ends at the timeout.
-    project "" means the home folder (by_name finds the standalone folder)."""
+    project "" means the home folder (by_name finds the standalone folder). on_key, if given, gets the session's
+    key as soon as the session exists, so the caller can track it (Stop, credits)."""
     project = project or str(Path.home())
     if not Path(project).is_dir():
         raise GatewayError(0, "the project folder does not exist on this machine", "no_project")
@@ -129,6 +131,8 @@ async def ask_session(gw: Gateway, *, project: str, title: str, message: str, ti
         key = str(row.get("key") or row.get("name") or "")
         if not key:
             raise GatewayError(0, "creating the session returned no key", "no_key")
+        if on_key is not None:
+            on_key(key)
         await gw.set_project(key, project)
         if trust:
             await gw.trust(key)

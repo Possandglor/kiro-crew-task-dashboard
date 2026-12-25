@@ -13,7 +13,7 @@ const STATUS_LABEL: Record<Status, string> = {
   open: 'Open', running: 'In progress', verifying: 'On review', done: 'Done', blocked: 'Blocked', cancelled: 'Cancelled',
 }
 const STATUS_COLOR: Record<Status, string> = {
-  open: '#e0b84f', running: '#6c9fff', verifying: '#b58cff', done: '#6fcf97', blocked: '#ec6f6f', cancelled: '#8b919c',
+  open: 'var(--warn, #e0b84f)', running: 'var(--info, #6c9fff)', verifying: 'var(--aim, #b58cff)', done: 'var(--accent, #6fcf97)', blocked: 'var(--danger, #ec6f6f)', cancelled: 'var(--muted, #8b919c)',
 }
 
 interface Note { text: string; at: number }
@@ -24,7 +24,7 @@ const LIVE_LABEL: Record<Live, string> = {
   working: 'Thinking', approval: 'Blocked: needs approval', question: 'Agent asked a question', idle: 'Waiting for you',
   gone: 'Session missing', stalled: 'Stalled: no new output',
 }
-const LIVE_COLOR: Record<Live, string> = { working: '#6c9fff', approval: '#ec6f6f', question: '#e0b84f', idle: '#4fd1c5', gone: '#8b919c', stalled: '#f0a04b' }
+const LIVE_COLOR: Record<Live, string> = { working: 'var(--info, #6c9fff)', approval: 'var(--danger, #ec6f6f)', question: 'var(--warn, #e0b84f)', idle: 'var(--accent, #4fd1c5)', gone: 'var(--muted, #8b919c)', stalled: 'var(--warn, #f0a04b)' }
 interface Usage { available: boolean; credits?: number; turns?: number; steps?: number; duration_ms?: number; context_tokens?: number }
 interface Todo {
   id: string; title: string; description: string; draft_description: string; project: string
@@ -88,75 +88,74 @@ function useStickyHeight(ref: { current: HTMLElement | null }, prop: string) {
 const CSS = `
 @keyframes tdb-spin { to { transform: rotate(360deg) } }
 .tdb-credit { text-align: center; font-size: 11px; opacity: .4; padding-top: 8px; user-select: none; }
-.tdb { color: #e8e8ea; font-size: 14px; max-width: 100%; overflow-wrap: anywhere; }
+.tdb { color: var(--text, #e8e8ea); font-size: 14px; max-width: 100%; overflow-wrap: anywhere; }
 .tdb .fold > *, .tdb .section, .tdb .panel { min-width: 0; max-width: 100%; }
 .tdb [style*="display: grid"] { grid-template-columns: minmax(0, 1fr); min-width: 0; }
 .tdb input, .tdb textarea { max-width: 100%; box-sizing: border-box; }
 .tdb textarea.resizable { resize: vertical; min-height: 60px; max-height: 60vh; font-family: inherit; }
 .tdb input, .tdb textarea {
-  background: #181b22; color: #e8e8ea; border: 1px solid #3a3f4b; border-radius: 8px;
+  background: var(--bg-elevated, #181b22); color: var(--text, #e8e8ea); border: 1px solid var(--border-strong, #3a3f4b); border-radius: 8px;
   padding: 8px 10px; font: inherit; min-width: 0; width: 100%; box-sizing: border-box;
 }
-.tdb input::placeholder, .tdb textarea::placeholder { color: #6f7581; }
-.tdb input:focus, .tdb textarea:focus { outline: none; border-color: #6fcf97; }
-.tdb { color-scheme: dark; }
-.tdb select { background: #181b22; color: #e8e8ea; border: 1px solid #3a3f4b; border-radius: 8px; padding: 6px 8px; font: inherit; max-width: 100%; }
-.tdb select:focus { outline: none; border-color: #6fcf97; }
-.tdb select option, .tdb select optgroup { background: #181b22; color: #e8e8ea; }
+.tdb input::placeholder, .tdb textarea::placeholder { color: var(--muted, #6f7581); }
+.tdb input:focus, .tdb textarea:focus { outline: none; border-color: var(--accent, #6fcf97); }
+.tdb select { background: var(--bg-elevated, #181b22); color: var(--text, #e8e8ea); border: 1px solid var(--border-strong, #3a3f4b); border-radius: 8px; padding: 6px 8px; font: inherit; max-width: 100%; }
+.tdb select:focus { outline: none; border-color: var(--accent, #6fcf97); }
+.tdb select option, .tdb select optgroup { background: var(--bg-elevated, #181b22); color: var(--text, #e8e8ea); }
 .tdb .chip {
-  background: transparent; color: #aab0bb; border: 1px solid #3a3f4b; border-radius: 999px;
+  background: transparent; color: var(--muted-strong, #aab0bb); border: 1px solid var(--border-strong, #3a3f4b); border-radius: 999px;
   padding: 3px 11px; font: inherit; font-size: 12.5px; cursor: pointer; white-space: nowrap;
 }
-.tdb .chip:hover:not(:disabled) { border-color: #6f7581; color: #fff; }
-.tdb .chip.on { color: #101217; background: #6fcf97; border-color: transparent; font-weight: 600; }
+.tdb .chip:hover:not(:disabled) { border-color: var(--muted, #6f7581); color: var(--text-strong, #fff); }
+.tdb .chip.on { color: var(--accent-fg, #101217); background: var(--accent, #6fcf97); border-color: transparent; font-weight: 600; }
 .tdb .chip:disabled { opacity: 0.4; cursor: default; }
-.tdb .muted { color: #7d8390; font-size: 12.5px; }
-.tdb .label { color: #7d8390; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
-.tdb .panel { background: #161920; border: 1px solid #262a33; border-radius: 12px; padding: 16px; }
-.tdb .card { background: #161920; border: 1px solid #262a33; border-radius: 12px; padding: 16px; cursor: pointer; display: grid; gap: 10px; }
-.tdb .card:hover { border-color: #3d4350; background: #1a1d25; }
+.tdb .muted { color: var(--muted, #7d8390); font-size: 12.5px; }
+.tdb .label { color: var(--muted, #7d8390); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+.tdb .panel { background: var(--card, #161920); border: 1px solid var(--border, #262a33); border-radius: 12px; padding: 16px; }
+.tdb .card { background: var(--card, #161920); border: 1px solid var(--border, #262a33); border-radius: 12px; padding: 16px; cursor: pointer; display: grid; gap: 10px; }
+.tdb .card:hover { border-color: var(--border-strong, #3d4350); background: var(--bg-hover, #1a1d25); }
 .tdb .card.dashed { border-style: dashed; }
 .tdb .card.dragging { opacity: 0.4; }
-.tdb .card.drop { border-color: #6fcf97; box-shadow: 0 0 0 2px rgba(111,207,151,0.35); }
-.tdb .bar { height: 6px; background: #262a33; border-radius: 3px; overflow: hidden; }
-.tdb .bar > span { display: block; height: 100%; background: #6fcf97; }
-.tdb .link { background: none; border: none; color: #8a909c; cursor: pointer; font: inherit; font-size: 12.5px; padding: 0; }
-.tdb .link:hover { color: #e8e8ea; }
-.tdb .back-btn { background: #232834; color: #f2f4f8; border: 1px solid #4a5263; border-radius: 8px; padding: 6px 12px; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
-.tdb .back-btn:hover { background: #2c3342; border-color: #6c9fff; }
-.tdb .pp-head { position: sticky; top: var(--tdb-top-h, 0px); z-index: 5; background: #16181e; padding: 10px 0; }
-.tdb .detail-head { position: sticky; top: calc(var(--tdb-top-h, 0px) + var(--pp-head-h, 0px)); z-index: 4; background: #161920; }
-.tdb .tdb-top { position: sticky; top: 0; z-index: 6; background: #16181e; margin: 0 -24px; padding: 10px 24px; }
-.tdb .danger { color: #ec6f6f; }
-.tdb .row { display: grid; gap: 0; background: #161920; border: 1px solid #262a33; border-radius: 10px; }
-.tdb .row:hover { border-color: #3d4350; }
+.tdb .card.drop { border-color: var(--accent, #6fcf97); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #6fcf97) 35%, transparent); }
+.tdb .bar { height: 6px; background: var(--border, #262a33); border-radius: 3px; overflow: hidden; }
+.tdb .bar > span { display: block; height: 100%; background: var(--accent, #6fcf97); }
+.tdb .link { background: none; border: none; color: var(--muted, #8a909c); cursor: pointer; font: inherit; font-size: 12.5px; padding: 0; }
+.tdb .link:hover { color: var(--text, #e8e8ea); }
+.tdb .back-btn { background: var(--bg-elevated, #232834); color: var(--text-strong, #f2f4f8); border: 1px solid var(--border-strong, #4a5263); border-radius: 8px; padding: 6px 12px; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.tdb .back-btn:hover { background: var(--bg-hover, #2c3342); border-color: var(--info, #6c9fff); }
+.tdb .pp-head { position: sticky; top: var(--tdb-top-h, 0px); z-index: 5; background: var(--bg, #16181e); padding: 10px 0; }
+.tdb .detail-head { position: sticky; top: calc(var(--tdb-top-h, 0px) + var(--pp-head-h, 0px)); z-index: 4; background: var(--card, #161920); }
+.tdb .tdb-top { position: sticky; top: 0; z-index: 6; background: var(--bg, #16181e); margin: 0 -24px; padding: 10px 24px; }
+.tdb .danger { color: var(--danger, #ec6f6f); }
+.tdb .row { display: grid; gap: 0; background: var(--card, #161920); border: 1px solid var(--border, #262a33); border-radius: 10px; }
+.tdb .row:hover { border-color: var(--border-strong, #3d4350); }
 .tdb .rowline { display: flex; align-items: center; gap: 12px; padding: 9px 14px; min-height: 42px; min-width: 0; }
 .tdb .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; font-weight: 500; }
 .tdb .pill { font-size: 11.5px; padding: 2px 9px; border-radius: 999px; white-space: nowrap; border: 1px solid; }
 .tdb .section { display: grid; gap: 8px; }
-.tdb .sessbtn { background: #6fcf97; color: #101217; border: none; border-radius: 8px; padding: 5px 12px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.tdb .sessbtn { background: var(--accent, #6fcf97); color: var(--accent-fg, #101217); border: none; border-radius: 8px; padding: 5px 12px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .tdb .sessbtn:hover { filter: brightness(1.08); }
-.tdb .fold { border-top: 1px solid #262a33; padding: 14px; display: grid; gap: 18px; }
+.tdb .fold { border-top: 1px solid var(--border, #262a33); padding: 14px; display: grid; gap: 18px; }
 .tdb .search { width: 100%; box-sizing: border-box; }
 .tdb .waiting { display: grid; gap: 8px; }
 .tdb .taskline { display: flex; gap: 12px; align-items: center; text-align: left; background: none; border: none; color: inherit; font: inherit; padding: 6px 4px; border-radius: 8px; cursor: pointer; min-width: 0; }
-.tdb .taskline:hover { background: #1a1d25; }
+.tdb .taskline:hover { background: var(--bg-hover, #1a1d25); }
 .tdb .tl-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tdb .pp-layout { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 20px; align-items: start; }
 @media (max-width: 900px) { .tdb .pp-layout { grid-template-columns: minmax(0, 1fr); } }
 .tdb .pp-side { display: grid; gap: 14px; min-width: 0; position: sticky; top: calc(var(--tdb-top-h, 0px) + var(--pp-head-h, 0px) + 12px); }
 .tdb .pp-main { min-width: 0; }
 .tdb .tlist { display: grid; gap: 8px; max-height: 60vh; overflow-y: auto; padding-right: 2px; }
-.tdb .tcard { text-align: left; display: grid; gap: 6px; padding: 10px 12px; background: #161920; border: 1px solid #262a33; border-radius: 10px; color: inherit; cursor: pointer; font: inherit; min-width: 0; }
-.tdb .tcard:hover { border-color: #3d4350; }
-.tdb .tcard.sel { border-color: var(--accent); background: #1a1d25; box-shadow: inset 3px 0 0 var(--accent); }
+.tdb .tcard { text-align: left; display: grid; gap: 6px; padding: 10px 12px; background: var(--card, #161920); border: 1px solid var(--border, #262a33); border-radius: 10px; color: inherit; cursor: pointer; font: inherit; min-width: 0; }
+.tdb .tcard:hover { border-color: var(--border-strong, #3d4350); }
+.tdb .tcard.sel { border-color: var(--proj, var(--info, #6c9fff)); background: var(--bg-hover, #1a1d25); box-shadow: inset 3px 0 0 var(--proj, var(--info, #6c9fff)); }
 .tdb .tc-top { display: flex; gap: 8px; align-items: center; min-width: 0; }
 .tdb .tc-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font-weight: 500; }
 .tdb .detail-head { padding: 16px 16px 0; font-size: 18px; font-weight: 600; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; overflow-wrap: anywhere; }
-.tdb .turn { display: grid; gap: 4px; padding: 8px 10px; background: #11141a; border: 1px solid #242833; border-radius: 8px; min-width: 0; }
-.tdb .tq { color: #c9ced8; white-space: pre-wrap; overflow-wrap: anywhere; }
-.tdb .ta { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 9em; overflow: hidden; color: #aab0bb; }
-.tdb .card.glow { background: linear-gradient(160deg, color-mix(in srgb, var(--c) 16%, #14171f) 0%, #14171f 75%); border-color: color-mix(in srgb, var(--c) 45%, #262a33); box-shadow: 0 0 28px -10px color-mix(in srgb, var(--c) 60%, transparent); }
+.tdb .turn { display: grid; gap: 4px; padding: 8px 10px; background: var(--bg, #11141a); border: 1px solid var(--border, #242833); border-radius: 8px; min-width: 0; }
+.tdb .tq { color: var(--text, #c9ced8); white-space: pre-wrap; overflow-wrap: anywhere; }
+.tdb .ta { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 9em; overflow: hidden; color: var(--muted-strong, #aab0bb); }
+.tdb .card.glow { background: linear-gradient(160deg, color-mix(in srgb, var(--c) 16%, var(--card, #14171f)) 0%, var(--card, #14171f) 75%); border-color: color-mix(in srgb, var(--c) 45%, var(--border, #262a33)); box-shadow: 0 0 28px -10px color-mix(in srgb, var(--c) 60%, transparent); }
 .tdb .card.glow:hover { border-color: var(--c); }
 .tdb .card.glow .bar > span { background: linear-gradient(90deg, var(--c), color-mix(in srgb, var(--c) 55%, #ffffff)); }
 `
@@ -192,7 +191,7 @@ function shortPath(p: string, home: string): string {
 }
 
 function Chip(props: { label: string; on?: boolean; color?: string; disabled?: boolean; count?: number; onClick: () => void }) {
-  const style = props.on ? { background: props.color ?? '#e8e8ea' } : undefined
+  const style = props.on ? { background: props.color ?? 'var(--text, #e8e8ea)' } : undefined
   return (
     <button type="button" className={`chip${props.on ? ' on' : ''}`} style={style} disabled={props.disabled} onClick={props.onClick}>
       {props.label}{props.count !== undefined ? ` ${props.count}` : ''}
@@ -251,7 +250,7 @@ function Dots({ todos }: { todos: Todo[] }) {
 }
 
 // ---------------------------------------------------------------- acceptance criteria and the reviewer's verdict
-const VERDICT_COLOR: Record<VerdictItem['verdict'], string> = { pass: '#6fcf97', fail: '#ec6f6f', unknown: '#e0b84f' }
+const VERDICT_COLOR: Record<VerdictItem['verdict'], string> = { pass: 'var(--accent, #6fcf97)', fail: 'var(--danger, #ec6f6f)', unknown: 'var(--warn, #e0b84f)' }
 const VERDICT_MARK: Record<VerdictItem['verdict'], string> = { pass: '✓', fail: '✗', unknown: '?' }
 
 function VerdictView(props: { verdict: Verdict }) {
@@ -277,7 +276,7 @@ function VerdictView(props: { verdict: Verdict }) {
 
 // ---------------------------------------------------------------- delivery (is the task's code in develop / main?)
 const STAGE_COLOR: Record<Stage, string> = {
-  no_branch: '#8b919c', dirty: '#ec6f6f', unpushed: '#e0b84f', pushed_no_mr: '#e0b84f', mr_open: '#6c9fff', in_develop: '#6fcf97', in_main: '#4fd1c5',
+  no_branch: 'var(--muted, #8b919c)', dirty: 'var(--danger, #ec6f6f)', unpushed: 'var(--warn, #e0b84f)', pushed_no_mr: 'var(--warn, #e0b84f)', mr_open: 'var(--info, #6c9fff)', in_develop: 'var(--accent, #6fcf97)', in_main: 'var(--accent, #4fd1c5)',
 }
 const STAGE_LABEL: Record<Stage, string> = {
   no_branch: 'No branch', dirty: 'Not committed', unpushed: 'Not pushed', pushed_no_mr: 'Pushed, no MR',
@@ -590,7 +589,7 @@ function SummaryPanel(props: { api: Api; onClose: () => void; filePath: string |
     <aside aria-label={tr('Summary files')} style={{
       width: 380, maxWidth: '45%', flex: '0 0 auto', position: 'sticky', top: 'calc(var(--tdb-top-h, 56px) + 8px)', maxHeight: 'calc(100vh - var(--tdb-top-h, 56px) - 16px)',
       display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0, boxSizing: 'border-box',
-      border: '1px solid #2a2e37', borderRadius: 10, padding: 12, background: '#1b1e25',
+      border: '1px solid var(--border, #2a2e37)', borderRadius: 10, padding: 12, background: 'var(--card, #1b1e25)',
     }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
         <span style={{ fontWeight: 600 }}>{tr('Summary files')}</span>
@@ -620,7 +619,7 @@ function SummaryPanel(props: { api: Api; onClose: () => void; filePath: string |
             <li key={f.name}>
               <button type="button" className="link" onClick={() => onFilePath(`${list?.dir ?? ''}/${f.name}`)} style={{
                 display: 'block', width: '100%', textAlign: 'left', padding: '6px 8px', borderRadius: 6,
-                color: '#e8e8ea', overflowWrap: 'anywhere',
+                color: 'var(--text, #e8e8ea)', overflowWrap: 'anywhere',
               }}>
                 <div>{f.name}</div>
                 <div className="muted">{when(f.modified)}</div>
@@ -815,12 +814,12 @@ function Home(props: {
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
               {PROJECT_COLORS.map((c) => (
                 <button key={c} type="button" onClick={() => setPColor(c)} aria-label={c}
-                  style={{ width: 22, height: 22, borderRadius: 11, background: c, border: pColor === c ? '2px solid #fff' : '2px solid transparent', cursor: 'pointer' }} />
+                  style={{ width: 22, height: 22, borderRadius: 11, background: c, border: pColor === c ? '2px solid var(--text-strong, #fff)' : '2px solid transparent', cursor: 'pointer' }} />
               ))}
               <span style={{ width: 12 }} />
               {PROJECT_ICONS.map((i) => (
                 <button key={i} type="button" onClick={() => setPIcon(i)}
-                  style={{ fontSize: 18, background: pIcon === i ? '#262a33' : 'transparent', border: '1px solid ' + (pIcon === i ? '#3d4350' : 'transparent'), borderRadius: 8, cursor: 'pointer', padding: '2px 5px' }}>{i}</button>
+                  style={{ fontSize: 18, background: pIcon === i ? 'var(--border, #262a33)' : 'transparent', border: '1px solid ' + (pIcon === i ? 'var(--border-strong, #3d4350)' : 'transparent'), borderRadius: 8, cursor: 'pointer', padding: '2px 5px' }}>{i}</button>
               ))}
             </div>
           </div>
@@ -882,7 +881,7 @@ function Home(props: {
           <div key={c.key || 'standalone'} role="button" tabIndex={0}
             draggable={movable}
             className={`card glow${c.key === STANDALONE ? ' dashed' : ''}${dragKey === c.key ? ' dragging' : ''}${overKey === c.key && dragKey && dragKey !== c.key ? ' drop' : ''}`}
-            style={{ '--c': c.color || '#6f7581' } as React.CSSProperties}
+            style={{ '--c': c.color || 'var(--muted, #6f7581)' } as React.CSSProperties}
             onDragStart={movable ? (e) => { setDragKey(c.key); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', c.key) } : undefined}
             onDragOver={movable && dragKey ? (e) => { e.preventDefault(); setOverKey(c.key) } : undefined}
             onDragLeave={() => setOverKey((k) => (k === c.key ? null : k))}
@@ -960,7 +959,7 @@ function AppSettings(props: {
   return (
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 16 }}>
       <form onClick={(e) => e.stopPropagation()} onSubmit={save} className="panel"
-        style={{ display: 'grid', gap: 14, width: '100%', maxWidth: 560, maxHeight: '85vh', overflowY: 'auto', background: '#161920' }}>
+        style={{ display: 'grid', gap: 14, width: '100%', maxWidth: 560, maxHeight: '85vh', overflowY: 'auto', background: 'var(--card, #161920)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span style={{ fontSize: 16, fontWeight: 600 }}>{tr('Application settings')}</span>
           <button type="button" className="link" onClick={onClose}>{tr('Close (Esc)')}</button>
@@ -992,7 +991,7 @@ function AppSettings(props: {
           <div className="label">{tr('Prompts')}</div>
           <div className="muted" style={{ marginBottom: 4 }}>{tr('Text sent to agent sessions. Each prompt opens in its own editor.')}</div>
           {PROMPT_KINDS.map((kind) => (
-            <div key={kind} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '6px 0', borderTop: '1px solid #262a33' }}>
+            <div key={kind} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '6px 0', borderTop: '1px solid var(--border, #262a33)' }}>
               <span>{tr(PROMPT_LABEL[kind])}</span>
               <Btn type="button" onClick={() => setEditing(kind)}>{tr('Edit')}</Btn>
             </div>
@@ -1067,7 +1066,7 @@ function PromptEditor(props: { api: Api; run: Run; kind: PromptKind; lang: Lang;
     <div onClick={(e) => { e.stopPropagation(); onClose() }}
       style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1100, padding: 16 }}>
       <form onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); if (changed) store({ text }, tr('Prompt saved')) }}
-        className="panel" style={{ display: 'grid', gap: 12, width: '100%', maxWidth: 760, maxHeight: '90vh', overflowY: 'auto', background: '#161920' }}>
+        className="panel" style={{ display: 'grid', gap: 12, width: '100%', maxWidth: 760, maxHeight: '90vh', overflowY: 'auto', background: 'var(--card, #161920)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
           <span style={{ fontSize: 16, fontWeight: 600 }}>{tr(PROMPT_LABEL[kind])}</span>
           <button type="button" className="link" onClick={onClose}>{tr('Close (Esc)')}</button>
@@ -1171,7 +1170,7 @@ function ProjectSettings(props: {
   return (
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 16 }}>
       <form onClick={(e) => e.stopPropagation()} onSubmit={save} className="panel"
-        style={{ display: 'grid', gap: 14, width: '100%', maxWidth: 560, maxHeight: '85vh', overflowY: 'auto', background: '#161920' }}>
+        style={{ display: 'grid', gap: 14, width: '100%', maxWidth: 560, maxHeight: '85vh', overflowY: 'auto', background: 'var(--card, #161920)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span style={{ fontSize: 16, fontWeight: 600 }}>{tr('Project settings')}</span>
           <button type="button" className="link" onClick={onClose}>{tr('Close (Esc)')}</button>
@@ -1187,19 +1186,19 @@ function ProjectSettings(props: {
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
             {PROJECT_COLORS.map((c) => (
               <button key={c} type="button" onClick={() => setColor(c)} aria-label={c}
-                style={{ width: 22, height: 22, borderRadius: 11, background: c, border: color === c ? '2px solid #fff' : '2px solid transparent', cursor: 'pointer' }} />
+                style={{ width: 22, height: 22, borderRadius: 11, background: c, border: color === c ? '2px solid var(--text-strong, #fff)' : '2px solid transparent', cursor: 'pointer' }} />
             ))}
             <span style={{ width: 12 }} />
             {PROJECT_ICONS.map((i) => (
               <button key={i} type="button" onClick={() => setIcon(i)}
-                style={{ fontSize: 18, background: icon === i ? '#262a33' : 'transparent', border: '1px solid ' + (icon === i ? '#3d4350' : 'transparent'), borderRadius: 8, cursor: 'pointer', padding: '2px 5px' }}>{i}</button>
+                style={{ fontSize: 18, background: icon === i ? 'var(--border, #262a33)' : 'transparent', border: '1px solid ' + (icon === i ? 'var(--border-strong, #3d4350)' : 'transparent'), borderRadius: 8, cursor: 'pointer', padding: '2px 5px' }}>{i}</button>
             ))}
           </div>
         </div>
 
         <div>
           <div className="label">{tr('Project folder')}</div>
-          <div className="muted" style={{ wordBreak: 'break-all', color: path !== project.path ? '#e0b84f' : undefined }}>
+          <div className="muted" style={{ wordBreak: 'break-all', color: path !== project.path ? 'var(--warn, #e0b84f)' : undefined }}>
             {shortPath(path, home)}{path !== project.path && '  ' + tr('(will be changed)')}
           </div>
           {!picking ? (
@@ -1215,7 +1214,7 @@ function ProjectSettings(props: {
           )}
         </div>
 
-        <div style={{ display: 'grid', gap: 10, borderTop: '1px solid #262a33', paddingTop: 12 }}>
+        <div style={{ display: 'grid', gap: 10, borderTop: '1px solid var(--border, #262a33)', paddingTop: 12 }}>
           <div style={{ fontSize: 14, fontWeight: 600 }}>{tr('Playbook')}</div>
           <div className="muted">{tr('Standards and the response format go into the first message of each new session. Running sessions are not changed.')}</div>
           <div>
@@ -1226,7 +1225,7 @@ function ProjectSettings(props: {
               {check && <span className="muted">{check.vault_ok ? tr('Vault: {path}', { path: check.vault }) : tr('The vault folder does not exist: {path}', { path: check.vault })}</span>}
             </div>
             {check?.paths.map((row) => (
-              <div key={row.path} className="muted" style={{ color: row.exists ? undefined : '#e0b84f' }}>
+              <div key={row.path} className="muted" style={{ color: row.exists ? undefined : 'var(--warn, #e0b84f)' }}>
                 {row.path} - {row.exists ? tr('Found') : tr('Not found')}
               </div>
             ))}
@@ -1235,7 +1234,7 @@ function ProjectSettings(props: {
             <div className="label">{tr('Response format')}</div>
             <textarea rows={6} maxLength={PLAYBOOK_MAX} value={fmt} onChange={(e) => setFmt(e.target.value)} />
             <div className="muted">{tr('{count} of {max} characters', { count: fmt.length, max: PLAYBOOK_MAX })}</div>
-            {tooLong && <div style={{ color: '#e0b84f' }}>{tr('The format and the standards are longer than the first message allows: the format goes to a file, and the message refers to it.')}</div>}
+            {tooLong && <div style={{ color: 'var(--warn, #e0b84f)' }}>{tr('The format and the standards are longer than the first message allows: the format goes to a file, and the message refers to it.')}</div>}
           </div>
           <div>
             <div className="label">{tr('Default trust for the tasks')}</div>
@@ -1252,7 +1251,7 @@ function ProjectSettings(props: {
             <div className="muted">{tr('Allow them in KiroCrew at the first launch.')}</div>
           </div>
           {warnings.length > 0 && (
-            <div style={{ display: 'grid', gap: 4, color: '#e0b84f' }}>
+            <div style={{ display: 'grid', gap: 4, color: 'var(--warn, #e0b84f)' }}>
               <div>{tr('Saved. Check the warnings below.')}</div>
               {warnings.map((w, i) => <div key={i}>{warningText(w)}</div>)}
             </div>
@@ -1352,7 +1351,7 @@ function ProjectPage(props: {
           <Progress todos={todos} />
           <input className="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tr('Search tasks…')} />
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-            <Chip label={tr('All')} count={pool.length} on={filter === 'all'} color="#e8e8ea" onClick={() => { setFilter('all'); setLiveFilter('all') }} />
+            <Chip label={tr('All')} count={pool.length} on={filter === 'all'} color="var(--text, #e8e8ea)" onClick={() => { setFilter('all'); setLiveFilter('all') }} />
             {STATUSES.map((s) => (
               <Chip key={s} label={tr(STATUS_LABEL[s])} count={pool.filter((t) => t.status === s).length}
                 on={filter === s} color={STATUS_COLOR[s]} onClick={() => { setFilter(s); setLiveFilter('all') }} />
@@ -1367,7 +1366,7 @@ function ProjectPage(props: {
           {filter === 'running' && (
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
               <span className="muted">{tr('Session state:')}</span>
-              <Chip label={tr('All')} count={byStatus.length} on={liveFilter === 'all'} color="#e8e8ea" onClick={() => setLiveFilter('all')} />
+              <Chip label={tr('All')} count={byStatus.length} on={liveFilter === 'all'} color="var(--text, #e8e8ea)" onClick={() => setLiveFilter('all')} />
               <Chip label={tr('Thinking')} count={byStatus.filter((t) => t.live === 'working').length}
                 on={liveFilter === 'working'} color={LIVE_COLOR.working} onClick={() => setLiveFilter('working')} />
               <Chip label={tr('Waiting for you')} count={byStatus.filter((t) => !!t.live && t.live !== 'working').length}
@@ -1398,7 +1397,7 @@ function ProjectPage(props: {
             {listed.length === 0 && <span className="muted">{todos.length === 0 ? tr('No tasks yet') : tr('No tasks with this status')}</span>}
             {listed.map((t) => (
               <button key={t.id} type="button" className={`tcard${selected?.id === t.id ? ' sel' : ''}`}
-                style={{ '--accent': accent || '#6c9fff' } as React.CSSProperties} onClick={() => setSelectedId(t.id)}>
+                style={{ '--proj': accent || 'var(--info, #6c9fff)' } as React.CSSProperties} onClick={() => setSelectedId(t.id)}>
                 <span className="tc-top">
                   <StatusPills todo={t} />
                   {t.jira_key && <span className="muted">{t.jira_key}</span>}
@@ -1570,7 +1569,7 @@ function TaskRow(props: {
           {t.summary ? tr('Summary: {summary}', { summary: t.summary }) : t.description ? t.description.split('\n')[0] : tr('Description not approved')}
         </span>
         {t.jira_key && <span className="muted">{t.jira_key}</span>}
-        <span className="pill" style={{ color: projectMeta?.color || '#aab0bb', borderColor: projectMeta?.color || '#3a3f4b', maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+        <span className="pill" style={{ color: projectMeta?.color || 'var(--muted-strong, #aab0bb)', borderColor: projectMeta?.color || 'var(--border-strong, #3a3f4b)', maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis' }}>
           {projectMeta?.icon ? `${projectMeta.icon} ` : ''}{projectName}
         </span>
         {t.launched_session_id && (
@@ -1704,7 +1703,7 @@ function TaskRow(props: {
             {t.verdict && <VerdictView verdict={t.verdict} />}
             {t.status === 'blocked' && t.verdict?.mode === 'verifier' && (
               // The reviewer checks what it can; what it could not check waits here for the person, one click.
-              <div style={{ display: 'grid', gap: 8, padding: 10, border: '1px solid #e0b84f', borderRadius: 8 }}>
+              <div style={{ display: 'grid', gap: 8, padding: 10, border: '1px solid var(--warn, #e0b84f)', borderRadius: 8 }}>
                 <div className="label">{tr('Your check')}</div>
                 {t.verdict.items.some((i) => i.verdict === 'fail') ? (
                   <>
@@ -1772,7 +1771,7 @@ function TaskRow(props: {
                 </form>
               )}
               {detail && (
-                <div style={{ height: 420, display: 'flex', flexDirection: 'column', border: '1px solid #262a33', borderRadius: 8, overflow: 'hidden' }}>
+                <div style={{ height: 420, display: 'flex', flexDirection: 'column', border: '1px solid var(--border, #262a33)', borderRadius: 8, overflow: 'hidden' }}>
                   <ChatEmbed slotKey={t.launched_session_id} frameless startAtBottom onFileOpen={(path) => openFile(path)} />
                 </div>
               )}
